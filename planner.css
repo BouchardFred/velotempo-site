@@ -158,3 +158,17 @@ body:has(#routeView[aria-pressed=true]) .ordinal{background:var(--route)}
   .inspectTop b{font-size:.875rem}
   .inspectTop button{white-space:normal;line-height:1.2;flex:0 0 84px}
 }
+
+/* Address suggestions share the active field's full width. */
+#suggestions{position:absolute;left:0;right:0;z-index:4;overflow:hidden;background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 7px 24px #142f3426,0 1px 4px #142f340d}
+#places{max-height:min(305px,40dvh);overflow:auto;overscroll-behavior:contain}
+#places [role=option]{position:relative;display:grid;gap:3px;align-content:center;min-height:54px;padding:10px 12px 10px 45px;cursor:pointer;overflow-wrap:anywhere}
+#places [role=option]+[role=option]{border-top:1px solid #ebf0ef}
+#places [role=option]::before{content:"";position:absolute;left:14px;top:50%;transform:translateY(-50%);height:19px;width:19px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006d58' stroke-width='1.8'%3E%3Cpath d='M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E")}
+#places strong{font-size:.94rem;font-weight:600}
+#places small,#lookupStatus{font-size:.82rem;line-height:1.3;color:var(--soft)}
+#places small:empty{display:none}
+#places [aria-selected=true]{box-shadow:inset 3px 0 var(--green);background:#e3f3ed}
+@media(hover:hover){#places [role=option]:hover{background:#eef7f4}}
+#lookupStatus:not(.visuallyHidden){padding:13px 15px}
+#lookupStatus.visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

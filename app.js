@@ -7,7 +7,18 @@ const fields=[$('origin'),$('destination')];
 const colors=['#00755a','#315dbb','#a4491a'];
 const example=['855 de la Gappe, Gatineau','Rideau Falls Park, Ottawa'];
 let preferences={...VTUtility.defaults};
-let state,confirmed=[null,null],work,choosing,selecting,selection=0;
+let state,confirmed=[null,null],work,selecting,selection=0;
+const landmarks=example.map((label,i)=>{
+  const [lon,lat]=VTExamples[0].coordinates.at(i===0?0:-1);
+  return {label,lon,lat};
+});
+const suggestions=VTSuggestions.attach(fields,tr,landmarks,(i,item,submitted,keyboard)=>{
+  confirmed[i]=item;fields[i].value=item.label;
+  if(submitted){find();return}
+  status();state=pending();render();
+  if(!confirmed[1-i]&&!fields[1-i].value)fields[1-i].focus();
+  else if(!keyboard)fields[i].blur();
+});
 function examples(){
   return VTExamples.map((r,i)=>({...r,color:colors[i]}));
 }
@@ -16,11 +27,12 @@ function status(text=''){
 }
 function cancel(){
   if(work)work.abort();
-  work=null;$('compare').disabled=false;choosing=null;$('choice').hidden=true;$('choice').replaceChildren();
+  suggestions.close();
+  work=null;$('compare').disabled=false;$('choice').hidden=true;$('choice').replaceChildren();
   $('submit').disabled=false;status();
 }
 function reset(){
-  cancel();selection=0;selecting=null;confirmed=[null,null];
+  cancel();selection=0;selecting=null;confirmed=landmarks.slice();
   fields.forEach((f,i)=>f.value=example[i]);
   state={demo:true,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
   render();
@@ -222,7 +234,8 @@ function privacy(){
   open(tr('Data & privacy','Données et confidentialité'),
     '<p>'+tr('The example uses three saved OSRM routes between public landmarks. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple utilise trois trajets OSRM enregistrés entre des lieux publics. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
     tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
-    tr('Searching sends the text you submit to Natural Resources Canada’s Geolocator. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','La recherche transmet le texte saisi au service de géolocalisation de Ressources naturelles Canada. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
+    tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
+    tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
     tr('These services may log requests. The GPX tool runs separately on your device. This page keeps your points in memory only. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. L’outil GPX fonctionne séparément sur votre appareil. La page conserve vos points uniquement en mémoire. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
 }
 function pending(){
@@ -239,17 +252,6 @@ function pickPoint([lon,lat]){
   selecting=idx===0&&!confirmed[1]&&!fields[1].value?1:null;
   state=pending();status();render(true);
   if(selecting==null) $('submit').focus();
-}
-function ask(items,i){
-  const panel=$('choice');panel.replaceChildren();
-  panel.textContent=i===0?tr('Confirm start','Confirmer le départ'):tr('Confirm destination','Confirmer l’arrivée');
-  choosing=i;
-  for(const item of items){
-    const button=document.createElement('button');button.type='button';button.textContent=item.label;
-    button.onclick=()=>{confirmed[i]=item;fields[i].value=item.label;find()};
-    panel.append(button);
-  }
-  panel.hidden=false;panel.querySelector('button').focus({preventScroll:true});
 }
 $('compare').onclick=()=>{
   cancel();selecting=selecting===2?null:2;render(true);
@@ -303,7 +305,7 @@ async function find(){
       if(items.length===1&&/^[\d.,;+ \-−]+$/.test(query)){
         confirmed[i]=items[0];fields[i].value=items[0].label;continue;
       }
-      status();ask(items,i);return;
+      status();suggestions.show(i,items);return;
     }
     geocoding=false;state=pending();render();
     status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
@@ -327,12 +329,17 @@ async function find(){
 }
 $('plan').onsubmit=e=>{e.preventDefault();find()};
 fields.forEach((el,i)=>{
-  el.oninput=()=>{
+  el.oninput=e=>{
+    const redraw=state.demo||state.routes.length||confirmed[i]||selecting!=null;
     cancel();selecting=null;confirmed[i]=null;
-    if(!state.demo&&(state.routes.length||state.points.length)){state=pending();render(true)}
-    else if(state.demo){state=pending();render()}else setMap(true);
+    if(redraw){state=pending();render(true)}
+    if(!e.isComposing)suggestions.start(i);
   };
-  el.onfocus=()=>{if(state.demo&&el.value===example[i])el.select()};
+  el.oncompositionend=()=>suggestions.start(i);
+  el.onfocus=()=>{
+    if(el.value===example[i])el.select();
+    if(!work&&!confirmed[i]&&el.value)suggestions.start(i);
+  };
 });
 $('swap').onclick=()=>{
   cancel();selecting=null;confirmed.reverse();

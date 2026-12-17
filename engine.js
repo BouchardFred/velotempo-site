@@ -1,4 +1,4 @@
-/* VéloTempo · classic browser script. No keys, endpoint storage or background queries. */
+/* VéloTempo · classic browser script. No keys or persistent endpoint storage. */
 const VTRouter = (() => {
   'use strict';
   const geo = 'https://geolocator.api.geo.ca/';
@@ -54,7 +54,7 @@ const VTRouter = (() => {
 
   // Return candidates for explicit confirmation. In particular, never snap an
   // unknown home address to the geographic centre of an entire city.
-  async function search(query, lang = 'en', signal) {
+  async function search(query, lang = 'en', signal, preview = false) {
     if (signal?.aborted) throw abortError();
     const q = String(query ?? '').trim().replace(/\s+/g, ' ');
     if (!q || q.length > 250) return [];
@@ -66,10 +66,12 @@ const VTRouter = (() => {
     }
     if (!/[a-zÀ-ÿ]/i.test(q)) return [];
     const explicit = /\b(ottawa|gatineau|hull|aylmer|kanata|nepean|orleans|orléans|qc|on|qu[eé]bec|ontario)\b/i.test(q);
-    const terms = explicit ? [q] : [q + ', Gatineau', q + ', Ottawa'];
+    // A partial query gets just one request. Reserve Nominatim and city-specific
+    // retries for an explicit full search. Both use the same per-tab rate limit.
+    const terms = preview || explicit ? [q] : [q + ', Gatineau', q + ', Ottawa'];
     const groups = await Promise.all(terms.map(async term => {
       const params = new URLSearchParams({q: term, lang: lang.startsWith('fr') ? 'fr' : 'en',
-        keys: 'nominatim,locate,geonames'});
+        keys: preview ? 'locate,geonames' : 'nominatim,locate,geonames'});
       const data = await request(geo, geo + '?' + params, signal);
       if (!Array.isArray(data)) throw new Error('Unexpected geocoder response');
       const hits = [];
@@ -169,7 +171,8 @@ const VTRouter = (() => {
     return distinct(data.routes);
   }
 
-  return Object.freeze({search, routes, labelRoutes});
+  const suggest = (query, lang, signal) => search(query, lang, signal, true);
+  return Object.freeze({search, suggest, routes, labelRoutes});
 })();
 globalThis.VTRouter = VTRouter;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTRouter;

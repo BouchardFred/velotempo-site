@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa. Explore route choices, major crossings and travel time.">
 <title>VéloTempo · Gatineau &amp; Ottawa</title>
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css">
-<script defer src="engine.js"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map.js"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="app.js"></script>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261217a">
+<script defer src="engine.js?v=20261217a"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map.js?v=20261217a"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="suggestions.js?v=20261217a"></script><script defer src="app.js?v=20261217a"></script>
 <link rel="stylesheet" href="navigation.css"></head><body>
 <header id="vtHeader" data-page="planner"></header><script src="navigation.js"></script>
 <main>
@@ -12,8 +12,12 @@
 <form id="plan" autocomplete="off">
 <h1 data-en="Plan a ride" data-fr="Planifier un trajet">Plan a ride</h1>
 <div class="fields">
-<label><span>A</span><input id="origin" type="text" required maxlength="180" aria-label="Starting address" placeholder="Starting address" spellcheck="false"></label>
-<label><span>B</span><input id="destination" type="text" required maxlength="180" aria-label="Destination address" placeholder="Destination address" spellcheck="false"></label>
+<label><span>A</span><input id="origin" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" aria-describedby="lookupPrivacy" required maxlength="180" aria-label="Starting address" placeholder="Starting address" spellcheck="false"></label>
+<label><span>B</span><input id="destination" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" aria-describedby="lookupPrivacy" required maxlength="180" aria-label="Destination address" placeholder="Destination address" spellcheck="false"></label>
+<div id="suggestions" hidden>
+<div id="places" role="listbox"></div>
+<div id="lookupStatus" role="status"></div>
+</div>
 <button class="swap" type="button" id="swap" title="Swap points" aria-label="Swap points"><svg viewBox="0 0 24 24"><path d="M8 20V4L4 8m12-4v16l4-4"/></svg></button>
 </div>
 <div class="formtools"><button id="pick" class="muted" type="button"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-en="Pick on map" data-fr="Sur la carte">Pick on map</span></button><button type="button" id="reset" class="muted" data-en="Reset example" data-fr="Revoir l’exemple">Reset example</button></div>
@@ -23,7 +27,7 @@
 <button type="submit" id="submit" class="primary" data-en="Find routes" data-fr="Trouver des trajets">Find routes</button>
 <button type="button" id="compare" hidden></button>
 <p id="status" role="status" hidden></p>
-<p class="privacy"><span data-en="Search shares addresses with NRCan and points with OSRM." data-fr="La recherche transmet les adresses à RNCan et les points à OSRM.">Search shares addresses with NRCan and points with OSRM.</span> <button id="info" type="button" data-en="Details" data-fr="Détails">Details</button></p>
+<p class="privacy"><span id="lookupPrivacy" data-en="As you type, NRCan receives your search text. OSRM receives points for routing." data-fr="RNCan reçoit le texte au fil de la saisie. OSRM reçoit les points pour le calcul des trajets.">As you type, NRCan receives your search text. OSRM receives points for routing.</span> <button id="info" type="button" data-en="Details" data-fr="Détails">Details</button></p>
 </form>
 <div id="map" role="region" aria-label="Route map" tabindex="0">
 <div id="tiles"></div>

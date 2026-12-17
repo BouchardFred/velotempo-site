@@ -79,6 +79,8 @@ const VTMap = (() => {
         let tile=by(id);
         if(!tile){
           tile=new Image(); tile.id=id;tile.alt='';tile.draggable=false;
+          // Identify this site to OpenStreetMap without sending the planner path or query.
+          tile.referrerPolicy='strict-origin';
           tile.onerror=()=>{tile.hidden=true;if(tile.isConnected && !state.demo)tileError()};
           tile.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
           tiles.append(tile);
