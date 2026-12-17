@@ -160,6 +160,7 @@ body:has(#routeView[aria-pressed=true]) .ordinal{background:var(--route)}
 }
 
 /* Address suggestions share the active field's full width. */
+.fields:has(#origin[aria-expanded=true]) .swap{visibility:hidden}
 #suggestions{position:absolute;left:0;right:0;z-index:4;overflow:hidden;background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 7px 24px #142f3426,0 1px 4px #142f340d}
 #places{max-height:min(305px,40dvh);overflow:auto;overscroll-behavior:contain}
 #places [role=option]{position:relative;display:grid;gap:3px;align-content:center;min-height:54px;padding:10px 12px 10px 45px;cursor:pointer;overflow-wrap:anywhere}

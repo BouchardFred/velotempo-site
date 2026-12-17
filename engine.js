@@ -6,6 +6,17 @@ const VTRouter = (() => {
   const osrm = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/';
   const local = (lat, lon) => lat >= 44.9 && lat <= 45.8 && lon >= -76.4 && lon <= -75.1;
   const hasCity = q => /\b(ottawa|gatineau|hull|aylmer|kanata|nepean|orleans|orléans|qc|on|qu[eé]bec|ontario)\b/i.test(q);
+  function numberedMatch(q,name){
+    const house=q.match(/^\d+[a-z]?\b/i)?.[0];
+    if(!house)return true;
+    // A road or bus route numbered 25 is not the house at 25 Rue Laurier.
+    const words=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)||[];
+    const parts=name.split(',').map(words);
+    if(!parts.some(part=>part[0]===house.toLowerCase()))return false;
+    const terms=words(q.slice(house.length).replace(/^[,\s]+/,'').split(',')[0])
+      .filter(w=>w.length>2&&!hasCity(w)&&!/^(rue|boulevard|boul|blvd|avenue|ave|street|road|chemin|des|les|saint|sainte)$/.test(w));
+    return !terms.length||terms.some(t=>parts.flat().some(w=>w.startsWith(t)));
+  }
   const next = new Map();
   const abortError = () => new DOMException('Cancelled', 'AbortError');
 
@@ -80,8 +91,7 @@ const VTRouter = (() => {
         if (!local(lat, lon) || typeof item.name !== 'string' || !item.name.trim()) continue;
         const name = item.name.trim();
         if (/^(gatineau|ottawa)(,|$)/i.test(name) && !/^(gatineau|ottawa)(,|$)/i.test(q)) continue;
-        const house = q.match(/^\d+\b/)?.[0];
-        if (house && !name.match(/\d+/g)?.includes(house)) continue;
+        if (!numberedMatch(q,name)) continue;
         const province = typeof item.province === 'string' ? item.province.trim() : '';
         const label = province && !name.toLowerCase().includes(province.toLowerCase())
           ? name + ', ' + province : name;

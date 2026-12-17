@@ -11,7 +11,8 @@ const VTSuggestions=(()=>{
     const key=normalize(query);
     if(key.length<2)return [];
     const matches=landmarks.filter(p=>normalize(p.label).startsWith(key)||
-      (' '+normalize(p.label.split(',')[0])).includes(' '+key));
+      (' '+normalize(p.label.split(',')[0])).includes(' '+key)||
+      normalize(p.label).startsWith(key.replace(/^(\d+) boulevard /,'$1 ')));
     // Never suggest a representative street point for a numbered address.
     const street=key.replace(/ gatineau( quebec| qc)?$/,'');
     if(/^\d+\b/.test(street)||!street)return matches;
