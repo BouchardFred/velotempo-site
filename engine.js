@@ -5,6 +5,7 @@ const VTRouter = (() => {
   // The routed-bike server selects the bicycle profile before OSRM parses the path.
   const osrm = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/';
   const local = (lat, lon) => lat >= 44.9 && lat <= 45.8 && lon >= -76.4 && lon <= -75.1;
+  const hasCity = q => /\b(ottawa|gatineau|hull|aylmer|kanata|nepean|orleans|orléans|qc|on|qu[eé]bec|ontario)\b/i.test(q);
   const next = new Map();
   const abortError = () => new DOMException('Cancelled', 'AbortError');
 
@@ -65,10 +66,9 @@ const VTRouter = (() => {
       return local(lat, lon) ? [{label: lat.toFixed(5) + ', ' + lon.toFixed(5), lat, lon}] : [];
     }
     if (!/[a-zÀ-ÿ]/i.test(q)) return [];
-    const explicit = /\b(ottawa|gatineau|hull|aylmer|kanata|nepean|orleans|orléans|qc|on|qu[eé]bec|ontario)\b/i.test(q);
-    // A partial query gets just one request. Reserve Nominatim and city-specific
-    // retries for an explicit full search. Both use the same per-tab rate limit.
-    const terms = preview || explicit ? [q] : [q + ', Gatineau', q + ', Ottawa'];
+    // Suggestions supply city hints progressively. Reserve Nominatim for
+    // an explicit full search. Both use the same per-tab rate limit.
+    const terms = preview || hasCity(q) ? [q] : [q + ', Gatineau', q + ', Ottawa'];
     const groups = await Promise.all(terms.map(async term => {
       const params = new URLSearchParams({q: term, lang: lang.startsWith('fr') ? 'fr' : 'en',
         keys: preview ? 'locate,geonames' : 'nominatim,locate,geonames'});
@@ -172,7 +172,7 @@ const VTRouter = (() => {
   }
 
   const suggest = (query, lang, signal) => search(query, lang, signal, true);
-  return Object.freeze({search, suggest, routes, labelRoutes});
+  return Object.freeze({search, suggest, hasCity, routes, labelRoutes});
 })();
 globalThis.VTRouter = VTRouter;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTRouter;
