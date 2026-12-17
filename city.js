@@ -11,7 +11,7 @@ const canvas=$('bridgeCanvas'),map=$('areaMap'),ctx=map.getContext('2d'),search=
 const label=(id,t)=>{$(id).title=t;$(id).setAttribute('aria-label',t)};
 const sceneNames=tr(['Road','Sidewalk','Cycling'],['Rue','Trottoir','Vélo']);
 const palette=['#5a7687','#b16921','#00866a'];
-const instructions=tr('Tap a line to preview it. Drag to move the map.','Touchez une ligne pour l’explorer. Glissez pour déplacer la carte.');
+const instructions=tr('Tap a line to preview it. Pinch or double-tap to zoom.','Touchez une ligne pour l’explorer. Pincez ou touchez deux fois pour zoomer.');
 $('kicker').textContent=tr('Gatineau · 3D explorer','Gatineau · Explorateur 3D');
 $('message').textContent=tr('Loading street map…','Chargement du plan…');
 $('back').textContent=tr('← Featured streets','← Rues en vedette');$('back').search='?lang='+lang;
@@ -45,7 +45,7 @@ $('geometry').textContent=tr('The camera follows map lines for up to 220 m. Near
 $('sourcesList').innerHTML=tr('Simplified municipal geometry','Géométrie municipale simplifiée')+' · '+[872107914,1485981839,906945613].map((id,i)=>'<a href="'+city(id)+'">'+sceneNames[i]+'</a>').join(' / ')+'<br>'+tr('Partial building and water coverage','Couverture partielle des bâtiments et plans d’eau')+' · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>';
 let layer=[0,1,2].includes(Number(params.get('layer')))&&params.has('layer')?Number(params.get('layer')):2;
 let contextBuildings=[];
-let focus=project(spots[0].slice(1)),scale=.84,section,scene,render,serial=0,playing=false,last=0,frame=0,drag=null,panning=null;
+let focus=project(spots[0].slice(1)),scale=.84,section,scene,render,serial=0,playing=false,last=0,frame=0,drag=null;
 const state={position:0,overview:false,yaw:0,tilt:0};
 const ride=VTRide.controls(tr,()=>play(false));
 const current=()=>section.track.sample(state.position);
@@ -187,20 +187,28 @@ search.oninput=()=>{
 $('search').onsubmit=e=>{e.preventDefault();const s=matches()[0];if(s)choose(s);else search.oninput()};
 document.addEventListener('click',e=>{if(!$('find').contains(e.target))$('matches').hidden=true});
 $('find').onkeydown=e=>{if(e.key==='Escape')$('matches').hidden=true;if(e.key==='ArrowDown'&&e.target===search){e.preventDefault();$('matches').querySelector('button')?.focus()}};
-const zoom=k=>{scale=Math.min(6,Math.max(map.clientWidth/52000,scale*k));mapBase()};
-$('zin').onclick=()=>zoom(1.7);$('zout').onclick=()=>zoom(.59);$('locate').onclick=()=>{focus=current();scale=1;mapBase()};
-map.onpointerdown=e=>{if(e.isPrimary){map.setPointerCapture(e.pointerId);panning=[e.clientX,e.clientY,...focus]}};
-map.onpointermove=e=>{if(panning&&e.isPrimary){focus=[panning[2]-(e.clientX-panning[0])/scale,panning[3]+(e.clientY-panning[1])/scale];mapBase()}};
-map.onpointerup=e=>{
- if(!panning||!e.isPrimary)return;
- if(Math.hypot(e.clientX-panning[0],e.clientY-panning[1])<6){
-   const rect=map.getBoundingClientRect(),p=world([e.clientX-rect.left,e.clientY-rect.top]);
-   search.value='';select(db.nearest(p,layer,Math.min(2600,Math.max(45,24/scale))),false,null,scale<.2);
+let mapFrame=0;
+function repaintMap(){
+ if(!mapFrame)mapFrame=requestAnimationFrame(()=>{mapFrame=0;mapBase()});
+}
+const gestures=VTMapInput.bind(map,{
+ move(from,to,ratio){
+   const centre=[map.clientWidth/2,map.clientHeight/2];
+   const next=Math.min(6,Math.max(map.clientWidth/52000,scale*ratio));
+   focus=VTMapInput.reframe(focus,centre,from||centre,to||centre,scale,next,-1);
+   scale=next;repaintMap();
+ },
+ end:repaintMap,
+ tap(pixel){
+   search.value='';
+   select(db.nearest(world(pixel),layer,Math.min(2600,Math.max(45,24/scale))),false,null,scale<.2);
  }
- panning=null;
-};
-map.onlostpointercapture=map.onpointercancel=()=>panning=null;
+});
+$('zin').onclick=()=>gestures.zoom(1);$('zout').onclick=()=>gestures.zoom(-1);
+$('locate').onclick=()=>{gestures.cancel();focus=current();scale=1;mapBase()};
 map.onkeydown=e=>{
+ if(['+','=','-'].includes(e.key)){e.preventDefault();gestures.zoom(e.key==='-'?-1:1);return}
+ if(e.key==='Home'){e.preventDefault();$('locate').click();return}
  if(e.key==='Enter')return select(db.nearest(focus,layer,500));
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();focus=[focus[0]+(e.key==='ArrowRight'?45:e.key==='ArrowLeft'?-45:0)/scale,focus[1]+(e.key==='ArrowUp'?45:e.key==='ArrowDown'?-45:0)/scale];mapBase();

@@ -61,9 +61,7 @@ body:has(#routeView[aria-pressed=true]) .ordinal{background:var(--route)}
 @media(max-width:760px){
  nav{height:57px}#workspace{min-height:0;background:#fff}#plan{padding:13px 0;margin:0 auto}
  .fields label{height:45px}.formtools{margin:3px 0 5px}
- #map{height:clamp(390px,51svh,505px);background:#edf1f1}
- #controls{top:11px}#controls button{width:34px;height:36px}
- #viewMode{top:10px}#viewMode button{padding:8px 13px;font-size:.82rem}
+ #map{background:#edf1f1}
  #legend{font-size:.76rem;gap:7px 12px;padding:9px;width:max-content;max-width:calc(100% - 18px);bottom:25px}
  .key{width:15px}
  .tag{font-size:.76rem;gap:4px;padding:4px 7px 4px 4px}.tag b{width:18px;height:18px;font-size:.73rem}
@@ -173,3 +171,133 @@ body:has(#routeView[aria-pressed=true]) .ordinal{background:var(--route)}
 @media(hover:hover){#places [role=option]:hover{background:#eef7f4}}
 #lookupStatus:not(.visuallyHidden){padding:13px 15px}
 #lookupStatus.visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* The map can fill the viewport on mobile browsers without a fullscreen API. */
+body:has(#workspace.mapLarge){overflow:hidden}
+#workspace.mapLarge{position:fixed;inset:0;z-index:10;display:block;min-height:0;height:100dvh;border:none}
+.mapLarge #plan{display:none}
+.mapLarge #map{position:absolute;inset:0;height:100%;width:100%;border:0}
+#art,#tags,#tiles,#tileBackdrop{transform-origin:0 0}
+#art{overflow:visible}
+#tags{isolation:isolate}
+#tags>*{transform:translate(-50%,-50%) scale(var(--counterZoom,1))}
+#tileBackdrop{position:absolute;inset:0;pointer-events:none}
+#tileBackdrop svg{width:100%;height:100%;overflow:visible}
+#tileBackdrop img{position:absolute;filter:saturate(.53) contrast(.88) brightness(1.07)}
+#controls{top:16px;right:16px;display:grid;gap:8px;overflow:visible;box-shadow:none;background:none}
+#controls>button,#controls .zoomGroup{background:white;border:1px solid #1932351a;border-radius:13px;box-shadow:0 2px 8px #152e3421,0 1px 2px #152e3412;overflow:hidden}
+#controls button{width:44px;height:44px;color:var(--ink);touch-action:manipulation}
+#controls>button{width:46px;height:46px}
+#controls button:hover{color:var(--brand);background:#eaf5f2}
+#controls button:active{background:#d2ebe4}
+#controls svg{width:21px;height:21px}
+#controls .zoomGroup svg{width:24px;height:24px}
+#expand[aria-pressed=false] path+path,#expand[aria-pressed=true] path:first-child{display:none}
+#mapScale{position:absolute;bottom:4px;left:10px;pointer-events:none;color:var(--ink);background:#ffffffdc;border:solid currentColor;border-width:0 1.5px 2px;min-width:30px;text-align:center;font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}
+#caption{border-radius:7px 0 0}
+#viewMode button{min-height:35px}
+#legend{pointer-events:none}
+#viewMode,#controls,#caption,#inspector{user-select:none}
+#map:focus-visible{outline-offset:-3px}
+#viewMode,#legend,#inspector button,#controls button,.tag{-webkit-tap-highlight-color:transparent}
+@media(max-width:760px),(max-height:500px) and (orientation:landscape){
+ #plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 9px;padding:12px 0}
+ #plan>*{grid-column:1/-1;min-width:0}
+ #plan #settings,#plan #submit{grid-column:auto;grid-row:3;min-height:46px;margin:0}
+ #plan #settings{justify-content:center;padding:8px 4px;gap:7px;font-size:.89rem;color:var(--brand);border-color:#cbdcd7}
+ #settings .edit,#settings small{display:none}
+ #settings svg{width:19px;height:19px}
+ #plan #submit{padding:8px 5px;font-size:.96rem}
+ .fields{border:1px solid #bfcfcb;border-radius:15px;background:#fff}
+ .fields label{border:0;height:45px;padding:0 54px 0 12px;gap:11px;border-radius:13px}
+ .fields label+label{margin-top:0}
+ .fields label+label:before{content:"";position:absolute;top:50%;left:46px;right:56px;height:1px;background:var(--rule)}
+ .fields label:focus-within{outline:none;background:#f3faf7}
+ .fields:focus-within{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+ .fields label span{flex-basis:22px;height:22px;font-size:.75rem}
+ .fields input{font-size:16px;padding-block:9px}
+ .swap{width:44px;height:44px;border:0;right:5px;box-shadow:none;background:#eef5f2;color:var(--brand)}
+ .swap svg{width:19px;height:19px}
+ .formtools{margin:1px 2px 3px}
+ .muted{min-height:39px;font-size:.84rem;gap:6px}
+ .muted svg{width:16px;height:16px}
+ #choice:not([hidden]){grid-row:3}
+ #plan:has(#choice:not([hidden])) :is(#settings,#submit){grid-row:4}
+ #notice{margin:8px 0 0}
+ .privacy{font-size:.77rem;line-height:1.35}
+ #map{height:clamp(376px,calc(100svh - 358px),610px);border-top:1px solid var(--rule)}
+ #controls{top:10px;right:10px;gap:7px}
+ #viewMode{top:10px;left:calc(50% - 9px)}
+ #viewMode button{font-size:.84rem;padding:8px 13px}
+ #legend{bottom:24px;line-height:1.25;padding:8px 10px;gap:6px 13px}
+ #caption{font-size:.67rem}
+}
+@media(max-width:760px){
+ #results{padding-block:20px 24px}
+ #results .heading{gap:4px;margin-bottom:15px}
+ #cards{gap:12px}
+ #cards .card{padding:15px 16px;gap:10px}
+ #cards .card .line{letter-spacing:-.02em}
+ .card .line,.card .cardTop{overflow-wrap:anywhere}
+ .card .ordinal{flex-shrink:0}
+ #cards .card .values{gap:8px}
+ .card .values b{font-size:1.35rem}
+ #body .values{gap:7px}
+ #body .category{min-height:44px}
+ #body #explore{flex-wrap:wrap}
+ #close{width:42px;height:42px}
+ #drawer{max-height:90dvh}
+}
+@media(max-width:400px),(max-height:500px) and (orientation:landscape){
+ #plan{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
+ #plan #settings,#plan #submit{font-size:.865rem}
+ #plan #settings b{display:none}
+ #plan #settings .shortSettings{display:inline}
+ .muted{font-size:.81rem}
+ #viewMode{left:calc(50% - 17px)}
+ #viewMode button{padding-inline:10px;font-size:.8rem}
+ #caption{font-size:.65rem;padding-inline:5px}
+}
+@media(max-width:400px){
+ #cards .card{padding:13px}
+ .card .desc{gap:4px 8px}
+ .card .values span,.card .score{font-size:.79rem}
+ .card .noLane{font-size:.84rem}
+}
+@media(min-width:401px){#settings .shortSettings{display:none}}
+/* Keep both the planner and the map in reach on a sideways phone. */
+@media(min-width:560px) and (max-height:500px) and (orientation:landscape){
+ body #vtHeader nav{height:52px;display:flex;gap:12px;width:96%}
+ #vtHeader .vtBrand{margin-left:0}
+ #vtHeader .vtBrand img{width:124px}
+ #vtHeader .vtLinks{display:flex;width:auto;gap:14px;border-top:none}
+ #vtHeader .vtLinks a{font-size:.81rem}
+ body #vtHeader #language{margin-right:0}
+ #workspace:not(.mapLarge){display:grid;grid-template-columns:min(300px,47vw) minmax(0,1fr);align-items:stretch;min-height:max(310px,calc(100svh - 53px));background:#fff}
+ #plan{width:100%;margin:0;padding:12px;align-content:center;border-radius:0;box-shadow:none}
+ #plan h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #workspace:not(.mapLarge) #map{position:relative;inset:auto;height:auto;width:100%;border:0}
+ #legend{max-width:calc(100% - 16px);font-size:.73rem;gap:5px 10px}
+ #workspace:not(.mapLarge) .inspectTop{left:9px;transform:none;max-width:calc(100% - 70px)}
+ #workspace:not(.mapLarge) .inspectDock{padding:6px 10px;width:calc(100% - 18px);bottom:24px}
+ #workspace:not(.mapLarge) .track{height:31px}
+ #workspace:not(.mapLarge) .inspectNav button{min-height:35px}
+ #viewMode button{padding-inline:9px}
+ .tag{font-size:.76rem;padding:4px 7px 4px 4px;gap:4px}
+ .tag b{width:18px;height:18px;font-size:.73rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #workspace.mapLarge #controls{top:8px;right:8px;gap:5px}
+ .mapLarge #viewMode,.mapLarge .inspectTop{top:7px}
+ .mapLarge .inspectDock{bottom:24px;padding:7px 12px;width:min(540px,calc(100% - 136px))}
+ .mapLarge .track{height:33px}
+ .mapLarge .inspectNav button{min-height:35px}
+ .mapLarge #legend{bottom:23px;padding:7px 10px;gap:5px 12px;font-size:.75rem}
+}
+@media(min-width:560px) and (max-width:640px) and (max-height:500px){
+ body #vtHeader .vtLinks svg{display:none}
+ body #vtHeader .vtLinks{gap:10px}
+ #plan .fields label{padding-left:7px;gap:6px}
+ #plan #settings,#plan #submit,.muted{font-size:.78rem}
+ #plan #settings{gap:4px}
+}

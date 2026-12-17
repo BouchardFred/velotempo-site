@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa. Explore route choices, major crossings and travel time.">
 <title>VéloTempo · Gatineau &amp; Ottawa</title>
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261217c">
-<script defer src="engine.js?v=20261217c"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map.js?v=20261217c"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="suggestions.js?v=20261217c"></script><script defer src="app.js?v=20261217c"></script>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261217d">
+<script defer src="engine.js?v=20261217c"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map-input.js"></script><script defer src="map.js?v=20261217d"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="suggestions.js?v=20261217c"></script><script defer src="app.js?v=20261217c"></script>
 <link rel="stylesheet" href="navigation.css"></head><body>
 <header id="vtHeader" data-page="planner"></header><script src="navigation.js"></script>
 <main>
@@ -20,17 +20,17 @@
 </div>
 <button class="swap" type="button" id="swap" title="Swap points" aria-label="Swap points"><svg viewBox="0 0 24 24"><path d="M8 20V4L4 8m12-4v16l4-4"/></svg></button>
 </div>
-<div class="formtools"><button id="pick" class="muted" type="button"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-en="Pick on map" data-fr="Sur la carte">Pick on map</span></button><button type="button" id="reset" class="muted" data-en="Reset example" data-fr="Revoir l’exemple">Reset example</button></div>
+<div class="formtools"><button id="pick" class="muted" type="button"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-en="Pick on map" data-fr="Sur la carte">Pick on map</span></button><button type="button" id="reset" class="muted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4 10a8 8 0 1 1 1 7"/></svg><span data-en="Reset example" data-fr="Revoir l’exemple">Reset example</span></button></div>
 <div id="choice" hidden></div>
-<button type="button" id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span><b data-en="Ride settings" data-fr="Paramètres du trajet">Ride settings</b><small id="summary"></small></span><span class="edit" data-en="Edit" data-fr="Modifier">Edit</span></button>
+<button type="button" id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span><b data-en="Ride settings" data-fr="Paramètres du trajet">Ride settings</b><strong class="shortSettings" data-en="Settings" data-fr="Options">Settings</strong><small id="summary"></small></span><span class="edit" data-en="Edit" data-fr="Modifier">Edit</span></button>
 <p id="notice" hidden></p>
 <button type="submit" id="submit" class="primary" data-en="Find routes" data-fr="Trouver des trajets">Find routes</button>
 <button type="button" id="compare" hidden></button>
 <p id="status" role="status" hidden></p>
-<p class="privacy"><span id="lookupPrivacy" data-en="As you type, NRCan receives your search text. OSRM receives points for routing." data-fr="RNCan reçoit le texte au fil de la saisie. OSRM reçoit les points pour le calcul des trajets.">As you type, NRCan receives your search text. OSRM receives points for routing.</span> <button id="info" type="button" data-en="Details" data-fr="Détails">Details</button></p>
+<p class="privacy"><span id="lookupPrivacy" data-en="NRCan receives text as you type. OSRM gets route points." data-fr="RNCan reçoit le texte saisi. OSRM reçoit les points du trajet.">NRCan receives text as you type. OSRM gets route points.</span> <button id="info" type="button" data-en="Details" data-fr="Détails">Details</button></p>
 </form>
 <div id="map" role="region" aria-label="Route map" tabindex="0">
-<div id="tiles"></div>
+<div id="tileBackdrop"></div><div id="tiles"></div>
 <svg id="art" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
 <div id="tags"></div>
 <div id="viewMode" role="group">
@@ -47,11 +47,15 @@
   </div>
 </div>
 <div id="controls">
+<button id="expand" type="button" aria-label="Expand map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+<div class="zoomGroup">
 <button id="plus" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
 <button id="minus" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-<button id="fit" aria-label="Recenter routes"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </div>
-<div id="caption"></div>
+<button id="fit" aria-label="Recenter routes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+</div>
+<div id="mapScale" aria-hidden="true"></div>
+<div id="caption"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a></div>
 <div id="hint" role="status" hidden></div>
 </div>
 </div>

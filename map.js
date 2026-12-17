@@ -6,7 +6,9 @@ const VTMap = (() => {
   const origin = [-75.705,45.458], D = Math.PI/180;
   const geo = ([lon,lat]) => [(lon+180)/360, .5-Math.asinh(Math.tan(lat*D))/(2*Math.PI)];
   const degrees = ([x,y]) => [x*360-180,Math.atan(Math.sinh((.5-y)*2*Math.PI))/D];
-  let state, zoom, focus, active=0, drag, moving=false, waiting=false, select, place;
+  let state, zoom, focus, active=0, manual=false, waiting=false, select, place;
+  const backdrop=by('tileBackdrop'),workspace=by('workspace'),expand=by('expand');
+  let drawn,previewFrame=0,backdropTimer,revision=0,restoreScroll=0;
   const local=geo, scale=()=>256*2**zoom;
   let infrastructure=true,branches=[],inspection=null;
   function uniqueBranches(routes){
@@ -30,15 +32,19 @@ const VTMap = (() => {
   }
   function bounds(){
     const w=root.clientWidth,h=root.clientHeight,f=by('plan').getBoundingClientRect();
-    const left=matchMedia('(max-width:760px)').matches ? 0 : f.right+10;
+    const rect=root.getBoundingClientRect();
+    const left=f.width&&f.right>rect.left+1&&f.bottom>rect.top+1?f.right-rect.left+10:0;
     const cx=(left+w-(left?22:0))/2;
     root.style.setProperty('--mid',cx+'px');
     root.style.setProperty('--available',Math.max(220,w-left-28)+'px');
-    const top=state?.routes.length?78:34, bottom=inspection?by('inspector').querySelector('.inspectDock').offsetHeight+48:state?.routes.length?(w-left<670?117:102):49;
+    const top=state?.routes.length?(h<400?73:78):34;
+    const bottom=inspection?by('inspector').querySelector('.inspectDock').offsetHeight+48:
+      state?.routes.length&&infrastructure?(w-left<670?107:96):49;
     return {w,h,left,cx,cy:(h+top-bottom)/2,top,bottom};
   }
   function fit(){
     if(!state) return;
+    gestures.cancel();manual=false;
     const {w,h,left,top,bottom}=bounds();
     const a = inspection ? state.routes[active].coordinates : state.routes.length ? state.routes.flatMap(r=>r.coordinates) : state.points.length ? state.points : [origin];
     let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
@@ -65,12 +71,37 @@ const VTMap = (() => {
       num.textContent=index+1;tag.prepend(num);
       tag.style.setProperty('--route',infrastructure?'#142f34':state.routes[index].color);
       tag.setAttribute('aria-label',(state.fr?'Trajet ':'Route ')+(index+1)+', '+(state.routes[index].corridor||state.routes[index].via||'')+', '+txt);
-      tag.onclick=()=>select(index);
+      tag.dataset.route=index;
+      // Pointer taps go through gesture detection, including pinches on labels.
+      tag.onclick=e=>{if(e.detail===0)select(index)};
     }
     tags.append(tag);
   }
+  // Keep the last complete layer behind fresh tiles until the new zoom is ready.
+  // No requests for intermediate pinch or wheel animation frames.
+  function clearBackdrop(){
+    clearTimeout(backdropTimer);backdrop.replaceChildren();backdrop.style.transform='';
+  }
+  function projectLayer(layer,dx,dy,k){
+    const ratio=k/Number(layer.dataset.k);
+    const x=dx-Number(layer.dataset.dx)*ratio,y=dy-Number(layer.dataset.dy)*ratio;
+    layer.style.transform='translate('+x+'px,'+y+'px) scale('+ratio+')';
+  }
   function streetTiles(offsetX,offsetY,w,h){
     const visible=new Set(), z=Math.round(zoom),n=2**z,size=scale()/n;
+    const id=++revision;
+    if(tiles.childElementCount&&+tiles.dataset.z!==z){
+      clearBackdrop();
+      Object.assign(backdrop.dataset,tiles.dataset);
+      for(const tile of [...tiles.children]){
+        tile.removeAttribute('id');tile.onerror=null;
+        if(tile.complete&&tile.naturalWidth)backdrop.append(tile);
+      }
+      tiles.replaceChildren();
+    }
+    if(backdrop.childElementCount)projectLayer(backdrop,offsetX,offsetY,scale());
+    tiles.style.transform='';
+    Object.assign(tiles.dataset,{dx:offsetX,dy:offsetY,z,k:scale()});
     let failures=0;
     for(let i=Math.floor(-offsetX/size);i<=Math.floor((w-offsetX)/size);i++){
       for(let j=Math.floor(-offsetY/size);j<=Math.floor((h-offsetY)/size);j++){
@@ -81,7 +112,7 @@ const VTMap = (() => {
           tile=new Image(); tile.id=id;tile.alt='';tile.draggable=false;
           // Identify this site to OpenStreetMap without sending the planner path or query.
           tile.referrerPolicy='strict-origin';
-          tile.onerror=()=>{tile.hidden=true;if(tile.isConnected && !state.demo)tileError()};
+          tile.onerror=()=>{tile.hidden=true;if(tile.isConnected)tileError()};
           tile.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
           tiles.append(tile);
         }
@@ -93,40 +124,68 @@ const VTMap = (() => {
     }
     for(const tile of Array.from(tiles.children)) if(!visible.has(tile.id)) tile.remove();
     if(failures) tileError();
+    if(backdrop.childElementCount){
+      const ready=()=>{if(revision===id)clearBackdrop()};
+      clearTimeout(backdropTimer);backdropTimer=setTimeout(ready,4500);
+      Promise.allSettled([...tiles.children].map(tile=>tile.decode())).then(ready);
+    }
   }
   function tileError(){
     by('hint').hidden=false;
     by('hint').textContent=state.fr?'Fond de carte indisponible':'Street tiles unavailable';
   }
+  function distanceBar(k){
+    const metres=40075017*Math.cos(degrees(focus)[1]*D)/k;
+    const bar=by('mapScale'),room=Math.min(90,root.clientWidth-by('caption').offsetWidth-19);
+    bar.hidden=room<36;
+    const unit=[50000,20000,10000,5000,2000,1000,500,200,100,50,20,10,5,2,1].find(d=>d/metres<=room)||1;
+    bar.style.width=(unit/metres)+'px';
+    bar.textContent=(unit>=1000?unit/1000+' km':unit+' m');
+  }
   function paint(){
     if(!state || !focus)return;
     const {w,h,left,cx,cy}=bounds(), k=scale();
     if(inspection?.follow)focus=geo(inspection.point);
-    if(state.demo){
+    if(state.demo&&!manual&&!inspection){
       const [west,north]=geo([-75.94,45.525]),[east,south]=geo([-75.48,45.395]);
       focus=[(east-west)*k<w?focus[0]:Math.max(west+cx/k,Math.min(east-(w-cx)/k,focus[0])),
         Math.max(north+cy/k,Math.min(south-(h-cy)/k,focus[1]))];
     }
     const dx=cx-focus[0]*k,dy=cy-focus[1]*k;
     function pix(pt){const [x,y]=local(pt);return [dx+x*k,dy+y*k]}
+    cancelAnimationFrame(previewFrame);previewFrame=0;
+    const previous=drawn,illustration=art.querySelector('image');
+    drawn={dx,dy,k,cx,cy};
+    art.style.transform='';tags.style.transform='';
+    tags.style.removeProperty('--counterZoom');
     art.replaceChildren();tags.replaceChildren();
     const hint=by('hint');
     hint.hidden=!state.pick;hint.textContent=state.pick||'';
     root.classList.toggle('placing',!!state.pick);
-    by('caption').innerHTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a>';
-    if(state.demo){
-      tiles.style.transform='';tiles.replaceChildren();
-      const [x,y]=pix([-75.94,45.525]),[right,bottom]=pix([-75.48,45.395]);
+    distanceBar(k);
+    const [x,y]=pix([-75.94,45.525]),[right,bottom]=pix([-75.48,45.395]);
+    const overview=state.demo&&!inspection&&(!manual||
+      (zoom<13.8&&x<=0&&y<=0&&right>=w&&bottom>=h));
+    if(overview){
+      clearBackdrop();tiles.style.transform='';tiles.replaceChildren();
       svg('image',{href:'basemap.svg',x,y,width:right-x,height:bottom-y,preserveAspectRatio:'none'});
-    }else if(inspection?.scrubbing){
-      // Keep the existing tiles aligned while dragging. Fetch the new viewport on release.
-      const previous=tiles.dataset;
-      tiles.style.transform='translate('+(dx-Number(previous.dx))+'px,'+(dy-Number(previous.dy))+'px)';
+    }else if(inspection?.scrubbing&&tiles.childElementCount){
+      projectLayer(tiles,dx,dy,k);
+      if(backdrop.childElementCount)projectLayer(backdrop,dx,dy,k);
     }else{
-      tiles.style.transform='';
-      tiles.dataset.dx=dx;tiles.dataset.dy=dy;
+      if(illustration){
+        // Keep the local overview underneath the first street tiles.
+        const old=document.createElementNS(ns,'svg');
+        old.append(illustration);
+        backdrop.append(old);
+        Object.assign(backdrop.dataset,previous);
+      }
       streetTiles(dx,dy,w,h);
     }
+    expand.title=workspace.classList.contains('mapLarge')?
+      (state.fr?'Fermer le plein écran':'Exit full screen'):(state.fr?'Agrandir la carte':'Expand map');
+    expand.setAttribute('aria-label',expand.title);
+    for(const id of ['plus','minus','fit'])by(id).title=by(id).getAttribute('aria-label');
     by('viewMode').hidden=!!inspection||!state.routes.length;
     by('viewMode').setAttribute('aria-label',state.fr?'Mode de carte':'Map view');
     by('infraView').setAttribute('aria-pressed',String(infrastructure));
@@ -181,23 +240,24 @@ const VTMap = (() => {
     // Prefer a label on each route's own branch, even if most of it overlaps.
     for(const {r,i,pts} of lines.slice().sort((a,b)=>a.i-b.i)){
       const mobile=w-left<670, gap=mobile?84:94;
-      const within=([x,y])=>x>left+gap/2&&x<w-gap/2&&y>76&&y<h-(mobile?108:88)&&
-        !(x>w-92&&y<157)&&reserved.every(([px,py])=>Math.abs(x-px)>gap||Math.abs(y-py)>39);
+      const visible=([x,y])=>x>left+gap/2&&x<w-gap/2&&y>76&&y<h-(mobile?108:88)&&!(x>w-108&&y<230);
+      const within=pt=>visible(pt)&&reserved.every(([px,py])=>Math.abs(pt[0]-px)>gap||Math.abs(pt[1]-py)>39);
       const options=branches[i].map(j=>pts[j]);
-      const anchor=options.find(pt=>within(pt))||pts.find(pt=>within(pt));
+      const anchor=options.find(within)||pts.find(within)||options.find(visible);
       if(!anchor)continue;
-      let pos=anchor;
+      let pos=within(anchor)?anchor:null;
       const [ax,ay]=anchor;
       const side=ax<cx?-1:1;
       // When there is room, put the time alongside the line and leave the facility visible.
-      for(const dir of [side,-side]){
-        const x=ax+dir*(mobile?51:57),y=ay;
+      for(const offset of (pos?[51,-51]:[51,-51,70,-70,88,-88])){
+        const x=ax+side*offset*(mobile?1:1.12),y=ay;
         if(!within([x,y])||lines.some(line=>line.pts.some(([u,v])=>Math.abs(u-x)<gap/2&&Math.abs(v-y)<20)))continue;
         pos=[x,y];
         svg('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#19363b','stroke-width':1.5});
         svg('circle',{cx:ax,cy:ay,r:3.2,stroke:'#19363b','stroke-width':1.7,fill:'#fff'});
         break;
       }
+      if(!pos)continue;
       reserved.push(pos);
       marker(r.utility?.excluded?(state.fr?'Exclu':'Excluded'):Math.max(1,Math.round(r.utility?.minutes??r.seconds/60))+' min','tag'+(active===i?' sel':''),...pos,i);
     }
@@ -206,55 +266,79 @@ const VTMap = (() => {
   function schedule(){
     if(!waiting){waiting=true;requestAnimationFrame(()=>{waiting=false;paint()})}
   }
-  function shift(delta){
-    zoom=Math.min(state.demo?16:18,Math.max(state.demo?11.5:8,zoom+delta*.75));
-    paint();
+  // Reuse the painted layers during a gesture. Commit street tiles and
+  // constant-width route lines when the gesture settles.
+  function preview(){
+    previewFrame=0;
+    const {k,cx,cy,dx,dy}=drawn;
+    const ratio=scale()/k,x=cx-focus[0]*scale(),y=cy-focus[1]*scale();
+    if(ratio===1&&Math.hypot(x-dx,y-dy)>175){paint();return}
+    const transform='translate('+(x-dx*ratio)+'px,'+(y-dy*ratio)+'px) scale('+ratio+')';
+    art.style.transform=tags.style.transform=transform;
+    tags.style.setProperty('--counterZoom',1/ratio);
+    if(tiles.childElementCount)projectLayer(tiles,x,y,scale());
+    if(backdrop.childElementCount)projectLayer(backdrop,x,y,scale());
+    distanceBar(scale());
   }
-  by('infraView').onclick=()=>{infrastructure=true;paint()};
-  by('routeView').onclick=()=>{infrastructure=false;paint()};
-  by('plus').onclick=()=>shift(1);by('minus').onclick=()=>shift(-1);by('fit').onclick=fit;
-  root.onkeydown=e=>{
-    if(e.target!==root) return;
-    if(e.key==='+'||e.key==='=')shift(1);
-    else if(e.key==='-')shift(-1);
-    else if(e.key==='Home')fit();
-    else if(e.key==='Enter'&&state.pick)place(degrees(focus));
-    else if(e.key.startsWith('Arrow')){
-      if(inspection)inspection.follow=false;
-      const d=60/scale();
-      focus[0]+=(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*d;
-      focus[1]+=(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)*d;
-      paint();
-    }else return;
-    e.preventDefault();
-  };
-  root.onpointerdown=e=>{
-    if(e.target.closest('button,a,#legend,#inspector')||e.button!==0||!e.isPrimary)return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,focus:[...focus],idx:e.target.dataset.idx,from:e.target.dataset.from,kind:e.target.dataset.kind};
-    moving=false;root.setPointerCapture(e.pointerId);
-  };
-  root.onpointermove=e=>{
-    if(!drag||e.pointerId!==drag.id)return;
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!moving && Math.hypot(dx,dy)<4)return;
-    if(inspection)inspection.follow=false;
-    moving=true;root.classList.add('drag');
-    focus=[drag.focus[0]-dx/scale(),drag.focus[1]-dy/scale()];schedule();
-  };
-  root.onpointercancel=()=>{drag=null;root.classList.remove('drag')};
-  root.onpointerup=e=>{
-    if(!drag||e.pointerId!==drag.id)return;
-    const {idx,kind,from}=drag;root.onpointercancel();
-    if(moving)return;
-    const b=root.getBoundingClientRect(),{cx,cy}=bounds();
-    const point=degrees([focus[0]+(e.clientX-b.left-cx)/scale(),focus[1]+(e.clientY-b.top-cy)/scale()]);
+  function move(from,to,ratio){
+    if(!drawn)return;
+    const centre=[drawn.cx,drawn.cy],before=scale();
+    zoom=Math.max(8,Math.min(19,zoom+Math.log2(ratio)));
+    focus=VTMapInput.reframe(focus,centre,from||centre,to||centre,before,scale());
+    if(inspection&&from)inspection.follow=false;
+    manual=true;
+    if(!previewFrame)previewFrame=requestAnimationFrame(preview);
+  }
+  function tap([x,y],target){
+    const {cx,cy}=bounds();
+    const point=degrees([focus[0]+(x-cx)/scale(),focus[1]+(y-cy)/scale()]);
     if(state.pick){place(point);return}
+    const label=target.closest('.tag');
+    if(label){select(+label.dataset.route);return}
+    const {idx,kind,from}=target.dataset;
     if(idx===undefined)return;
     const route=state.routes[+idx];
     const span=kind?route.infra.spans.find(s=>s.from===+from):null;
     const distance=span?VTProfile.nearest(route,span,point):undefined;
     if(inspection){if(span)seek(distance)}
     else select(+idx,span?.kind,distance);
+  }
+  const gestures=VTMapInput.bind(root,{
+    ignore:target=>target.closest('#controls,#viewMode,a,#inspector'),move,end:paint,tap
+  });
+  function toggleMap(full){
+    gestures.cancel();
+    if(full)restoreScroll=window.scrollY;
+    workspace.classList.toggle('mapLarge',full);
+    expand.setAttribute('aria-pressed',String(full));
+    for(const el of [by('vtHeader'),by('results'),document.querySelector('footer')])el.inert=full;
+    if(manual||inspection)paint();else fit();
+    expand.focus({preventScroll:true});
+    if(!full)window.scrollTo({top:restoreScroll,behavior:'instant'});
+  }
+  expand.onclick=()=>toggleMap(!workspace.classList.contains('mapLarge'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.defaultPrevented&&!by('drawer').open&&workspace.classList.contains('mapLarge')){
+      e.preventDefault();toggleMap(false);
+    }
+  });
+  by('infraView').onclick=()=>{infrastructure=true;paint()};
+  by('routeView').onclick=()=>{infrastructure=false;paint()};
+  by('plus').onclick=()=>gestures.zoom(1);by('minus').onclick=()=>gestures.zoom(-1);by('fit').onclick=fit;
+  root.onkeydown=e=>{
+    if(e.target!==root) return;
+    if(e.key==='+'||e.key==='=')gestures.zoom(1);
+    else if(e.key==='-')gestures.zoom(-1);
+    else if(e.key==='Home')fit();
+    else if(e.key==='Enter'&&state.pick)place(degrees(focus));
+    else if(e.key.startsWith('Arrow')){
+      manual=true;if(inspection)inspection.follow=false;
+      const d=60/scale();
+      focus[0]+=(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*d;
+      focus[1]+=(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)*d;
+      paint();
+    }else return;
+    e.preventDefault();
   };
   const dock=by('inspector'),slider=by('scrub');
   function seek(metres,scrubbing=false){
@@ -288,7 +372,8 @@ const VTMap = (() => {
       el.style.flex=s.meters+' 0 0px';
       return el;
     }));
-    zoom=Math.min(state.demo?15:16,Math.max(14.55,zoom+1.5));
+    gestures.cancel();manual=true;
+    zoom=Math.max(15,zoom);
     seek(metres);
     slider.focus({preventScroll:true});
   }
@@ -316,11 +401,16 @@ const VTMap = (() => {
     root.focus({preventScroll:true});
   }
   by('overview').onclick=overview;
-  root.addEventListener('keydown',e=>{if(inspection&&e.key==='Escape')overview()});
-  new ResizeObserver(()=>inspection?paint():fit()).observe(root);
+  root.addEventListener('keydown',e=>{if(inspection&&e.key==='Escape'){e.preventDefault();overview()}});
+  new ResizeObserver(()=>{
+    if(!state)return;
+    if(inspection||manual)paint();else fit();
+  }).observe(root);
   return {
     inspect,
     show(data,onSelect,onPlace,preserve=false){
+      gestures.cancel();
+      if(state?.pick&&!data.pick&&workspace.classList.contains('mapLarge'))toggleMap(false);
       if(inspection){inspection=null;draggingSlider=false;dock.hidden=true;preserve=false}
       const same=state?.demo===data.demo;
       branches=uniqueBranches(data.routes);
