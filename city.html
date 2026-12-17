@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gatineau · VéloTempo</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="navigation.css"><link rel="stylesheet" href="street.css"><link rel="stylesheet" href="city.css">
+</head><body>
+<header id="vtHeader" data-page="three"></header><script src="navigation.js"></script>
+<main>
+<div class="pageHeading"><div><div class="eyebrow" id="kicker">Gatineau · 3D</div><h1 id="title">Gatineau</h1></div><a class="action" id="back" href="./scene3d.html">← 3D</a></div>
+<p id="message" role="status"></p>
+<div id="cityUI" hidden>
+<div class="grid">
+<div class="panel" id="model">
+<div id="stage">
+<canvas id="bridgeCanvas" tabindex="0"></canvas>
+<div id="angles"><button id="rider"></button><button id="above"></button></div>
+<span id="feature" class="tag"></span><button id="restore"></button>
+</div>
+<div id="playback"><button class="primary" id="play"></button><input id="distance" type="range" min="0" step="1" value="0"><output id="progress" for="distance"></output></div>
+<div id="choices3d"><label><input id="visibility" type="checkbox" checked><span id="overlayText"></span></label><button id="reverse"></button></div>
+</div>
+<aside id="selector" class="panel">
+<div id="find"><form id="search"><input id="streetName" type="search" autocomplete="off"><button type="submit" aria-label="OK"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg></button></form>
+<div id="matches" hidden></div></div>
+<div id="layers" class="tabs"><button data-layer="0"></button><button data-layer="2"></button><button data-layer="1"></button></div>
+<div id="mapHost">
+<canvas id="areaMap" tabindex="0"></canvas>
+<div id="zooms"><button id="zin">+</button><button id="zout">−</button><button id="locate">◎</button></div>
+<div id="scale"></div>
+</div>
+<select id="district"></select>
+<p id="notice" class="caption" role="status"></p>
+</aside>
+</div>
+<div id="foot"><p id="caveat"></p><p id="source"></p></div>
+<details><summary id="about"></summary><p id="counts"></p><p id="geometry"></p><p id="sourcesList"></p></details>
+</div>
+</main>
+<script src="bridge.js"></script><script src="street-axes.js"></script><script src="corridors.js"></script><script src="renderer.js"></script>
+<script src="playback.js"></script><script src="city-layers.js"></script><script src="city-data.js"></script><script src="city-scene.js"></script><script src="city.js"></script>
+</body></html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa. Explore route choices, major crossings and travel time.">
+<title>VéloTempo · Gatineau &amp; Ottawa</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css">
+<script defer src="engine.js"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map.js"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="navigation.css"></head><body>
+<header id="vtHeader" data-page="planner"></header><script src="navigation.js"></script>
+<main>
+<div id="workspace">
+<form id="plan" autocomplete="off">
+<h1 data-en="Plan a ride" data-fr="Planifier un trajet">Plan a ride</h1>
+<div class="fields">
+<label><span>A</span><input id="origin" type="text" required maxlength="180" aria-label="Starting address" placeholder="Starting address" spellcheck="false"></label>
+<label><span>B</span><input id="destination" type="text" required maxlength="180" aria-label="Destination address" placeholder="Destination address" spellcheck="false"></label>
+<button class="swap" type="button" id="swap" title="Swap points" aria-label="Swap points"><svg viewBox="0 0 24 24"><path d="M8 20V4L4 8m12-4v16l4-4"/></svg></button>
+</div>
+<div class="formtools"><button id="pick" class="muted" type="button"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-en="Pick on map" data-fr="Sur la carte">Pick on map</span></button><button type="button" id="reset" class="muted" data-en="Reset example" data-fr="Revoir l’exemple">Reset example</button></div>
+<div id="choice" hidden></div>
+<button type="button" id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span><b data-en="Ride settings" data-fr="Paramètres du trajet">Ride settings</b><small id="summary"></small></span><span class="edit" data-en="Edit" data-fr="Modifier">Edit</span></button>
+<p id="notice" hidden></p>
+<button type="submit" id="submit" class="primary" data-en="Find routes" data-fr="Trouver des trajets">Find routes</button>
+<button type="button" id="compare" hidden></button>
+<p id="status" role="status" hidden></p>
+<p class="privacy"><span data-en="Search shares addresses with NRCan and points with OSRM." data-fr="La recherche transmet les adresses à RNCan et les points à OSRM.">Search shares addresses with NRCan and points with OSRM.</span> <button id="info" type="button" data-en="Details" data-fr="Détails">Details</button></p>
+</form>
+<div id="map" role="region" aria-label="Route map" tabindex="0">
+<div id="tiles"></div>
+<svg id="art" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+<div id="tags"></div>
+<div id="viewMode" role="group">
+<button id="infraView" aria-pressed="true" data-en="Infrastructure" data-fr="Aménagements">Infrastructure</button>
+<button id="routeView" aria-pressed="false" data-en="Routes" data-fr="Trajets">Routes</button>
+</div>
+<div id="legend"></div>
+<div id="inspector" hidden>
+  <div class="inspectTop"><b id="inspectRoute"></b><button type="button" id="overview" data-en="All routes" data-fr="Tous les trajets">All routes</button></div>
+  <div class="inspectDock">
+    <div class="inspectText"><strong id="street"></strong><span id="progress"></span></div>
+    <div class="track"><div id="ribbon"></div><input id="scrub" type="range" min="0" step="any"></div>
+    <div class="inspectNav"><button id="previous" data-en="Previous" data-fr="Avant">Previous</button><span id="stretch"></span><button id="next" data-en="Next" data-fr="Après">Next</button></div>
+  </div>
+</div>
+<div id="controls">
+<button id="plus" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="minus" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="fit" aria-label="Recenter routes"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+</div>
+<div id="caption"></div>
+<div id="hint" role="status" hidden></div>
+</div>
+</div>
+<section id="results" aria-live="polite">
+<div class="heading"><h2 id="title"></h2><div id="note"></div></div>
+<div id="cards"></div><p id="limits" hidden></p><p id="scoreHelp"></p><section id="comparison" hidden></section>
+</section>
+</main>
+<footer>VéloTempo <a class="rideLink" href="./rides.html" data-en="My rides" data-fr="Mes trajets">My rides</a><button id="how" data-en="Data &amp; privacy" data-fr="Données et confidentialité">Data &amp; privacy</button></footer>
+<dialog id="drawer" aria-labelledby="subject"><div class="dtop"><h2 id="subject"></h2><button id="close" aria-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div><div id="body"></div></dialog>
+</body></html>

@@ -1,0 +1,12 @@
+body{background:#f3f7f5}header{background:white;border-bottom:1px solid var(--rule)}
+main{width:min(91%,1000px);margin:0 auto;padding:40px 0 60px}h1{font-size:clamp(2rem,4vw,3.2rem);margin:10px 0 12px;line-height:1.04;position:static;clip-path:none;width:auto;height:auto;overflow:visible}h2{font-size:1.4rem;letter-spacing:-.03em;margin-bottom:20px}
+p{line-height:1.5;color:#425955} .intro p{max-width:630px}.kicker{font-size:.84rem;font-weight:700;color:var(--green);letter-spacing:.09em}
+.grid{display:grid;grid-template-columns:.85fr 1.2fr;gap:18px;align-items:start;margin:26px auto}
+.box{background:white;border:1px solid var(--rule);border-radius:18px;padding:26px;min-width:0}
+select{font:inherit;width:100%;padding:11px 36px 11px 12px;color:inherit;border:1px solid #b7c9c4;border-radius:8px;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='9' fill='none'%3E%3Cpath d='m1 1 6 6 6-6' stroke='%23102f2c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+label{display:block;font-size:.94rem;font-weight:600;margin:16px 0 6px}
+.primary{margin-top:18px}.link,a{font-weight:600;color:var(--green);text-decoration:underline;text-underline-offset:3px}.link{margin-top:18px;min-height:30px}#clear{display:block}#clear[hidden]{display:none}
+.small,details p{font-size:.92rem;margin-top:12px}#rideStatus{font-weight:550;color:var(--green)}#rideStatus:empty{display:none}
+#metrics{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:16px 0}#metrics b{display:block;font-size:1.85rem;letter-spacing:-.05em}
+details{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}summary{font-weight:600;cursor:pointer}pre{background:#f2f6f3;border-radius:8px;padding:12px;font: .85rem/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}#observations{font-size:.92rem;margin-top:10px}#observations p{padding-bottom:5px}.help{margin-top:20px}
+@media(max-width:740px){main{padding-top:24px}.grid{grid-template-columns:1fr}.box{padding:20px}#metrics{gap:15px}}

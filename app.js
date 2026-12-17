@@ -1,0 +1,389 @@
+'use strict';
+const $=id=>document.getElementById(id);
+let fr=new URLSearchParams(location.search).get('lang')==='fr';
+const tr=(en,french)=>fr?french:en;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fields=[$('origin'),$('destination')];
+const colors=['#00755a','#315dbb','#a4491a'];
+const example=['855 de la Gappe, Gatineau','Rideau Falls Park, Ottawa'];
+let preferences={...VTUtility.defaults};
+let state,confirmed=[null,null],work,choosing,selecting,selection=0;
+function examples(){
+  return VTExamples.map((r,i)=>({...r,color:colors[i]}));
+}
+function status(text=''){
+  $('status').textContent=text;$('status').hidden=!text;
+}
+function cancel(){
+  if(work)work.abort();
+  work=null;$('compare').disabled=false;choosing=null;$('choice').hidden=true;$('choice').replaceChildren();
+  $('submit').disabled=false;status();
+}
+function reset(){
+  cancel();selection=0;selecting=null;confirmed=[null,null];
+  fields.forEach((f,i)=>f.value=example[i]);
+  state={demo:true,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
+  render();
+}
+function updateLanguage(){
+  document.documentElement.lang=fr?'fr':'en';
+  document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[fr?'fr':'en']);
+  $('language').textContent=tr('FR','EN');$('language').lang=tr('fr','en');
+  VTNav.sync(fr);
+  document.querySelectorAll('.rideLink').forEach(link=>link.href='./rides.html?lang='+tr('en','fr'));
+  const labels={language:['Français','English'],plus:['Zoom in','Agrandir'],minus:['Zoom out','Réduire'],fit:['Recenter routes','Recentrer'],map:['Route map','Carte des trajets'],swap:['Swap points','Inverser les points'],close:['Close','Fermer'],origin:['Starting address','Adresse de départ'],destination:['Destination address','Adresse d’arrivée']};
+  Object.entries(labels).forEach(([id,words])=>{
+    const el=$(id);el.setAttribute('aria-label',tr(...words));el.title=tr(...words);
+    if(el.tagName==='INPUT')el.placeholder=tr(...words);
+  });
+}
+function setMap(keep=false){
+  const pick=selecting===2?tr('Tap a street for a different route','Touchez une rue pour comparer'):selecting==null?'':selecting===0?tr('Select a starting point','Choisir le départ'):tr('Select a destination','Choisir l’arrivée');
+  VTMap.show({...state,active:selection,fr,pick},showRoute,pickPoint,keep);
+}
+function km(m){
+  return new Intl.NumberFormat(fr?'fr-CA':'en-CA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(m/1000)+' km';
+}
+const minutes=r=>Math.max(1,Math.round(r.utility?.minutes??r.seconds/60));
+const name=(r,i)=>(r.corridor||r.via) ? tr('Via ','Par ')+(r.corridor||r.via):tr('Route ','Trajet ')+(i+1);
+function values(r){
+  return '<span class="values"><b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':'')+'">'+costText(r)+'</em></span>';
+}
+function percent(r,m){
+  const pct=100*m/r.meters;
+  const text=pct>0&&pct<1?'&lt;1':pct<100&&pct>99?'&gt;99':Math.round(pct);
+  return text+tr('%',' %');
+}
+function distance(m){return m<1000?Math.max(m>0?1:0,Math.round(m))+' m':km(m)}
+function mix(r){
+  return '<span aria-hidden="true" class="mix">'+r.infra.totals.map((m,j)=>{
+    const d=VTInfra.kinds[j];
+    return m?'<i class="'+d.key+'" style="--c:'+d.color+';flex:'+m+'"></i>':'';
+  }).join('')+'</span>';
+}
+function infraSummary(r){
+  const [sep,,,,unknown]=r.infra.totals;
+  if(unknown>=r.meters-.01)return '<span class="desc">'+tr('Infrastructure unknown','Aménagements inconnus')+'</span>';
+  return '<span class="desc"><strong>'+percent(r,sep)+tr(' separated',' sur piste séparée')+'</strong><span>'+percent(r,unknown)+tr(' unknown',' inconnu')+'</span></span>';
+}
+function difference(r,fastest){
+  if(!fastest||r===fastest||r.utility.excluded)return '';
+  const delta=r.utility.minutes-fastest.utility.minutes;
+  const minutesText=delta<.5?tr('Similar time','Durée similaire'):'+'+Math.round(delta)+' min';
+  return '<span class="timeDelta">'+minutesText+'</span>';
+}
+function compareRide(r,fastest){
+  if(r.utility.excluded){
+    const text=r.utility.reason==='dark'?tr('This route uses Saint-Antoine after dark.','Ce trajet emprunte Saint-Antoine la nuit.'):
+      tr('Longest mapped stretch without a lane','Plus longue portion cartographiée sans bande')+' · '+distance(r.profile.longest[2].meters);
+    return '<p class="limitNote">'+text+'</p>';
+  }
+  if(!fastest||r===fastest)return '';
+  const delta=r.utility.minutes-fastest.utility.minutes;
+  const via=esc(fastest.corridor||fastest.via||name(fastest,state.routes.indexOf(fastest)));
+  const time=delta<.5?tr('About as fast as ','Durée semblable à celle de '):
+    Math.round(delta)+tr(' min longer than ',' min de plus que ');
+  let text=time+'<strong>'+via+'</strong>.';
+  const gap=fastest.infra.totals[2]-r.infra.totals[2];
+  if(Math.abs(gap)>=1 && [r,fastest].every(route=>route.infra.totals[4]<route.meters-.01)){
+    const d=distance(Math.abs(gap));
+    text+=gap>0?tr(' The map shows '+d+' less riding without a bike lane.',' La carte indique '+d+' de moins sans bande cyclable.'):
+      tr(' The map shows '+d+' more riding without a bike lane.',' La carte indique '+d+' de plus sans bande cyclable.');
+  }
+  if(r.infra.totals[4]||fastest.infra.totals[4])text+='<small>'+tr('Unclassified','Données manquantes')+' · '+distance(r.infra.totals[4])+tr(' vs ',' contre ')+distance(fastest.infra.totals[4])+'</small>';
+  return '<p class="rideDelta">'+text+'</p>';
+}
+function cardCaption(r,comparison,count){
+  if(r.utility.excluded)return tr('Outside your limits','Hors limites');
+  if(preferences.gapLimit!=='any'&&r.infra.totals[4]>=r.meters-.01)return tr('Limit unverified','Limite non vérifiée');
+  if(count===1)return tr('Route details','Détails du trajet');
+  const lead=r===comparison.top,fast=r===comparison.quickest;
+  if(fast&&lead)return tr('Quickest · Top score','Le plus rapide · Meilleure note');
+  if(fast)return tr('Quickest','Le plus rapide');
+  if(lead)return tr('Top score','Meilleure note');
+  return tr('Alternative','Autre trajet');
+}
+function gapSummary(r){
+  if(r.infra.totals[4]>=r.meters-.01)return '';
+  const gap=r.infra.totals[2];
+  if(preferences.gapLimit!=='any'){
+    const longest=r.profile.longest[2];
+    return '<span class="noLane">'+tr('Longest stretch without a lane','Plus longue portion sans bande')+' · '+(longest?distance(longest.meters):tr('None mapped','Aucune signalée'))+'</span>';
+  }
+  return '<span class="noLane">'+(gap?distance(gap)+tr(' without a bike lane',' sans bande cyclable'):tr('No lane gaps mapped','Aucune interruption signalée'))+'</span>';
+}
+function scoreHelp(){
+  return tr('The route score combines time, stress and effort. Higher scores match your settings better. It does not predict crash risk.','La note du trajet combine durée, stress et effort. Une note élevée reflète mieux vos préférences. Elle ne prédit pas le risque de collision.');
+}
+function breakdown(r,highlight){
+  const data=r.infra, label=fr?'fr':'en';
+  const rows=data.totals.map((m,j)=>{
+    const kind=VTInfra.kinds[j];
+    return m?'<button type="button" data-explore="'+j+'" class="category'+(highlight===j?' pointed':'')+'"><span><i class="key '+kind.key+'" style="--c:'+kind.color+'"></i>'+kind[label]+'</span><span>'+distance(m)+'</span><b>'+percent(r,m)+'</b></button>':'';
+  }).join('');
+  const shared=data.shared?tr('Includes ','Inclut ')+distance(data.shared)+tr(' of paths shared with pedestrians. ',' de sentiers partagés avec des piétons. '):'';
+  const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
+  return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
+}
+function render(keep=false){
+  state.routes.forEach(r=>{r.infra??=VTInfra.analyze(r);r.profile??=VTProfile.build(r)});
+  const all=VTUtility.evaluate(state.routes,preferences);
+  state.routes.forEach((r,i)=>{r.utility=all[i]});
+  const comparison=VTProfile.comparison(state.routes);
+  if(all[selection]?.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
+  setMap(keep);updateSummary();renderComparison();
+  const count=state.routes.length;
+  $('compare').hidden=state.demo||!count;
+  $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===3?tr('Replace the third route via map','Remplacer le 3ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
+  $('title').textContent=state.demo?tr('Three ways to Ottawa','Trois trajets vers Ottawa'):
+    count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
+  $('note').textContent=state.demo?tr('Example ride · Estimated times','Exemple de trajet · Durées estimées'):
+    count?tr('Personalized OSRM estimates · Conditions unverified','Estimations OSRM adaptées · Conditions non vérifiées'):tr('Choose both points to compare routes.','Choisir les deux points pour comparer les trajets.');
+  $('scoreHelp').textContent=count?scoreHelp():'';
+  const limited=preferences.gapLimit!=='any';
+  $('limits').hidden=!count||(!limited&&comparison.quickest!==null);
+  $('limits').textContent=(!comparison.quickest?tr('All routes exceed your limits. ','Tous les trajets dépassent vos limites. '):'')+
+    (limited?tr('Maximum mapped stretch without a bike lane','Limite par portion cartographiée sans bande')+' · '+distance(Number(preferences.gapLimit))+'. '+
+      tr('Check unknown stretches before deciding.','Vérifiez les portions inconnues avant de choisir.'):'');
+  $('cards').replaceChildren();
+  state.routes.forEach((r,i)=>{
+    const card=document.createElement('button');
+    card.className='card'+(i===selection?' on':'');
+    card.style.setProperty('--route',r.color);card.style.setProperty('--wash',r.color+'08');
+    card.setAttribute('aria-haspopup','dialog');
+    card.innerHTML='<span class="cardTop"><strong>'+cardCaption(r,comparison,count)+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r);
+    card.onclick=()=>showRoute(i);
+    card.onmouseenter=()=>VTMap.highlight(i);card.onmouseleave=()=>VTMap.highlight(selection);
+    $('cards').append(card);
+  });
+}
+function open(title,html){
+  $('subject').textContent=title;$('body').innerHTML=html;
+  $('drawer').showModal();$('drawer').scrollTop=0;
+}
+function showRoute(i,highlight,tapped){
+  selection=i;const r=state.routes[i];
+  if(!r)return;
+  [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
+  VTMap.highlight(i);$('body').style.setProperty('--route',r.color);
+  const tips={
+    sa:tr('On Saint-Antoine the painted lane has no physical barrier. Driveways, puddles and broken pavement can force a merge into traffic.','Sur Saint-Antoine, la bande peinte est sans barrière physique. Les entrées, les flaques et la chaussée abîmée peuvent forcer un écart vers les voitures.'),
+    jc:tr('Watch for turning vehicles at crossings. On the Jacques-Cartier river path, pedestrians can slow the ride.','Surveillez les véhicules qui tournent aux traversées. Le sentier riverain de Jacques-Cartier est partagé avec des piétons.'),
+    lake:tr('Check the park paths for seasonal closures and lighting before riding.','Vérifiez l’éclairage et les fermetures saisonnières des sentiers du parc.'),
+    cite:tr('The bike path on La Cité crosses several parking lot entrances.','La piste de la Cité traverse plusieurs entrées de stationnement.'),
+    unknown:tr('Local conditions have not been reviewed.','Les conditions sur ce trajet restent à vérifier.')
+  };
+  let inspectAt;
+  let content=values(r)+compareRide(r,VTProfile.comparison(state.routes).quickest);
+  if(r.infra.spans.length){
+    const span=r.profile.longest[2]||r.profile.longest[1]||r.profile.longest[4]||r.infra.spans[0];
+    inspectAt=tapped??VTProfile.middle(r,span);
+    const point=VTProfile.locate(r,inspectAt);
+    const caption=tapped!==undefined?tr('Selected stretch','Portion choisie')+' · '+VTInfra.kinds[point.span.kind][fr?'fr':'en']:
+      point.span.kind===2?tr('Longest stretch without a bike lane','Plus longue portion sans bande'):
+      point.span.kind===1?tr('Longest painted lane','Plus longue bande peinte'):tr('Explore this ride','Explorer ce trajet');
+    const chip=VTInfra.kinds[point.span.kind];
+    content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
+    content+=breakdown(r,highlight);
+  }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
+  content+='<p class="tip">'+tips[r.utility.kind]+'</p>';
+  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+tr('The stress estimate uses provisional corridor weights.','Les pondérations par secteur sont provisoires. Elles estiment le stress.')+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
+  if(!state.demo){
+    content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
+  }
+  content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
+  if(state.demo&&i<2)content+='<a href="'+$('threeNav').getAttribute('href')+'&route='+(i+1)+'">'+tr('Lady-Aberdeen in 3D','Pont Lady-Aberdeen en 3D')+'</a>';
+  if(state.demo&&i<2){
+    const scene=i===0?'antoine':'quay';
+    content+='<a href="'+$('threeNav').getAttribute('href')+'&scene='+scene+'&route='+(i+1)+'">'+(i===0?tr('Saint-Antoine in 3D','Saint-Antoine en 3D'):tr('Jacques-Cartier in 3D','Jacques-Cartier en 3D'))+'</a>';
+  }
+  if(state.demo&&i===1)content+='<a href="./study.html?view=signals&lang='+tr('en','fr')+'" >'+tr('Signal study','Feux de circulation')+'</a>';
+  content+='</div>';
+  open(name(r,i),content);
+  function explore(at){
+    $('drawer').close();
+    VTMap.inspect(i,at);
+    $('map').scrollIntoView({block:'center'});
+  }
+  if($('explore'))$('explore').onclick=()=>explore(inspectAt);
+  $('body').querySelectorAll('[data-explore]').forEach(button=>{
+    button.onclick=()=>explore(VTProfile.middle(r,r.profile.longest[+button.dataset.explore]));
+  });
+  $('locate').onclick=()=>{
+    $('drawer').close();setMap();$('map').scrollIntoView({block:'center'});$('map').focus({preventScroll:true});
+  };
+  if(!state.demo)$('export').onclick=()=>{
+    const feature={type:'Feature',properties:{source:'OSRM / FOSSGIS, © OpenStreetMap contributors (ODbL)',meters:r.meters,seconds:r.seconds},geometry:{type:'LineString',coordinates:r.coordinates}};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(feature)],{type:'application/geo+json'}));
+    const a=document.createElement('a');a.href=url;a.download='velotempo-'+(i+1)+'.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  };
+}
+function privacy(){
+  open(tr('Data & privacy','Données et confidentialité'),
+    '<p>'+tr('The example uses three saved OSRM routes between public landmarks. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple utilise trois trajets OSRM enregistrés entre des lieux publics. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
+    tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
+    tr('Searching sends the text you submit to Natural Resources Canada’s Geolocator. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','La recherche transmet le texte saisi au service de géolocalisation de Ressources naturelles Canada. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
+    tr('These services may log requests. The GPX tool runs separately on your device. This page keeps your points in memory only. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. L’outil GPX fonctionne séparément sur votre appareil. La page conserve vos points uniquement en mémoire. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
+}
+function pending(){
+  const valid=confirmed.filter(Boolean);
+  return {demo:false,routes:[],points:valid.map(p=>[p.lon,p.lat]),letters:confirmed.map((p,i)=>p?'AB'[i]:'').join('')};
+}
+function pickPoint([lon,lat]){
+  if(selecting==null)return;
+  if(lon< -76.4||lon> -75.1||lat<44.9||lat>45.8){status(tr('Choose a point near Gatineau or Ottawa.','Choisir un point près de Gatineau ou d’Ottawa.'));return}
+  if(selecting===2){viaPoint({lon,lat});return}
+  const idx=selecting;
+  const label=lat.toFixed(5)+', '+lon.toFixed(5);
+  fields[idx].value=label;confirmed[idx]={lat,lon,label};
+  selecting=idx===0&&!confirmed[1]&&!fields[1].value?1:null;
+  state=pending();status();render(true);
+  if(selecting==null) $('submit').focus();
+}
+function ask(items,i){
+  const panel=$('choice');panel.replaceChildren();
+  panel.textContent=i===0?tr('Confirm start','Confirmer le départ'):tr('Confirm destination','Confirmer l’arrivée');
+  choosing=i;
+  for(const item of items){
+    const button=document.createElement('button');button.type='button';button.textContent=item.label;
+    button.onclick=()=>{confirmed[i]=item;fields[i].value=item.label;find()};
+    panel.append(button);
+  }
+  panel.hidden=false;panel.querySelector('button').focus({preventScroll:true});
+}
+$('compare').onclick=()=>{
+  cancel();selecting=selecting===2?null:2;render(true);
+  if(selecting===2) $('map').focus();
+};
+async function viaPoint(point){
+  cancel();selecting=null;
+  const controller=new AbortController(),signal=controller.signal;
+  work=controller;
+  render(true);$('compare').disabled=true;
+  status(tr('Comparing your route…','Comparaison en cours…'));
+  try{
+    const [extra]=await VTRouter.routes(...confirmed,tr('en','fr'),signal,point);
+    if(signal.aborted)return;
+    if(!extra){status(tr('Try another point closer to a street.','Choisir un autre point plus près d’une rue.'));return}
+    const isSame=state.routes.some(r=>{
+      if(Math.abs(r.meters-extra.meters)>80)return false;
+      const reference=new Set(r.coordinates.map(p=>p.map(n=>n.toFixed(4)).join(',')));
+      return extra.coordinates.filter(p=>reference.has(p.map(n=>n.toFixed(4)).join(','))).length>.95*extra.coordinates.length;
+    });
+    if(isSame){status(tr('That follows a route already shown. Pick a point farther away.','Ce trajet est déjà affiché. Choisissez un point plus éloigné.'));return}
+    if(state.routes.length>=3)state.routes.pop();
+    selection=state.routes.length;
+    extra.color=colors[selection];extra.waypoint=[point.lon,point.lat];
+    state.routes.push(extra);VTRouter.labelRoutes(state.routes);render();
+    status(tr('New route added through your point.','Nouveau trajet par votre point.'));
+  }catch(err){
+    if(!signal.aborted)status(tr('Could not add this route. The original is still shown.','Trajet indisponible. Le trajet initial reste affiché.'));
+  }finally{
+    if(work===controller){work=null;$('compare').disabled=false}
+  }
+}
+async function find(){
+  cancel();selection=0;selecting=null;
+  const controller=new AbortController(), signal=controller.signal;
+  work=controller;$('submit').disabled=true;
+  let geocoding=true;
+  try{
+    state=pending();render();
+    for(let i=0;i<2;i++){
+      const query=fields[i].value.trim();
+      if(confirmed[i]?.label===query)continue;
+      confirmed[i]=null;
+      status(tr('Looking up address…','Recherche de l’adresse…'));
+      const items=await VTRouter.search(query,tr('en','fr'),signal);
+      if(signal.aborted)return;
+      if(!items.length){
+        status((i===0?tr('Start','Départ'):tr('Destination','Arrivée'))+tr(' not found. Include the city or pick a point on the map.',' introuvable. Ajoutez la ville ou choisissez un point sur la carte.'));
+        fields[i].focus();return;
+      }
+      if(items.length===1&&/^[\d.,;+ \-−]+$/.test(query)){
+        confirmed[i]=items[0];fields[i].value=items[0].label;continue;
+      }
+      status();ask(items,i);return;
+    }
+    geocoding=false;state=pending();render();
+    status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
+    const base=await VTRouter.routes(...confirmed,tr('en','fr'),signal);
+    if(signal.aborted)return;
+    if(base.length) status(tr('Checking alternate corridors…','Recherche de trajets distincts…'));
+    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal);
+    if(signal.aborted)return;
+    if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
+    routes.forEach((r,i)=>r.color=colors[i]);
+    state={demo:false,points:state.points,routes};
+    status(routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'');render();
+    if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
+  }catch(error){
+    if(signal.aborted)return;
+    status(geocoding?tr('Address search unavailable. Pick on the map or enter coordinates.','Recherche indisponible. Choisissez sur la carte ou entrez des coordonnées.'):
+      tr('The bike routing service is unavailable. Retry or reset the example.','Le calcul est indisponible. Réessayez ou revenez à l’exemple.'));
+  }finally{
+    if(work===controller){work=null;$('submit').disabled=false}
+  }
+}
+$('plan').onsubmit=e=>{e.preventDefault();find()};
+fields.forEach((el,i)=>{
+  el.oninput=()=>{
+    cancel();selecting=null;confirmed[i]=null;
+    if(!state.demo&&(state.routes.length||state.points.length)){state=pending();render(true)}
+    else if(state.demo){state=pending();render()}else setMap(true);
+  };
+  el.onfocus=()=>{if(state.demo&&el.value===example[i])el.select()};
+});
+$('swap').onclick=()=>{
+  cancel();selecting=null;confirmed.reverse();
+  [fields[0].value,fields[1].value]=[fields[1].value,fields[0].value];
+  state=pending();render();status(tr('Find routes to calculate the reverse trip.','Lancez la recherche pour calculer le retour.'));
+};
+$('pick').onclick=()=>{
+  cancel();selecting=null;
+  const panel=$('choice');panel.textContent=tr('Which point?','Quel point ?');panel.hidden=false;
+  [tr('A · Start','A · Départ'),tr('B · Destination','B · Arrivée'),tr('Both points','Les deux points')].forEach((s,i)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=s;
+    b.onclick=()=>{
+      cancel();selecting=i===1?1:0;
+      fields.forEach((el,j)=>{if(j===i||i===2){confirmed[j]=null;el.value=''}});
+      state=pending();render(true);
+      $('map').focus({preventScroll:true});
+      if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'center'});
+    };
+    panel.append(b);
+  });
+};
+$('language').onclick=()=>{
+  cancel();fr=!fr;updateLanguage();if(state.demo)state.routes=examples();render(true);
+};
+$('reset').onclick=reset;
+$('info').onclick=$('how').onclick=privacy;
+$('close').onclick=()=>$('drawer').close();
+$('drawer').onclick=e=>{if(e.target===$('drawer')){
+  const b=e.target.getBoundingClientRect();
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();
+}};
+updateLanguage();reset();
+
+// A link from the model always opens a public example, never a user's search.
+{
+  const params=new URLSearchParams(location.search);
+  const scene=params.get('scene');
+  const targets={
+    aberdeen:[params.get('route')==='2'?1:0,-75.700449,45.457728,.5],
+    antoine:[0,-75.70018,45.47333,0],
+    quay:[1,-75.700079,45.457608,1]
+  };
+  if(Object.hasOwn(targets,scene)){
+    const [i,x,y,fraction]=targets[scene];
+    selection=i;
+    const r=state.routes[i],index=r.coordinates.findIndex(p=>p[0]===x&&p[1]===y);
+    if(index>=0&&index+1<r.coordinates.length){
+      render();
+      const offsets=r.infra.offsets;
+      VTMap.inspect(i,offsets[index]+fraction*(offsets[index+1]-offsets[index]));
+      $('map').scrollIntoView({block:'center'});
+    }
+  }
+}

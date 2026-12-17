@@ -1,0 +1,33 @@
+#vtHeader{display:block;position:relative;width:100%;max-width:none;height:auto;margin:0;padding:0;background:#fff;border:0;border-bottom:1px solid #dce5e3;z-index:5;box-sizing:border-box;font:500 1rem/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#142f34}
+#vtHeader *{box-sizing:border-box}
+#vtHeader nav{display:flex;gap:clamp(20px,3vw,50px);align-items:center;justify-content:space-between;background:#fff;border:0;width:min(91%,1390px);max-width:none;margin:auto;height:72px;padding:0}
+#vtHeader a{display:flex;align-items:center;text-decoration:none;color:inherit;white-space:nowrap}
+.vtBrand img{display:block;width:163px;height:auto}
+.vtLinks{display:flex;gap:clamp(16px,2.2vw,36px);align-items:stretch;height:100%;margin-left:auto}
+#vtHeader .vtLinks a{position:relative;gap:8px;font-size:.95rem;color:#435957;font-weight:550}
+#vtHeader .vtLinks svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+#vtHeader .vtLinks a:hover,#vtHeader .vtLinks a[aria-current]{color:#006952}
+#vtHeader .vtLinks a[aria-current]{font-weight:700}
+#vtHeader [aria-current]:after{content:"";height:3px;background:#00745a;position:absolute;bottom:-1px;border-radius:4px;left:0;right:0}
+#vtHeader #language{display:grid;place-items:center;cursor:pointer;line-height:1;font-family:inherit;font-size:.875rem;font-weight:650;color:#20433d;border:1px solid #ccd9d6;border-radius:10px;min-width:44px;height:38px;padding:0 10px;box-shadow:none;background:white}
+#vtHeader #language:hover{background:#eff6f4}
+#vtHeader :focus-visible{outline:3px solid #2982c4;outline-offset:1px}
+.vtLinks .compactName{display:none}
+@media(max-width:966px){
+ #vtHeader nav{gap:18px;width:94%}.vtBrand img{width:140px}.vtLinks{gap:17px}
+ #vtHeader .vtLinks a{font-size:.875rem;gap:6px}
+ #vtHeader .vtLinks svg{width:18px;height:18px}
+}
+@media(max-width:800px){
+ #vtHeader nav{display:grid;grid-template-columns:1fr auto;grid-template-rows:52px 46px;gap:0;width:100%;height:auto}
+ .vtBrand{margin-left:4%;width:max-content}.vtBrand img{width:139px}
+ #vtHeader #language{grid-area:1/2;margin-right:4vw;height:34px}
+ .vtLinks{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:0;border-top:1px solid #f0f3f2}
+ #vtHeader .vtLinks a{justify-content:center;gap:5px;font-size:.875rem}
+ #vtHeader [aria-current]:after{left:12%;right:12%}
+ .vtLinks span{display:none}.vtLinks .compactName{display:block}
+}
+@media(max-width:430px){
+ #vtHeader nav{grid-template-rows:51px 55px}
+ #vtHeader .vtLinks a{flex-direction:column;gap:3px;font-size:.8125rem}
+}
