@@ -16,6 +16,7 @@ const VTMap = (() => {
   const paths=VTPathView({by,geo,svg,repaint:schedule,go(point,level){
     gestures.cancel();
     if(!point){fitCity();return}
+    if(view==='routes')view='paths';
     focus=geo(point);zoom=level;manual=true;paint();
   }});
   function fitCity(){
@@ -499,8 +500,10 @@ const VTMap = (() => {
       if(!data.routes.length&&view==='routes')view='paths';
       branches=uniqueBranches(data.routes);
       state=data;active=data.active||0;select=onSelect;place=onPlace;
+      paths.plan(data);
       if(preserve&&same)paint();else fit();
     },
+    trialAt:paths.trialAt,
     routes(){if(view!=='routes'){manual=false;setView('routes')}},
     highlight(i){if(!inspection&&view==='routes'){active=i;paint()}}
   };

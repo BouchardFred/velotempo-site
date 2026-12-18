@@ -5,6 +5,7 @@ const VTSegment=(()=>{
   const panel=el('segment'),canvas=el('segmentCanvas'),slider=el('modelAt'),button=el('modelPlay');
   let dbPromise,version=0,scene,render,frame=0,last,playing=false,drag,fr=false;
   const tr=(en,french)=>fr?french:en;
+  let proposed=false;
   const state={position:0,yaw:0,tilt:0,overview:false};
   const advance=VTRide.speed(button,tr);
   function play(on){
@@ -24,7 +25,7 @@ const VTSegment=(()=>{
       }
       slider.value=Math.round(state.position);
       el('modelProgress').value=Math.round(state.position)+' / '+Math.round(end)+' m';
-      render(scene.camera(state),playing||!!drag,true);
+      render(scene.camera(state),playing||!!drag,proposed);
     });
   }
   function angle(above){
@@ -36,7 +37,23 @@ const VTSegment=(()=>{
     version++;cancelAnimationFrame(frame);frame=0;playing=false;drag=null;
     render?.dispose();render=scene=null;panel.hidden=true;
     el('segmentDetails').replaceChildren();
+    el('segmentDetails').hidden=proposed=false;
+    el('trialResult').replaceChildren();
+    el('trialSwitch').hidden=el('trialResult').hidden=true;
   }
+  function compare(on){
+    proposed=on;
+    el('trialSwitch').hidden=false;
+    el('laneOptions').setAttribute('aria-label',tr('Compare lane designs','Comparer les aménagements'));
+    el('segmentTitle').textContent=on?tr('What if we separated the lane?', 'Et si on séparait la bande ?'):tr('Painted bike lane','Bande cyclable');
+    el('asMapped').setAttribute('aria-pressed',!on);
+    el('separate').setAttribute('aria-pressed',on);
+    el('segmentDetails').hidden=on;
+    el('trialResult').hidden=!on;
+    paint();
+  }
+  el('asMapped').onclick=()=>compare(false);
+  el('separate').onclick=()=>compare(true);
   function back(){
     el('map').scrollIntoView({block:'center'});el('map').focus({preventScroll:true});
   }
@@ -75,7 +92,9 @@ const VTSegment=(()=>{
       el('modelBar').hidden=el('modelAngles').hidden=canvas.hidden=!!text;
     }
     message(tr('Building the 3D preview…','Création de l’aperçu 3D…'));
-    el('segmentTitle').focus({preventScroll:true});panel.scrollIntoView({block:'start'});
+    el('segmentTitle').focus({preventScroll:true});
+    // Let the lane controls settle before positioning the phone viewport.
+    queueMicrotask(()=>{if(id===version)panel.scrollIntoView({block:'start'})});
     try{
       dbPromise??=VTCity.load().catch(err=>{dbPromise=null;throw err});
       const db=await dbPromise;
@@ -91,11 +110,12 @@ const VTSegment=(()=>{
         hit=[db.nearest(pos,2,14),db.nearest(pos,0,14)].filter(Boolean).sort((a,b)=>a.d-b.d)[0];
       }
       if(!hit){message(tr('No nearby 3D coverage here.','Aucun modèle 3D à proximité.'));return}
-      const section=db.section(hit);
+      const lane=pathId!=null&&hit.obj.type===11;
+      const section=db.section(hit,lane&&hit.at>db.path(hit.obj).length*.5);
       const buildings=await db.buildings(section.center).catch(()=>[]);
       if(id!==version)return;
-      scene=VTCityScene.make(db,section,buildings);
-      render=makeViewer(canvas,scene.mesh,scene.base);
+      scene=VTCityScene.make(db,section,buildings,lane);
+      render=makeViewer(canvas,scene.mesh,scene.original);
       message('');slider.max=Math.round(scene.track.length);
       state.position=Math.min(section.at,scene.track.length);
       angle(false);play(false);
@@ -103,15 +123,17 @@ const VTSegment=(()=>{
       if(id===version)message(tr('3D preview unavailable. Select the segment again to retry.','Aperçu 3D indisponible. Sélectionnez le tronçon pour réessayer.'));
     }
   }
-  function route(index,here,french){
+  function route(index,here,french,trial){
     fr=french;
     const kind=VTInfra.kinds[here.span.kind];
     const title=here.street||kind[fr?'fr':'en'];
     const html='<div class="netDetail"><div class="netSummary" style="--tone:'+kind.color+'"><strong>'+kind[fr?'fr':'en']+'</strong><b>'+distance(here.span.meters)+'</b></div><p>'+
       tr('At ','À ')+distance(here.distance)+tr(' along this route. The preview uses the nearest mapped path or street in Gatineau.',' du départ. L’aperçu utilise la piste ou la rue cartographiée la plus proche à Gatineau.')+
-      '</p><div class="netActions"><button id="walkRoute">'+tr('Explore route','Explorer le trajet')+'</button></div></div>';
+      '</p><div class="netActions"><button id="walkRoute">'+tr('Explore route','Explorer le trajet')+'</button>'+
+      (trial?'<button id="trialHere">'+tr('What if we separated this lane?','Et si on séparait cette bande ?')+'</button>':'')+'</div></div>';
     show(title,html,here.point,null,fr);
+    if(trial)el('trialHere').onclick=trial;
     el('walkRoute').onclick=()=>{VTMap.inspect(index,here.distance);back()};
   }
-  return {close,show,route,back};
+  return {close,show,route,back,compare};
 })();

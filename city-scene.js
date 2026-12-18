@@ -4,7 +4,56 @@ const VTCityScene=(()=>{
  const {primitives}=node?require('./bridge'):VTBridge;
  const {curve}=node?require('./corridors'):VTCorridors;
  const {overlaps,area,dist}=node?require('./city-data'):VTCity;
- function make(db,section,buildings){
+ // A removable concept layer for painted lanes. Draw only the selected line
+ // (the camera can continue into another facility) and leave approximate
+ // openings at transverse street centrelines. Driveways are not surveyed.
+ function separation(db,section,mesh){
+   const {selected,center}=section;
+   if(selected.type!==11)return;
+   const {beam,box,quad}=mesh;
+   const line=db.path(selected),middle=line.near(center);
+   const lo=Math.max(0,middle-170),hi=Math.min(line.length,middle+170);
+   const roads=db.index.get(area(center,195)).filter(o=>o.layer===0).map(o=>({curve:db.path(o),w:o.width}));
+   const local=([x,z],h)=>[x-center[0],h,z-center[1]];
+   const half=selected.width/2;
+   const n=Math.ceil((hi-lo)/2.6),step=(hi-lo)/n;
+   const blocks=[];
+   let vote=0;
+   for(let i=0;i<n;i++){
+     const at=lo+(i+.5)*step,pt=line.sample(at),right=line.sample(at,1);
+     const dx=right[0]-pt[0],dz=right[1]-pt[1];
+     let closest=16,side=0,gap=false;
+     for(const road of roads){
+       const c=road.curve,u=c.near(pt),q=c.sample(u),d=dist(pt,q);
+       if(d>16)continue;
+       const v=c.sample(u,1);
+       const parallel=Math.abs(dx*(v[0]-q[0])+dz*(v[1]-q[1]));
+       if(parallel<.82&&d<road.w/2+2.5)gap=true;
+       if(parallel>.92&&d<closest&&d>.5){
+         side=Math.sign(dx*(q[0]-pt[0])+dz*(q[1]-pt[1]));closest=d;
+       }
+     }
+     if(!gap)vote+=side;
+     blocks.push({at,gap});
+   }
+   const sign=Math.sign(vote)||-1;
+   for(const [i,{at,gap}] of blocks.entries()){
+     const start=at-step/2,end=at+step/2;
+     const p=(s,w,h)=>local(line.sample(s,sign*w),h);
+     const band=(a,b,h,c)=>quad(p(start,a,h),p(start,b,h),p(end,b,h),p(end,a,h),c);
+     band(-half+.12,half-.12,.083,0x42887d);
+     if(gap)continue;
+     const width=half+.18;
+     band(half,half+.47,.079,0x495757);
+     beam(p(start+.04,width,.147),p(end-.04,width,.147),.235,0xeee9d9);
+     if(i%2)continue;
+     const [x,,z]=p(at,width,0);
+     box(x,.26,z,.19,.075,.19,0x283e40);
+     box(x,.33,z,.103,.79,.103,0xfbf8ed);
+     for(const y of [.74,.94])box(x,y,z,.109,.105,.109,0xff932a);
+   }
+ }
+ function make(db,section,buildings,trial=false){
    const {center,track:route}=section,[X,Z]=center;
    const {faces,tri,quad,box,rect,tree,beam,shade,random}=primitives();
    const local=([x,z])=>[x-X,z-Z],track=curve(route.points.map(local));
@@ -128,6 +177,10 @@ const VTCityScene=(()=>{
        beam([x,.134,z],[tip[0],.134,tip[1]],.065,0xf7f6e8);
      }
    }
+   // The viewer can draw the current mesh or include the trial additions
+   // without rebuilding the scene, moving the camera or resetting playback.
+   const original=faces.length;
+   if(trial)separation(db,section,{beam,box,quad});
    function camera({position=0,overview=false,yaw=0,tilt=0}){
      const [x,z]=track.sample(position),p=track.sample(position-1.6),q=track.sample(position+3.2);
      const a=yaw+Math.atan2(q[0]-p[0],q[1]-p[1])-(overview?.45:0);
@@ -137,7 +190,7 @@ const VTCityScene=(()=>{
      const target=[x,0,z],eye=overview?forward.map((v,i)=>target[i]-v*65):[x,1.65,z];
      return {eye,forward,right,up};
    }
-   return {track,mesh:new Float32Array(faces),base,camera,buildings:boxes.length};
+   return {track,mesh:new Float32Array(faces),base,original,camera,buildings:boxes.length};
  }
  return {make};
 })();

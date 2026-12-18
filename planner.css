@@ -500,3 +500,63 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  #netKey.byScore button:nth-child(3){grid-area:2/2}
  #netKey.byScore button:nth-child(4){grid-area:2/3}
 }
+/* Compare a painted lane and an illustrative alternative without leaving the map. */
+#networkInfo:not([hidden]){display:flex;gap:20px 32px;align-items:center;flex-wrap:wrap}
+.networkText{flex:1 1 660px}
+#trialPick:not([hidden]){display:flex;align-items:center;gap:13px;flex:1 1 330px;padding:15px 16px;border:1px solid #c1ded4;border-radius:15px;background:#f1f8f5;text-align:left;color:var(--brand)}
+#trialPick:hover{background:#e5f4ee;border-color:#87b9aa}
+#trialPick strong{font-size:1rem;letter-spacing:-.018em;line-height:1.22}
+#trialPick small{display:block;margin-top:6px;line-height:1.32;color:#405f58;font-size:.85rem}
+#trialPick svg:first-child{width:53px;height:53px;flex:none}
+#trialPick svg:last-child{margin-left:auto;width:17px;flex:none}
+#trialSwitch:not([hidden]){margin:0 0 14px;display:flex}
+#laneOptions{display:flex;border:1px solid #bfd5ce;background:#f5f9f8;border-radius:13px;padding:4px;gap:3px}
+#laneOptions button{font-weight:600;font-size:.92rem;padding:9px 14px;min-height:41px;border-radius:9px;color:var(--brand)}
+#laneOptions button[aria-pressed=true]{background:var(--ink);color:white}
+#laneOptions #separate[aria-pressed=true]{background:var(--green)}
+#laneOptions button[aria-pressed=false]:hover{background:#e1efe9}
+#asMapped{white-space:nowrap}
+#results #trialPick{margin-top:16px;max-width:100%;min-width:min(410px,100%)}
+#segment:not([hidden]) ~ * #trialPick,#workspace:has(#inspector:not([hidden])) ~ * #trialPick{display:none}
+#segment:has(#trialSwitch:not([hidden])){scroll-margin-top:16px}
+#segment:has(#separate[aria-pressed=true]):has(#trialSwitch:not([hidden])) #stage:has(canvas:not([hidden])):after{position:absolute;bottom:13px;left:13px;color:white;background:#064e42f2;border:1px solid #fff7;padding:6px 10px;font-size:.8rem;font-weight:600;border-radius:8px;content:"Simulation";pointer-events:none}
+.trialScore{border:1px solid #c9dfd6;padding:14px 16px;border-radius:14px;background:#f3f9f6;font-variant-numeric:tabular-nums}
+.trialScore strong{font-size:1.08rem;letter-spacing:-.022em}
+.trialScore>span,.trialRide small{display:block;font-size:.87rem;color:#446359}
+.trialScore>div,.trialRide>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px}
+.trialScore>div{margin-top:10px;border-top:1px solid #cbded6;padding-top:10px;align-items:center}
+.trialScore>div span{margin-right:auto;font-size:.93rem}
+.trialScore b{letter-spacing:-.035em;font-size:1.38rem;white-space:nowrap}
+.trialScore em{font-style:normal;font-weight:650;background:#cdeee0;color:#025740;padding:3px 7px;border-radius:9px;font-size:.88rem}
+.trialRide{font-size:.93rem;font-variant-numeric:tabular-nums}
+.trialRide strong{margin-right:auto;overflow-wrap:anywhere}
+.trialRide b{color:#065743}
+.trialBar{display:flex;height:10px;overflow:hidden;border-radius:6px;background:#e1ebe9;margin:8px 0}
+.trialBar i:first-child{background:#006d58}
+.trialBar i:last-child{background:repeating-linear-gradient(120deg,#49b795 0 3px,#b2f0d8 3px 5px)}
+.trialEmpty{padding:12px 14px;border-radius:10px;background:#f0f4f4}
+#trialResult summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:.91rem}
+#trialResult details[open] summary{margin-bottom:7px}
+#segment #trialHere{background:#edf7f2;border-color:#c2dbd2;color:var(--brand)}
+@media(max-width:760px){
+ #networkInfo:not([hidden]){gap:15px}
+ #trialPick:not([hidden]){padding:12px;gap:10px}
+ #trialPick strong{font-size:.96rem}
+ #trialPick svg:first-child{width:43px;height:43px}
+ #trialPick small{font-size:.82rem;margin-top:4px}
+ #laneOptions button{font-size:.86rem;padding:6px 9px}
+ #laneOptions{width:100%}
+ #separate{flex:1}
+ #segment:has(#trialSwitch:not([hidden])){scroll-margin-top:4px}
+ #segment:has(#trialSwitch:not([hidden])) .segmentHead{min-height:44px;margin-bottom:9px}
+ .trialScore{padding:12px}
+ .trialScore b{font-size:1.21rem}
+}
+
+@media(max-height:500px) and (orientation:landscape){
+ #segment{padding-top:6px;scroll-margin-top:0!important}
+ #segment .segmentHead{margin-bottom:4px}
+ #segment #trialSwitch:not([hidden]){margin-bottom:6px}
+ #laneOptions button{padding:5px 9px;min-height:34px}
+ #segment #stage{height:clamp(200px,calc(100svh - 122px),310px)}
+}

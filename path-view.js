@@ -24,9 +24,14 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     try{
       lookup=VTNetwork.roadIndex(await VTNetwork.roads());
       for(const p of net.paths)p.rating=VTNetwork.rate(p,lookup);
+      overlaps=VTTrial.index(net.paths);offer();
     }catch{roadFailed=true}
     loadingRoads=false;repaint();
     refreshDetail?.();refreshDetail=null;
+    if(openExample&&demo&&featured&&by('segment').hidden&&!by('drawer').open){
+      openExample=false;
+      tryLane(featured.p,featured.longest.at);
+    }
   }
   async function load(){
     if(net||loading||loadFailed)return;
@@ -109,7 +114,89 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     }
     return found.sort((a,b)=>a.d-b.d);
   }
-  function detail(hit,nearby,refresh=false){
+  // Trial estimates stay in this panel. The map and planner always show the
+  // original records, even while the extra 3D geometry is visible.
+  let overlaps,routes=[],demo=false,featured;
+  const pick=by('trialPick');
+  // The shareable link contains only a public demonstration. Do not interrupt
+  // a rider who has already started interacting while map layers load.
+  let openExample=new URLSearchParams(location.search).get('scene')==='separation';
+  if(openExample)for(const event of ['pointerdown','keydown','wheel'])
+    document.addEventListener(event,()=>{openExample=false},{once:true,passive:true});
+  function offer(){
+    featured=null;
+    if(overlaps)for(const route of routes){
+      for(const item of overlaps(route).values()){
+        if(!featured||item.meters>featured.meters)featured=item;
+      }
+    }
+    pick.hidden=!featured;
+    if(featured){
+      const street=lookup(metres(featured.longest.at));
+      by('trialStreet').textContent=[street,length(featured.meters)+t(' on the route',' sur le trajet')].filter(Boolean).join(' · ');
+    }
+  }
+  function tryLane(p,at){
+    // Keep the current route view and zoom until the rider asks to locate it.
+    detail({p,at},[],false,true);
+  }
+  pick.onclick=()=>{if(featured)tryLane(featured.p,featured.longest.at)};
+  function plan(next){
+    routes=next.routes;demo=next.demo;lang=next.fr?'fr':'en';
+    offer();
+  }
+  function trialAt(route,distance){
+    if(!overlaps)return;
+    for(const hit of overlaps(route).values()){
+      const run=hit.runs.find(s=>distance>=s.start&&distance<s.end);
+      if(!run)continue;
+      // Find the actual lane point at the tap, rather than the run midpoint.
+      const point=metres(VTProfile.locate(route,distance).point);
+      let d=Infinity,at;
+      const p=hit.p;
+      for(let i=1;i<p.points.length;i++){
+        const near=nearest(point,p.points[i-1],p.points[i]);
+        if(near.d<d){
+          at=lerp(p.coordinates[i-1],p.coordinates[i],near.t);d=near.d;
+        }
+      }
+      if(d<=10)return ()=>tryLane(p,at);
+    }
+  }
+  function trialPanel(p,street,propose){
+    const estimate=VTTrial.compare(p);
+    if(!estimate)return;
+    const {before,after,gain}=estimate;
+    const pct=value=>number(Math.round(value*1000)/10)+t('%',' %');
+    const matches=[];
+    for(const [i,r] of routes.entries()){
+      const hit=overlaps(r).get(p);
+      if(!hit)continue;
+      const now=r.infra.totals[0]/r.meters,extra=hit.meters/r.meters;
+      const via=r.corridor||r.via;
+      const title=via?esc(via):t('Route ','Trajet ')+(i+1);
+      matches.push('<div class="trialRide"><div><strong>'+title+'</strong><b>'+pct(now)+' → '+pct(now+extra)+'</b></div>'+
+        '<div class="trialBar" aria-hidden="true"><i style="width:'+100*now+'%"></i><i style="width:'+100*extra+'%"></i></div>'+
+        '<small>+'+length(hit.meters)+t(' separated',' en piste séparée')+' · '+minutes(r)+t(' min unchanged',' min, durée inchangée')+(r.utility.excluded?t(' · Excluded',' · Exclu'):'')+'</small></div>');
+    }
+    const result=by('trialResult');
+    result.innerHTML='<div class="netDetail"><div class="trialScore"><strong></strong><span>'+length(p.length)+t(' · One side of the street',' · Un côté de la rue')+'</span>'+
+      '<div><span>'+t('Comfort /100','Confort /100')+'</span><b>'+before+' → '+after+'</b><em>+'+gain+'</em></div></div>'+
+      '<p>'+t('The model treats the lane with a curb and posts as a dedicated bike path. Width and road proximity stay the same.',
+      'Le modèle assimile la bande avec bordure et balises à une piste cyclable. La largeur et la proximité des grandes routes restent identiques.')+'</p>'+
+      (matches.length?'<h3>'+t(demo?'Example routes on separated paths':'Your routes on separated paths',demo?'Exemples · Part en piste séparée':'Part du trajet en piste séparée')+'</h3>'+matches.join(''):
+      '<p class="trialEmpty">'+(routes.length?t('No clear match with a painted lane on the planned routes.','Aucune correspondance claire avec une bande peinte sur les trajets calculés.'):t('Plan a ride to compare the share on separated paths.','Planifiez un trajet pour comparer la part en piste séparée.'))+'</p>')+
+      '<p class="small">'+t('Illustration only. The map and route scores stay as planned. Check available space, driveways and crossings on site.',
+      'Simulation seulement. La carte et les notes des trajets restent inchangées. Espace disponible, entrées et traversées à vérifier sur place.')+'</p>'+
+      '<details><summary>'+t('How we compare','Méthode de comparaison')+'</summary><p class="small">'+
+      t('We count only painted stretches that follow this side for at least 25 m, within 8 m of the lane. Street and route maps can disagree. Ambiguous matches and unmapped gaps are left out. The experiment changes neither the route nor its speed. Comfort is an estimate out of 100 and does not predict collisions.',
+      'Seules les bandes peintes suivant ce côté sur au moins 25 m à 8 m ou moins du tracé sont comptées. Les cartes peuvent différer. Les correspondances ambiguës et les lacunes sont exclues. Le tracé et la vitesse du trajet restent identiques. La note de confort sur 100 ne prédit pas les collisions.')+
+      '</p></details><div class="netActions"><button id="trialZoom">'+t('Locate on map','Situer sur la carte')+'</button></div></div>';
+    result.querySelector('strong').textContent=street;
+    by('trialZoom').onclick=by('closer').onclick;
+    VTSegment.compare(propose);
+  }
+  function detail(hit,nearby,refresh=false,propose=false){
     const {p,at}=hit,r=p.rating;
     if(!refresh){
       VTMap.inline();active=p;repaint();
@@ -144,9 +231,14 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       '<p class="small">'+credit()+'</p></div>';
     if(refresh)by('segmentDetails').innerHTML=html;
     else VTSegment.show(label(p),html,at,p.id,lang==='fr');
-    by('nearName').textContent=name?t('Near ','Près de ')+name:t('Gatineau network','Réseau de Gatineau');
-    by('closer').onclick=()=>{go(at,Math.min(19,Math.max(16,frame.zoom+1)));VTSegment.back()};
+    by('nearName').textContent=name?t('Near ','À proximité · ')+name:t('Gatineau network','Réseau de Gatineau');
+    by('closer').onclick=()=>{
+      if(filter!==keyFor(p))filter=null;
+      active=p;go(at,Math.min(19,Math.max(16,(frame?.zoom??15)+1)));
+      VTSegment.back();
+    };
     by('pathWhy').onclick=guide;
+    trialPanel(p,by('nearName').textContent,propose);
     for(const b of by('segmentDetails').querySelectorAll('[data-other]'))b.onclick=()=>detail(others[b.dataset.other],nearby);
   }
   function tap(x,y,target){
@@ -235,6 +327,8 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     by('networkInfo').hidden=by('netCredit').hidden=key.hidden=!frame;
     by('routeCredit').hidden=!!frame;
     status.hidden=true;
+    const holder=by(frame?'networkInfo':'results');
+    if(pick.parentElement!==holder)holder.append(pick);
     if(!frame){active=null;filter=null;return}
     if(scores!==(view==='scores')){scores=!scores;filter=null}
     if(!net){
@@ -251,5 +345,5 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     }
     legend();draw(params);
   }
-  return {paint,tap,hideTip,reset(){active=null;filter=null},bounds:()=>net?.bounds};
+  return {paint,tap,hideTip,plan,trialAt,reset(){active=null;filter=null},bounds:()=>net?.bounds};
 };

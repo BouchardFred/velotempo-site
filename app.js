@@ -189,7 +189,7 @@ function showRoute(i,highlight,tapped){
   if(tapped!==undefined){
     const here=VTProfile.locate(r,tapped);
     VTMap.inline();
-    VTSegment.route(i,here,fr);
+    VTSegment.route(i,here,fr,here.span.kind===1?VTMap.trialAt(r,tapped):null);
     return;
   }
   let inspectAt;

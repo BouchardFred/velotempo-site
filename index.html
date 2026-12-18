@@ -3,9 +3,9 @@
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa. Explore route choices, major crossings and travel time.">
 <title>VéloTempo · Gatineau &amp; Ottawa</title>
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261217f">
-<script defer src="engine.js?v=20261217c"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map-input.js"></script><script defer src="city-layers.js"></script><script defer src="network.js"></script><script defer src="bridge.js"></script><script defer src="street-axes.js"></script><script defer src="corridors.js"></script><script defer src="renderer.js"></script><script defer src="city-data.js"></script><script defer src="city-scene.js"></script><script defer src="playback.js"></script>
-<script defer src="segment.js"></script><script defer src="gpx.js?v=20261217f"></script><script defer src="ride-layer.js"></script><script defer src="path-view.js"></script><script defer src="map.js?v=20261217f"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="suggestions.js?v=20261217c"></script><script defer src="app.js?v=20261217f"></script>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261217g">
+<script defer src="engine.js?v=20261217c"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js"></script><script defer src="profile.js"></script><script defer src="map-input.js"></script><script defer src="city-layers.js"></script><script defer src="network.js"></script><script defer src="bridge.js"></script><script defer src="street-axes.js"></script><script defer src="corridors.js"></script><script defer src="renderer.js"></script><script defer src="city-data.js"></script><script defer src="city-scene.js?v=20261217g"></script><script defer src="playback.js"></script>
+<script defer src="trial.js"></script><script defer src="segment.js?v=20261217g"></script><script defer src="gpx.js?v=20261217f"></script><script defer src="ride-layer.js"></script><script defer src="path-view.js?v=20261217g"></script><script defer src="map.js?v=20261217g"></script><script defer src="alternatives.js"></script><script defer src="utility.js"></script><script defer src="preferences.js"></script><script defer src="suggestions.js?v=20261217c"></script><script defer src="app.js?v=20261217g"></script>
 <link rel="stylesheet" href="navigation.css"></head><body>
 <header id="vtHeader" data-page="planner"></header><script src="navigation.js?v=20261217f"></script>
 <main>
@@ -67,6 +67,9 @@
 </div>
 <section id="segment" aria-labelledby="segmentTitle" hidden>
 <div class="segmentHead"><h2 id="segmentTitle" tabindex="-1"></h2><button id="endSegment" data-en="Back to map" data-fr="Retour à la carte">Back to map</button></div>
+<div id="trialSwitch" hidden>
+<div role="group" id="laneOptions"><button id="asMapped" data-en="As mapped" data-fr="Sur la carte">As mapped</button><button id="separate" data-en="With curb and posts" data-fr="Bordure et balises">With curb and posts</button></div>
+</div>
 <div id="segmentGrid">
 <div id="segmentModel">
 <div id="stage"><canvas id="segmentCanvas" tabindex="0"></canvas>
@@ -75,13 +78,19 @@
 <div id="modelBar"><button id="modelPlay" type="button">▶ Play</button><input id="modelAt" type="range" min="0" step="1" value="0"><output id="modelProgress" for="modelAt"></output></div>
 <p class="modelNote" data-en="Approximate 3D view from mapped lines. Buildings, widths and surroundings are illustrative." data-fr="Aperçu 3D approximatif selon les tracés. Bâtiments, largeurs et décor sont illustratifs."></p>
 </div>
-<div id="segmentDetails"></div>
+<div><div id="trialResult" aria-live="polite" hidden></div><div id="segmentDetails"></div></div>
 </div></section>
 <section id="onMapRides" hidden></section>
 <section id="networkInfo" hidden>
+<div class="networkText">
 <div class="netHeading"><h2 data-en="Gatineau’s bike network" data-fr="Réseau cyclable de Gatineau">Gatineau’s bike network</h2><span id="netTotal"></span></div>
 <div id="sectors"><button data-area="all" data-en="All Gatineau" data-fr="Toute la ville">All Gatineau</button><button data-area="aylmer">Aylmer</button><button data-area="hull">Hull</button><button data-area="gatineau">Gatineau</button><button data-area="masson">Masson-Angers</button><button data-area="buckingham">Buckingham</button></div>
 <p><span data-en="Select a line for its comfort score and 3D preview. Tap the legend to filter." data-fr="Touchez un tracé pour voir sa note de confort et son aperçu 3D. Filtrez avec la légende.">Select a line for its comfort score and 3D preview. Tap the legend to filter.</span> <button id="netGuide" data-en="How scores work" data-fr="Calcul des notes">How scores work</button></p>
+</div>
+<button id="trialPick" hidden>
+<svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#d0e9dd" stroke="none"/><path d="M7 56 24 0h20L29 56" fill="#687f81" stroke="none"/><path d="M30 56 45 0h8L47 56" fill="#00846b" stroke="none"/><path d="M18 56 34 0" stroke="white" stroke-dasharray="6 6"/><path d="M30 56 45 0" stroke="#f4efce" stroke-width="4"/><path d="M33 45V28m6 0V15" stroke="#fff" stroke-width="4"/><path d="M33 32v3m6-17v2" stroke="#e66c12" stroke-width="4" stroke-linecap="butt"/></svg>
+<span><strong data-en="What if we separated a bike lane?" data-fr="Et si on séparait une bande cyclable ?">What if we separated a bike lane?</strong><small id="trialStreet"></small></span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></button>
 </section>
 <section id="results" aria-live="polite">
 <div class="heading"><h2 id="title"></h2><div id="note"></div></div>
