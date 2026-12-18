@@ -3,6 +3,7 @@
 const VTSegment=(()=>{
   const el=id=>document.getElementById(id);
   const panel=el('segment'),canvas=el('segmentCanvas'),slider=el('modelAt'),button=el('modelPlay');
+  const notice=el('modelNotice'),status=el('modelStatus'),retry=el('retryModel');
   let dbPromise,version=0,scene,render,frame=0,last,playing=false,drag,fr=false;
   const tr=(en,french)=>fr?french:en;
   let proposed=false;
@@ -36,6 +37,8 @@ const VTSegment=(()=>{
   function close(){
     version++;cancelAnimationFrame(frame);frame=0;playing=false;drag=null;
     render?.dispose();render=scene=null;panel.hidden=true;
+    retry.onclick=null;retry.hidden=notice.hidden=true;
+    status.textContent='';
     el('segmentDetails').replaceChildren();
     el('segmentDetails').hidden=proposed=false;
     el('trialResult').replaceChildren();
@@ -76,7 +79,7 @@ const VTSegment=(()=>{
   };
   new ResizeObserver(paint).observe(canvas);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)play(false)});
-  async function show(title,content,at,pathId,french){
+  function show(title,content,at,pathId,french){
     close();fr=french;
     const id=version;
     el('segmentTitle').textContent=title;
@@ -86,15 +89,28 @@ const VTSegment=(()=>{
     el('speed').title=tr('Playback speed','Vitesse de lecture');
     el('speed').setAttribute('aria-label',el('speed').title);
     panel.hidden=false;
-    const status=el('modelStatus');
-    function message(text){
-      status.hidden=!text;status.textContent=text;
-      el('modelBar').hidden=el('modelAngles').hidden=canvas.hidden=!!text;
-    }
-    message(tr('Building the 3D preview…','Création de l’aperçu 3D…'));
+    retry.textContent=tr('Retry 3D preview','Réessayer l’aperçu 3D');
     el('segmentTitle').focus({preventScroll:true});
     // Let the lane controls settle before positioning the phone viewport.
     queueMicrotask(()=>{if(id===version)panel.scrollIntoView({block:'start'})});
+    return build(id,at,pathId);
+  }
+  // Retry only the scene. Reopening the panel would discard the rider's
+  // selected design, comparison and route actions.
+  function message(text,canRetry=false){
+    const focused=document.activeElement===retry;
+    status.textContent=text;
+    notice.hidden=!text;
+    el('modelBar').hidden=el('modelAngles').hidden=canvas.hidden=!!text;
+    if(focused&&!canRetry)(text?status:canvas).focus({preventScroll:true});
+    retry.hidden=!canRetry;
+  }
+  async function build(id,at,pathId){
+    if(id!==version)return;
+    // Keep keyboard focus on the button during a retry, but ignore repeat taps.
+    retry.onclick=null;
+    retry.setAttribute('aria-disabled','true');
+    message(tr('Building the 3D preview…','Création de l’aperçu 3D…'),!retry.hidden);
     try{
       dbPromise??=VTCity.load().catch(err=>{dbPromise=null;throw err});
       const db=await dbPromise;
@@ -120,7 +136,11 @@ const VTSegment=(()=>{
       state.position=Math.min(section.at,scene.track.length);
       angle(false);play(false);
     }catch{
-      if(id===version)message(tr('3D preview unavailable. Select the segment again to retry.','Aperçu 3D indisponible. Sélectionnez le tronçon pour réessayer.'));
+      if(id!==version)return;
+      retry.setAttribute('aria-disabled','false');
+      retry.onclick=()=>build(id,at,pathId);
+      message(tr('3D preview unavailable. The segment details are still here.',
+        'Aperçu 3D indisponible. Les détails du tronçon restent accessibles.'),true);
     }
   }
   function route(index,here,french,trial){
