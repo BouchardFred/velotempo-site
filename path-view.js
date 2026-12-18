@@ -5,14 +5,14 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   const key=by('netKey'),tip=by('netTip'),status=by('netStatus');
   const source='https://www.gatineau.ca/portail/default.aspx?id=906945613&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details';
   let net,lookup,loadFailed=false,roadFailed=false,loading=false,loadingRoads=false;
-  let refreshDetail;
+  let refreshDetail,refreshChoices;
   let frame,filter=null,active=null,visible=[],lastKey='',lang='en',scores=false;
   const t=(en,fr)=>lang==='fr'?fr:en;
   const label=p=>kinds[p.kind][lang];
   const score=p=>p.rating?.score;
   const keyFor=p=>scores?band(score(p)):p.group;
   const scheme=()=>scores?bands:groups;
-  const color=p=>scheme()[keyFor(p)].color;
+  const color=p=>lookup?scheme()[keyFor(p)].color:groups[p.group].color;
   const number=n=>n.toLocaleString(lang==='fr'?'fr-CA':'en-CA');
   const length=m=>m<1000?number(Math.max(1,Math.round(m)))+' m':number(Math.round(m/100)/10)+' km';
   const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
@@ -28,6 +28,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     }catch{roadFailed=true}
     loadingRoads=false;repaint();
     refreshDetail?.();refreshDetail=null;
+    refreshChoices?.();refreshChoices=null;
     if(openExample&&demo&&featured&&by('segment').hidden&&!by('drawer').open){
       openExample=false;
       tryLane(featured.p,featured.longest.at);
@@ -100,20 +101,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     go(areas[b.dataset.area],13.6);
     by('map').scrollIntoView({block:'center'});
   };
-  function hits(x,y,radius){
-    const found=[];
-    for(const {p,xy} of visible){
-      let d=radius,at;
-      for(let j=1;j<xy.length;j++){
-        const near=nearest([x,y],xy[j-1],xy[j]);
-        if(near.d<d){
-          d=near.d;at=lerp(p.coordinates[j-1],p.coordinates[j],near.t);
-        }
-      }
-      if(at)found.push({p,at,d});
-    }
-    return found.sort((a,b)=>a.d-b.d);
-  }
+  const hits=(x,y,radius)=>VTPathView.hits(visible,x,y,radius,{nearest,lerp});
   // Trial estimates stay in this panel. The map and planner always show the
   // original records, even while the extra 3D geometry is visible.
   let overlaps,routes=[],demo=false,featured;
@@ -241,13 +229,63 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     trialPanel(p,by('nearName').textContent,propose);
     for(const b of by('segmentDetails').querySelectorAll('[data-other]'))b.onclick=()=>detail(others[b.dataset.other],nearby);
   }
+  function choose(matches){
+    const drawer=by('drawer'),canZoom=frame.zoom<19;
+    const list=canZoom?matches.slice(0,5):matches;
+    const extra=matches.length>list.length;
+    const intro=extra?t('Five closest lines · Choose one for 3D.','Les cinq tracés les plus proches. Choisissez un tracé pour la 3D.'):
+      t('Choose a line for its 3D preview.','Choisissez un tracé pour voir son aperçu 3D.');
+    open(t('Nearby paths','Tracés à proximité'),
+      '<div id="pathChoices"><p>'+intro+'</p>'+
+      (canZoom?'<button id="zoomChoices">'+t('Zoom in here','Zoomer ici')+'</button>':'')+
+      '<small>'+t('Estimated comfort /100 · Experimental, independent of crash data.',
+      'Confort estimé /100 · Note expérimentale, sans données de collision.')+'</small><div id="pathList"></div></div>');
+    if(canZoom)by('zoomChoices').onclick=()=>{
+      drawer.close();VTSegment.close();active=null;
+      go(list[0].at,Math.min(19,Math.max(16,frame.zoom+2)));
+      VTSegment.back();
+    };
+    // Draw each alternative against the same north-up crop. The dot marks
+    // the snapped preview point, never an inferred junction or crossing.
+    const points=list.map(hit=>metres(hit.at)),[x,y]=points[0];
+    const scale=19/Math.max(24,...points.map(([u,v])=>Math.hypot(u-x,v-y)));
+    const project=([u,v])=>[((u-x)*scale).toFixed(1),((y-v)*scale).toFixed(1)];
+    const lines=list.map(({p})=>'M'+p.points.map(project).join('L'));
+    const background=lines.join('');
+    const updates=list.map(({p,at},i)=>{
+      const [cx,cy]=project(points[i]);
+      const b=document.createElement('button');
+      b.type='button';b.className='pathChoice';
+      b.innerHTML='<svg viewBox="-26 -26 52 52" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+        '<path stroke="#bcccca" stroke-width="2.5" d="'+background+'"/>'+
+        '<path stroke="currentColor" stroke-width="4" d="'+lines[i]+'"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="4.5" fill="currentColor" stroke="white" stroke-width="2"/></svg>'+
+        '<span>'+label(p)+'<small></small></span><b></b>';
+      b.onclick=()=>{drawer.close();detail(list[i],list)};
+      by('pathList').append(b);
+      return ()=>{
+        const street=lookup?.(metres(at));
+        b.style.setProperty('--tone',color(p));
+        b.querySelector('small').textContent=length(p.length)+(street?t(' · Near ',' · Secteur · ')+street:'');
+        b.querySelector('b').textContent=scoreText(p);
+      };
+    });
+    const update=()=>updates.forEach(fn=>fn());
+    update();
+    if(!lookup&&!roadFailed){
+      refreshChoices=update;
+      drawer.addEventListener('close',()=>{if(refreshChoices===update)refreshChoices=null},{once:true});
+    }
+  }
   function tap(x,y,target){
     const id=target.closest('[data-path]')?.dataset.path;
     const chip=id!=null?by('tags').querySelector('[data-path="'+id+'"]'):null;
     if(chip){x=parseFloat(chip.style.left);y=parseFloat(chip.style.top)}
     const nearby=hits(x,y,14);
-    const hit=nearby.find(a=>a.p.id===Number(id))||nearby[0];
-    if(hit)detail(hit,nearby);
+    const choices=VTPathView.choices(nearby,id);
+    if(choices.length>1)choose(choices);
+    else if(choices.length)detail(choices[0],nearby);
+    else if(id!=null)return;
     else if(active){active=null;VTSegment.close();repaint()}
   }
   function showTip(e){
@@ -313,8 +351,8 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       const b=document.createElement('button');
       b.className='pathBadge';b.dataset.path=p.id;b.textContent=score(p);
       b.style.left=u+'px';b.style.top=v+'px';b.style.setProperty('--tone',band(score(p))===2?'#a45400':color(p));
-      b.setAttribute('aria-label',label(p)+' · '+score(p)+'/100 · '+length(p.length));
-      b.setAttribute('aria-haspopup','dialog');
+      b.setAttribute('aria-label',label(p)+t(' · Estimated comfort ',' · Confort estimé ')+score(p)+'/100 · '+length(p.length));
+      b.setAttribute('aria-controls','segment');
       b.onclick=e=>{if(!e.detail)tap(u,v,b)};
       by('tags').append(b);
     }
@@ -329,7 +367,10 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     status.hidden=true;
     const holder=by(frame?'networkInfo':'results');
     if(pick.parentElement!==holder)holder.append(pick);
-    if(!frame){active=null;filter=null;return}
+    if(!frame){
+      if(by('drawer').open&&by('pathChoices'))by('drawer').close();
+      active=null;filter=null;return;
+    }
     if(scores!==(view==='scores')){scores=!scores;filter=null}
     if(!net){
       key.hidden=true;load();
@@ -347,3 +388,27 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   }
   return {paint,tap,hideTip,plan,trialAt,reset(){active=null;filter=null},bounds:()=>net?.bounds};
 };
+
+// Search only the lines drawn by the active layer and filter, once per municipal part.
+VTPathView.hits=(visible,x,y,radius,{nearest,lerp})=>{
+  const found=[];
+  for(const {p,xy} of visible){
+    let d=radius,at;
+    for(let j=1;j<xy.length;j++){
+      const near=nearest([x,y],xy[j-1],xy[j]);
+      if(near.d<d){
+        d=near.d;at=lerp(p.coordinates[j-1],p.coordinates[j],near.t);
+      }
+    }
+    if(at)found.push({p,at,d});
+  }
+  return found.sort((a,b)=>a.d-b.d);
+};
+
+// A badge already identifies a specific path. Otherwise only ask about
+// lines within five screen pixels of the nearest hit, regardless of score.
+VTPathView.choices=(hits,id)=>{
+  if(id!=null)return hits.filter(hit=>hit.p.id===Number(id));
+  return hits.filter(hit=>hit.d<=hits[0].d+5);
+};
+if(typeof module!=='undefined')module.exports=VTPathView;

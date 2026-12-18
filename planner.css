@@ -577,3 +577,20 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  #laneOptions button{padding:5px 9px;min-height:34px}
  #segment #stage{height:clamp(200px,calc(100svh - 122px),310px)}
 }
+
+/* Compare close lines before leaving the map for a 3D preview. */
+#pathChoices{font-size:.94rem;line-height:1.35}
+#body #pathChoices p{margin:0 0 10px}
+#pathChoices small{display:block;font-size:.84rem;color:var(--soft);font-weight:400}
+#body #zoomChoices,#body .pathChoice{text-decoration:none;width:100%;border-radius:12px}
+#body #zoomChoices{min-height:44px;background:#e7f3ef;margin-bottom:6px}
+#pathChoices>small{margin:6px 0 3px}
+#body .pathChoice{display:grid;grid-template-columns:52px 1fr auto;align-items:center;text-align:left;gap:10px;padding:9px 4px;color:var(--ink);overflow-wrap:anywhere}
+.pathChoice svg{display:block;color:var(--tone);width:100%;height:auto;aspect-ratio:1;background:#edf2f2;border-radius:9px;overflow:hidden}
+.pathChoice small{margin-top:2px}
+.pathChoice b{font-size:.88rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+#body .pathChoice:is(:hover,:focus-visible),#body #zoomChoices:hover{background:#e3efec}
+@media(max-width:400px){
+ #body .pathChoice{grid-template-columns:42px 1fr auto;padding:8px 0;gap:7px;font-size:.89rem}
+ .pathChoice b,#pathChoices small{font-size:.79rem}
+}
