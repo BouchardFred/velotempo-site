@@ -1,12 +1,20 @@
 /* Search a few plausible corridors. Only the bicycle router supplies route geometry. */
 const VTAlternatives = (() => {
   'use strict';
-  const limit=5, maxProbes=5;
+  const limit=5, maxProbes=7;
   const corridors = [
     {lat:45.46721, lon:-75.69943, name:'Saint-Antoine'},
     // Through path on the saved public trace, beyond the short out-and-back.
     {lat:45.462239, lon:-75.683728, name:'Jacques-Cartier'},
     {lat:45.46294, lon:-75.72570, name:'Lac-Leamy'}
+  ];
+  // Through vertices in the published cycling data. Try the Rapibus path
+  // near Montclair, the Paiement path and the Portage approach before guessing
+  // lateral offsets. Only the router's actual steps may name these alternatives.
+  const crossings=[
+    {lat:45.444523,lon:-75.727337},
+    {lat:45.480237,lon:-75.673762},
+    {lat:45.423127,lon:-75.713769}
   ];
   const east = p => p.lon > -75.71 && p.lat > 45.474;
   const south = p => p.lat < 45.452;
@@ -46,11 +54,14 @@ const VTAlternatives = (() => {
   function overlaps(a,b) {
     // At most 200 evenly distributed probes per direction.
     const n = Math.min(a.samples.length,200);
-    let same = 0;
+    // A shared bridge can leave two genuinely different approaches with
+    // over 85% in common. Count a continuous bypass, never scattered noise.
+    let same=0,run=0,longest=0;
     for(let i=0;i<n;i++) {
-      if(near(b,a.at((i+.5)/n),32)) same++;
+      if(near(b,a.at((i+.5)/n),32)){same++;run=0}
+      else longest=Math.max(longest,++run);
     }
-    return same/n >= .85;
+    return same/n>=.95 || (same/n>=.85 && longest*a.length/n<600);
   }
 
   function doublesBack(line) {
@@ -95,7 +106,7 @@ const VTAlternatives = (() => {
   }
   function* general(line,inverse,network,project) {
     const offset=Math.min(1100,Math.max(100,line.length*.115));
-    for(const [f,side] of [[.42,1],[.58,-1],[.68,1.35],[.32,-1.35],[.5,1.9],[.5,-1.9]]) {
+    for(const [f,side] of [[.42,1],[.58,-1],[.68,1.35],[.32,-1.35],[.5,1.9],[.5,-1.9],[.26,.85],[.74,-.85]]) {
       const p=line.at(f), a=line.at(f-.13), b=line.at(f+.13);
       const d=dist(a,b);
       if (d<1) continue;
@@ -105,7 +116,7 @@ const VTAlternatives = (() => {
     }
   }
 
-  async function expand(start,end,baseline,lang='en',signal,network=[]) {
+  async function expand(start,end,baseline,lang='en',signal,network=[],progress) {
     check(signal);
     if (!baseline.length) return [];
     const dy=111195, dx=dy*Math.cos((start.lat+end.lat)*Math.PI/360);
@@ -144,16 +155,19 @@ const VTAlternatives = (() => {
     if (kept.length<limit && paths[0].length>=300) {
       function* probes(){
         yield* specials;
+        if(specials.length)yield* crossings;
         yield* general(paths[0],inverse,network,project);
       }
       const tried=[];
       const [a,b]=[paths[0].at(0),paths[0].at(1)];
+      const budget=paths[0].length<3000?5:maxProbes;
       for(const via of probes()) {
         const p=project([via.lon,via.lat]);
         if(dist(a,p)+dist(p,b)>paths[0].length*1.65||
            tried.some(q=>dist(p,q)<75)||paths.some(line=>near(line,p,65)))continue;
         check(signal);
         tried.push(p);
+        progress?.(kept.length);
         try {
           const candidates=await VTRouter.routes(start,end,lang,signal,{lat:via.lat,lon:via.lon});
           check(signal);
@@ -167,7 +181,7 @@ const VTAlternatives = (() => {
           // A service outage should not trigger repeated requests or erase the first route.
           break;
         }
-        if(tried.length===maxProbes || kept.length===limit)break;
+        if(tried.length===budget || kept.length===limit)break;
       }
     }
     check(signal);

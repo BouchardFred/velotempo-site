@@ -31,9 +31,12 @@ function cancel(keepPreview=false){
   work=null;$('compare').disabled=false;$('choice').hidden=true;$('choice').replaceChildren();
   $('submit').disabled=false;status();
 }
-function reset(){
+function examplePoints(){
   cancel();selection=0;selecting=null;confirmed=landmarks.slice();
   fields.forEach((f,i)=>f.value=example[i]);
+}
+function reset(){
+  examplePoints();
   state={demo:true,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
   render();
 }
@@ -200,8 +203,9 @@ function render(keep=false){
   $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
   $('title').textContent=state.demo?tr('Three ways to Ottawa','Trois trajets vers Ottawa'):
     count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
-  $('note').textContent=state.demo?tr('Example ride · Estimated times','Exemple de trajet · Durées estimées'):
-    count?tr('Up to 5 distinct routes, ranked by your preferences · Estimated times','Jusqu’à 5 trajets distincts, classés selon vos préférences · Durées estimées'):tr('Choose both points to compare routes.','Choisir les deux points pour comparer les trajets.');
+  $('note').textContent=state.demo?tr('3 saved routes · Use Find routes for a live search.','3 trajets enregistrés · Lancez une recherche pour en voir plus.'):
+    count<VTAlternatives.limit?tr('Fewer than 5 distinct routes found. Try a point on another street.','Moins de 5 trajets distincts trouvés. Essayez un point sur une autre rue.'):
+    tr('Ranked by your preferences · Estimated times','Selon vos préférences · Durées estimées');
   $('results').hidden=!count;
   $('tradeoff').innerHTML=tradeoff(comparison.quickest);
   $('tradeoff').hidden=!$('tradeoff').textContent;
@@ -211,8 +215,24 @@ function render(keep=false){
   $('limits').textContent=(!comparison.quickest?tr('All routes exceed your limits. ','Tous les trajets dépassent vos limites. '):'')+
     (limited?tr('Maximum mapped stretch without a bike lane','Limite par portion cartographiée sans bande')+' · '+distance(Number(preferences.gapLimit))+'. '+
       tr('Check unknown stretches before deciding.','Vérifiez les portions inconnues avant de choisir.'):'');
+  // The map deliberately omits overlapping labels. Keep every option within
+  // reach without adding markers over the streets or hiding lower-ranked rides.
+  const strip=$('routeStrip');
+  strip.replaceChildren();strip.hidden=count<4;
+  strip.setAttribute('aria-label',tr('Compare time and route score','Comparer les durées et les notes'));
   $('cards').replaceChildren();
   state.routes.forEach((r,i)=>{
+    if(!strip.hidden){
+      const option=document.createElement('button');
+      option.type='button';
+      option.setAttribute('aria-haspopup','dialog');
+      option.setAttribute('aria-pressed',String(i===selection));
+      option.setAttribute('aria-label',(i+1)+' · '+name(r,i)+' · '+minutes(r)+' min · '+costText(r));
+      const score=r.utility.score==null?'—':r.utility.score+'/100';
+      option.innerHTML='<b>'+(i+1)+'</b><span>'+minutes(r)+' min</span><strong>'+score+'</strong>';
+      option.onclick=()=>showRoute(i);
+      strip.append(option);
+    }
     const card=document.createElement('div'),details=document.createElement('button');
     details.type='button';details.className='routeDetails';
     card.className='card'+(i===selection?' on':'');
@@ -234,6 +254,7 @@ function open(title,html){
 function markRoute(i){
   VTMap.chooseTrial(i);
   selection=i;state.followRank=false;
+  [...$('routeStrip').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
 }
 function showRoute(i,highlight,tapped){
@@ -290,7 +311,7 @@ function showRoute(i,highlight,tapped){
 }
 function privacy(){
   open(tr('Data & privacy','Données et confidentialité'),
-    '<p>'+tr('The example uses three saved OSRM routes between public landmarks. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple utilise trois trajets OSRM enregistrés entre des lieux publics. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
+    '<p>'+tr('Try example searches between public landmarks. Three saved OSRM routes are available offline with the loaded page. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple lance une recherche entre deux lieux publics. Trois trajets OSRM enregistrés restent accessibles une fois la page chargée. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
     tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
     tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
     tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
@@ -342,7 +363,11 @@ async function viaPoint(point){
     if(work===controller){work=null;$('compare').disabled=false}
   }
 }
-async function find(){
+function savedFallback(){
+  reset();VTMap.routes();
+  status(tr('Live search unavailable. Showing 3 saved routes.','Recherche en direct indisponible. Voici 3 trajets enregistrés.'));
+}
+async function find(exampleSearch=false){
   cancel(true);selection=0;selecting=null;
   const controller=new AbortController(), signal=controller.signal;
   work=controller;$('submit').disabled=true;
@@ -370,9 +395,10 @@ async function find(){
     status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
     const base=await VTRouter.routes(...confirmed,tr('en','fr'),signal);
     if(signal.aborted)return;
-    if(base.length) status(tr('Looking for up to 5 distinct routes…','Recherche de 5 trajets distincts au maximum…'));
-    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths());
+    const progress=count=>status(tr('Checking more routes… ','Recherche en cours… ')+count+' / '+VTAlternatives.limit);
+    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths(),progress);
     if(signal.aborted)return;
+    if(!routes.length&&exampleSearch){savedFallback();return}
     if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
     routes.forEach((r,i)=>r.color=colors[i]);
     state={demo:false,points:state.points,routes,followRank:true};
@@ -380,6 +406,7 @@ async function find(){
     if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
   }catch(error){
     if(signal.aborted)return;
+    if(exampleSearch){savedFallback();return}
     status(geocoding?tr('Address search unavailable. Pick on the map or enter coordinates.','Recherche indisponible. Choisissez sur la carte ou entrez des coordonnées.'):
       tr('The bike routing service is unavailable. Try again or use the example.','Le calcul est indisponible. Réessayez ou revenez à l’exemple.'));
   }finally{
@@ -424,8 +451,8 @@ $('language').onclick=()=>{
   cancel();fr=!fr;updateLanguage();if(state.demo)state.routes=examples();render(true);
 };
 $('reset').onclick=()=>{
-  reset();VTMap.routes();
-  if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
+  examplePoints();
+  return find(true);
 };
 $('info').onclick=$('how').onclick=privacy;
 $('close').onclick=()=>$('drawer').close();

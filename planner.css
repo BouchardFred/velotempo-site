@@ -618,3 +618,17 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  #body .pathChoice{grid-template-columns:42px 1fr auto;padding:8px 0;gap:7px;font-size:.89rem}
  .pathChoice b,#pathChoices small{font-size:.79rem}
 }
+#routeStrip:not([hidden]){display:flex;gap:6px;margin:0 0 16px;font-variant-numeric:tabular-nums}
+#routeStrip button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 0;min-width:0;min-height:48px;padding:6px 2px;border-radius:11px;border:1px solid #c6d9d4;background:white;font-size:.94rem}
+#routeStrip button[aria-pressed=true],#routeStrip button:hover{border-color:var(--green);background:#eef9f5}
+#routeStrip b{display:grid;place-items:center;border-radius:50%;color:white;background:var(--ink);width:22px;height:22px;font-size:.82rem}
+#routeStrip [aria-pressed=true] b{background:var(--green)}
+#routeStrip strong{color:var(--green);font-size:.84rem}
+@media(max-width:900px){
+ #routeStrip{gap:4px}
+ #routeStrip button{flex-direction:column;gap:3px;font-size:.84rem;line-height:1.2}
+ #routeStrip strong{font-size:.78rem}
+}
+@media(max-width:370px){
+ #routeStrip button,#routeStrip strong{font-size:.75rem}
+}
