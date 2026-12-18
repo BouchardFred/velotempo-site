@@ -59,6 +59,23 @@ const VTUtility = (()=>{
     const cost=minutes+stress+reliability;
     return {minutes,stress,reliability,bikePremium,cost,score:score(cost)};
   }
+  // Vary one input at a time, keeping the bike cost (including its own
+  // variation) fixed. The comparison uses unrounded costs, even at 0/100.
+  function breakEven(bike,input){
+    const car=driving(input);
+    if(!car||bike?.score==null||!Number.isFinite(bike.cost))return {};
+    const delay=(bike.cost-input.free-input.drivers-car.reliability)/(1+input.annoyance);
+    const margin=bike.cost-car.minutes-car.stress;
+    const result={};
+    if(delay>=0&&delay<=300)result.delay=delay;
+    // Zero SD or weight means the rider opted out. Only report a crossing
+    // inside the editor's range, with a strictly positive root.
+    if(input.carSD&&input.weight&&margin>0){
+      const sd=10*Math.sqrt(margin/input.weight);
+      if(sd<=120)result.carSD=sd;
+    }
+    return result;
+  }
   function evaluate(routes,settings={},baseline=null){
     const s={...defaults,...settings};
     const reliability=baseline?.bikePremium??0;
@@ -109,6 +126,6 @@ const VTUtility = (()=>{
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,base,halfLife,score,thickness,density,variation,driving,evaluate,missingData,separation,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,thickness,density,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

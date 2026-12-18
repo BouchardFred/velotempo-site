@@ -147,7 +147,11 @@ document.getElementById('settings').onclick=editPreferences;
 // Only an explicit public demo or a rider action sets these numbers. Keep the
 // baseline in the current trip object so a new destination cannot inherit it.
 const driveExample=Object.freeze({free:20,delay:10,annoyance:.5,drivers:1,carSD:15,bikeSD:2,weight:5,example:true});
-function modeCosts(car,bike,input){
+function modeCosts(car,bike,input,carSD){
+  const balance=carSD>=.05?'<p class="balance">'+
+    tr('With other inputs fixed, the costs match at a driving time standard deviation of about ',
+       'Si les autres paramètres restent fixes, les coûts se valent pour un écart-type du temps en auto d’environ ')+
+    amount(carSD)+tr(' min. More variation favours cycling.',' min. Au-delà, le vélo a l’avantage.')+'</p>':'';
   const row=(title,a,b,unit='')=>'<tr><th scope="row">'+title+'</th><td>'+amount(a)+unit+'</td><td>'+amount(b)+unit+'</td></tr>';
   return '<details id="driveCosts" class="modeCosts"><summary>'+tr('Compare the calculation','Comparer les calculs')+'</summary>'+
     '<table><thead><tr><th scope="col">'+tr('Equivalent min','Min équiv.')+'</th><th scope="col">'+tr('Car','Auto')+'</th><th scope="col">'+tr('Bike','Vélo')+'</th></tr></thead><tbody>'+
@@ -157,7 +161,7 @@ function modeCosts(car,bike,input){
     (car.reliability||bike.reliability?row(tr('Score without variability','Note sans variabilité'),VTUtility.score(car.cost-car.reliability),VTUtility.score(bike.cost-bike.reliability),'/100'):'')+
     '</tbody></table><p>'+tr('Car stress','Stress en auto')+' · '+amount(input.delay)+tr(' min delay × ',' min de retard × ')+amount(input.annoyance)+' + '+amount(input.drivers)+
     tr(' min for other drivers.',' min pour les autres conducteurs.')+'</p><p>'+tr('Variability cost in minutes','Coût de la variabilité en minutes')+' = '+amount(input.weight)+
-    tr(' × (SD in min / 10)².',' × (écart-type en min / 10)².')+' '+tr('Every 25 equivalent minutes halves either score.','Chaque tranche de 25 minutes équivalentes divise chaque note par deux.')+'</p></details>';
+    tr(' × (SD in min / 10)².',' × (écart-type en min / 10)².')+' '+tr('Every 25 equivalent minutes halves either score.','Chaque tranche de 25 minutes équivalentes divise chaque note par deux.')+'</p>'+balance+'</details>';
 }
 function driveSummary(r,input,details=false){
   const car=VTUtility.driving(input);
@@ -182,10 +186,10 @@ function driveSummary(r,input,details=false){
     if(Math.abs(delta)>=1&&before*delta<0)html+=' '+tr('Without it, the order reverses.','Sans elle, le classement s’inverse.');
     html+='</p>';
   }
-  const delay=(bike.cost-input.free-input.drivers-car.reliability)/(1+input.annoyance);
-  if(delay>=0&&delay<=300)html+='<p class="balance">'+tr('The two options break even at about ','Les deux options se valent à environ ')+amount(delay)+
+  const {delay,carSD}=VTUtility.breakEven(bike,input);
+  if(delay!=null)html+='<p class="balance">'+tr('The two options break even at about ','Les deux options se valent à environ ')+amount(delay)+
     tr(' min of average traffic delay, all else equal.',' min de retard moyen dû au trafic, à conditions égales.')+'</p>';
-  return html+unknownNote(bike,car)+(details?modeCosts(car,bike,input):'');
+  return html+unknownNote(bike,car)+(details?modeCosts(car,bike,input,carSD):'');
 }
 function renderDrive(){
   const r=state.routes[selection];
