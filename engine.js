@@ -66,7 +66,7 @@ const VTRouter = (() => {
 
   // Return candidates for explicit confirmation. In particular, never snap an
   // unknown home address to the geographic centre of an entire city.
-  async function search(query, lang = 'en', signal, preview = false) {
+  async function search(query, lang = 'en', signal, preview = false, onGroup) {
     if (signal?.aborted) throw abortError();
     const q = String(query ?? '').trim().replace(/\s+/g, ' ');
     if (!q || q.length > 250) return [];
@@ -80,7 +80,7 @@ const VTRouter = (() => {
     // Suggestions supply city hints progressively. Reserve Nominatim for
     // an explicit full search. Both use the same per-tab rate limit.
     const terms = preview || hasCity(q) ? [q] : [q + ', Gatineau', q + ', Ottawa'];
-    const groups = await Promise.all(terms.map(async term => {
+    const results = await Promise.allSettled(terms.map(async term => {
       const params = new URLSearchParams({q: term, lang: lang.startsWith('fr') ? 'fr' : 'en',
         keys: preview ? 'locate,geonames' : 'nominatim,locate,geonames'});
       const data = await request(geo, geo + '?' + params, signal);
@@ -97,8 +97,14 @@ const VTRouter = (() => {
           ? name + ', ' + province : name;
         hits.push({label, lat, lon});
       }
+      // Let the rider choose while the other city is still being checked.
+      if (!signal?.aborted && hits.length) onGroup?.(hits);
       return hits;
     }));
+    if (signal?.aborted) throw abortError();
+    const groups = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+    const failed = results.find(r => r.status === 'rejected');
+    if (failed && !groups.some(hits => hits.length)) throw failed.reason;
     const unique = [];
     const key = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
     for (let i = 0; i < Math.max(...groups.map(g => g.length)); i++) {

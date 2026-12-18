@@ -25,9 +25,9 @@ function examples(){
 function status(text=''){
   $('status').textContent=text;$('status').hidden=!text;
 }
-function cancel(){
+function cancel(keepPreview=false){
   if(work)work.abort();
-  suggestions.close();
+  suggestions.close(keepPreview);
   work=null;$('compare').disabled=false;$('choice').hidden=true;$('choice').replaceChildren();
   $('submit').disabled=false;status();
 }
@@ -285,7 +285,7 @@ async function viaPoint(point){
   }
 }
 async function find(){
-  cancel();selection=0;selecting=null;
+  cancel(true);selection=0;selecting=null;
   const controller=new AbortController(), signal=controller.signal;
   work=controller;$('submit').disabled=true;
   let geocoding=true;
@@ -295,6 +295,10 @@ async function find(){
       const query=fields[i].value.trim();
       if(confirmed[i]?.label===query)continue;
       confirmed[i]=null;
+      if(!/^[\d.,;+ \-−]+$/.test(query)){
+        suggestions.start(i,true);
+        return;
+      }
       status(tr('Looking up address…','Recherche de l’adresse…'));
       const items=await VTRouter.search(query,tr('en','fr'),signal);
       if(signal.aborted)return;
@@ -302,10 +306,7 @@ async function find(){
         status((i===0?tr('Start','Départ'):tr('Destination','Arrivée'))+tr(' not found. Include the city or pick a point on the map.',' introuvable. Ajoutez la ville ou choisissez un point sur la carte.'));
         fields[i].focus();return;
       }
-      if(items.length===1&&/^[\d.,;+ \-−]+$/.test(query)){
-        confirmed[i]=items[0];fields[i].value=items[0].label;continue;
-      }
-      status();suggestions.show(i,items);return;
+      confirmed[i]=items[0];fields[i].value=items[0].label;
     }
     geocoding=false;state=pending();render();
     status(tr('Finding bike routes…','Calcul des trajets à vélo…'));

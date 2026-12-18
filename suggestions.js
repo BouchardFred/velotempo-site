@@ -43,12 +43,13 @@ const VTSuggestions=(()=>{
   function attach(fields,tr,landmarks,choose){
     const panel=document.getElementById('suggestions'),list=document.getElementById('places');
     const notice=document.getElementById('lookupStatus');
-    let index,session;
+    let index,session,previous;
     function loadIndex(){
       return index??=fetch('street-index.json').then(r=>r.json())
-        .then(data=>streetIndex(data.streets)).catch(()=>[]);
+        .then(data=>streetIndex(data.streets)).catch(()=>{index=null;return []});
     }
-    function close(){
+    function close(keepPreview=false){
+      if(!keepPreview)previous=null;
       if(!session)return;
       clearTimeout(session.timer);
       session.controller.abort();
@@ -58,7 +59,6 @@ const VTSuggestions=(()=>{
       panel.hidden=true;list.replaceChildren();notice.textContent='';
     }
     function open(i,submitted){
-      close();
       const input=fields[i],box=input.parentElement;
       session={i,input,submitted,controller:new AbortController(),items:[],active:-1};
       panel.style.top=(box.offsetTop+box.offsetHeight+5)+'px';
@@ -76,7 +76,9 @@ const VTSuggestions=(()=>{
     function append(s,items){
       if(session!==s)return;
       for(const item of items){
-        if(s.items.length===5)break;
+        // A full lookup can add five more results without removing an option
+        // from under a finger or changing the active keyboard selection.
+        if(s.items.length>=(s.submitted?10:5))break;
         if(s.items.some(p=>normalize(p.label)===normalize(item.label)||
           Math.abs(p.lat-item.lat)<.00012&&Math.abs(p.lon-item.lon)<.00018))continue;
         const row=document.createElement('div');
@@ -95,49 +97,71 @@ const VTSuggestions=(()=>{
     function finish(s,message){
       if(session!==s)return;
       const n=s.items.length;
-      notice.classList.toggle('visuallyHidden',n>0);
+      notice.classList.toggle('visuallyHidden',n>0&&!s.submitted);
+      if(n&&s.submitted){
+        notice.textContent=tr('Choose a place to continue.','Choisissez un lieu pour continuer.');
+        return;
+      }
       notice.textContent=n===1?tr('1 suggestion available','1 suggestion disponible'):
         n?tr(n+' suggestions available',n+' suggestions disponibles'):message;
     }
-    function show(i,items){
-      const s=open(i,true);
-      fields[i].focus();
-      append(s,items);finish(s,'');
-    }
-    function start(i){
+    function start(i,submitted=false){
+      const q=fields[i].value.trim(),lang=tr('en','fr');
+      // Clicking Find routes blurs the input before submit. Retain only the
+      // current preview, in memory, and only reuse it for that exact lookup.
+      const prior=previous;
       close();
-      const q=fields[i].value.trim();
-      if(q.length<2||!/[a-zÀ-ÿ]/i.test(q))return;
-      const s=open(i,false);
+      if(!submitted&&(q.length<2||!/[a-zÀ-ÿ]/i.test(q)))return;
+      const s=open(i,submitted);
+      previous={i,q,lang,items:s.items};
+      if(submitted)fields[i].focus();
       notice.classList.remove('visuallyHidden');
       notice.textContent=tr('Looking for places…','Recherche en cours…');
+      const receive=items=>{
+        if(session!==s||!items.length)return;
+        append(s,items);
+        finish(s,'');
+      };
+      if(submitted&&prior?.i===i&&prior.q===q&&prior.lang===lang)receive(prior.items);
+      // Example landmarks need no network request or street index.
+      receive(localMatches(q,[],landmarks));
       loadIndex().then(streets=>{
         if(session!==s)return;
         s.streets=streets;
-        append(s,localMatches(q,streets,landmarks));
-        if(s.items.length||q.length<3)finish(s,tr('Keep typing…','Continuez à saisir…'));
+        receive(localMatches(q,streets,[]));
+        if(!submitted&&q.length<3)finish(s,tr('Keep typing…','Continuez à saisir…'));
       });
+      const unavailable=()=>finish(s,tr('Address search unavailable. Pick on the map or enter coordinates.',
+        'Recherche indisponible. Choisissez sur la carte ou entrez des coordonnées.'));
+      if(submitted){
+        // Share the list's lifetime, including Escape, blur, swap and reset.
+        // Reserve room for both cities until the interleaved results arrive.
+        VTRouter.search(q,lang,s.controller.signal,false,hits=>receive(hits.slice(0,2)))
+          .then(items=>{
+            receive(items);
+            finish(s,tr('No matches. Add the city or pick a point on the map.',
+              'Aucun résultat. Ajoutez la ville ou choisissez un point sur la carte.'));
+          }).catch(unavailable);
+        return;
+      }
       if(q.length<3)return;
       s.timer=setTimeout(async()=>{
-        try{
-          for(const term of addressQueries(q,s.streets||[])){
-            if(session!==s||s.items.length===5)return;
-            const hits=await VTRouter.suggest(term,tr('en','fr'),s.controller.signal);
-            if(session!==s)return;
-            append(s,hits);
-            if(s.items.length)finish(s,'');
-          }
-          finish(s,tr('No matches yet. Add the city or try Find routes.','Aucun résultat. Ajoutez la ville ou essayez Trouver des trajets.'));
-        }catch{
-          finish(s,tr('Address suggestions unavailable. Try the map.','Suggestions indisponibles. Essayez la carte.'));
+        let failed=false;
+        for(const term of addressQueries(q,s.streets||[])){
+          if(session!==s||s.items.length===5)return;
+          try{
+            receive(await VTRouter.suggest(term,lang,s.controller.signal));
+          }catch{failed=true}
         }
+        if(failed)unavailable();
+        else finish(s,tr('No matches yet. Add the city or try Find routes.','Aucun résultat. Ajoutez la ville ou essayez Trouver des trajets.'));
       },300);
     }
     // Prevent a click on a result from blurring the textbox before selection.
     panel.addEventListener('mousedown',e=>e.preventDefault());
     fields.forEach((input,i)=>{
       input.addEventListener('focus',loadIndex);
-      input.addEventListener('blur',()=>{if(session?.input===input)close()});
+      input.addEventListener('blur',()=>{if(session?.input===input)close(true)});
       input.addEventListener('keydown',e=>{
         if(e.isComposing)return;
         const s=session;
@@ -158,7 +182,7 @@ const VTSuggestions=(()=>{
         row.scrollIntoView({block:'nearest'});
       });
     });
-    return {close,start,show};
+    return {close,start};
   }
   return {attach,streetIndex,localMatches,addressQueries};
 })();
