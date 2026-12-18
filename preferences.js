@@ -105,7 +105,7 @@ function costBreakdown(u){
 function renderComparison({quickest,top}){
   const list=state.routes;
   $('comparison').hidden=!list.length;
-  if(!list.length)return;
+  if(!list.length){$('comparison').innerHTML='';return}
   const number=x=>x.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1});
   const candidates=VTProfile.scored(list);
   const header=[tr('Route','Trajet'),tr('Time','Temps'),tr('Avg. speed','Vitesse moy.'),tr('Stress*','Stress*'),tr('Effort*','Effort*'),...(state.drive?[tr('Variability*','Variabilité*')]:[]),tr('Total*','Total*'),tr('Route score','Note du trajet')];
@@ -149,7 +149,7 @@ document.getElementById('settings').onclick=editPreferences;
 const driveExample=Object.freeze({free:20,delay:10,annoyance:.5,drivers:1,carSD:15,bikeSD:2,weight:5,example:true});
 function modeCosts(car,bike,input){
   const row=(title,a,b,unit='')=>'<tr><th scope="row">'+title+'</th><td>'+amount(a)+unit+'</td><td>'+amount(b)+unit+'</td></tr>';
-  return '<details class="modeCosts"><summary>'+tr('Compare the calculation','Comparer les calculs')+'</summary>'+
+  return '<details id="driveCosts" class="modeCosts"><summary>'+tr('Compare the calculation','Comparer les calculs')+'</summary>'+
     '<table><thead><tr><th scope="col">'+tr('Equivalent min','Min équiv.')+'</th><th scope="col">'+tr('Car','Auto')+'</th><th scope="col">'+tr('Bike','Vélo')+'</th></tr></thead><tbody>'+
     row(tr('Time','Durée'),car.minutes,bike.minutes)+row(tr('Stress','Stress'),car.stress,bike.stress)+
     row(tr('Effort','Effort'),0,bike.effort)+row(tr('Variability','Variabilité'),car.reliability,bike.reliability)+
@@ -167,7 +167,7 @@ function driveSummary(r,input,details=false){
   const mode=(label,u,sd)=>'<div><span>'+label+'</span><b>'+(u.score==null?'—':u.score+'/100')+'</b>'+
     '<strong>'+amount(u.minutes)+' min</strong><small>'+(sd?tr('Variation (SD) ','Variation (écart-type) ')+amount(sd)+' min':tr('Variation ignored','Variation ignorée'))+'</small></div>';
   let html='<div class="driveModes">'+mode(tr('Car','Auto'),car,input.carSD)+mode(tr('Bike','Vélo')+' · '+(rank+1),bike,input.bikeSD)+'</div>';
-  html+='<p><b>'+esc(name(r,rank))+'</b> · ';
+  html+='<p>'+(details&&state.routes.length>1?'':'<b>'+esc(name(r,rank))+'</b> · ');
   if(bike.score==null)return html+costText(r)+'</p>';
   const time=bike.minutes-car.minutes;
   html+=(Math.abs(time)<.05?tr('Same average time','Même durée moyenne'):
@@ -191,12 +191,40 @@ function renderDrive(){
   const r=state.routes[selection];
   $('drive').hidden=!r;
   const input=state.drive;
+  const picker=$('driveRoute'),variance=$('countVariance'),expanded=$('driveCosts')?.open;
+  picker.hidden=!input||state.routes.length<2;
+  picker.setAttribute('aria-label',tr('Bike route to compare with the car','Trajet à vélo à comparer avec l’auto'));
+  picker.innerHTML=picker.hidden?'':state.routes.map((item,i)=>
+    '<option value="'+i+'">'+(i+1)+' · '+esc(name(item,i))+' · '+minutes(item)+' min</option>').join('');
+  picker.value=String(selection);
+  variance.checked=!!input?.weight;
+  $('varianceControl').hidden=!input||!(input.carSD||input.bikeSD)||!(input.weight||input.restoreWeight);
+  $('driveControls').hidden=picker.hidden&&$('varianceControl').hidden;
   $('driveResult').hidden=!input;
   $('driveResult').innerHTML=input?driveSummary(r,input,true):'';
+  if(expanded&&$('driveCosts'))$('driveCosts').open=true;
   $('driveEdit').innerHTML='<span>'+tr('Bike vs car','Vélo ou auto')+'<small>'+
     (input?.example?tr('Illustrative example','Exemple fictif'):input?tr('Your estimates','Vos estimations'):tr('Compare traffic and reliability','Comparer le trafic et la variabilité'))+
     '</small></span><span>'+(input?tr('Edit','Modifier'):tr('Compare','Comparer'))+' ›</span>';
 }
+// Stay beside the baseline while comparing alternatives. Keep the map,
+// highlighted card, model and detailed calculation on the same choice.
+document.getElementById('driveRoute').onchange=event=>{
+  const i=Number(event.target.value);
+  if(!state.drive||!state.routes[i])return;
+  markRoute(i);VTMap.highlight(i);event.target.focus?.({preventScroll:true});
+};
+document.getElementById('countVariance').onchange=event=>{
+  const input=state.drive;
+  if(!input)return;
+  const restoreWeight=input.weight||input.restoreWeight;
+  if(!restoreWeight)return;
+  // Only remember a value while paused. A later explicit zero in the
+  // editor must not silently inherit an old nonzero weight.
+  state.drive={...input,weight:event.target.checked?restoreWeight:0,
+    restoreWeight:event.target.checked?0:restoreWeight};
+  render(true,{keepChoice:true});
+};
 function editDrive(){
   const input=state.drive||{free:'',delay:0,annoyance:0,drivers:0,carSD:0,bikeSD:0,weight:5};
   const numeric=(key,en,f,max,min=0)=>'<label>'+tr(en,f)+'<input name="'+key+'" type="number" inputmode="decimal" step="any" required min="'+min+'" max="'+max+'" value="'+input[key]+'"></label>';
@@ -234,6 +262,7 @@ function editDrive(){
   const read=()=>{
     const values=Object.fromEntries([...new FormData(form)].map(([key,v])=>[key,v===''?NaN:Number(v)]));
     values.example=example;
+    if(values.weight===0&&input.restoreWeight)values.restoreWeight=input.restoreWeight;
     return values;
   };
   function preview(){
@@ -266,7 +295,7 @@ function editDrive(){
   form.oninput=event=>event.target===recent?stats():preview();
   function apply(v){
     state.drive=v;
-    $('drawer').close();render(true);
+    $('drawer').close();render(true,{keepChoice:true});
     $('driveEdit').focus({preventScroll:true});
     $('drive').scrollIntoView({block:'center'});
   }

@@ -216,8 +216,12 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       }
       const now=r.infra.totals[0]/r.meters,extra=hit.meters/r.meters;
       const trial=VTUtility.separation(r,hit.meters);
-      const change=trial.score==null?'':'<small>'+t('Trip score ','Note du trajet ')+r.utility.score+' → '+trial.score+'/100 · '+
-        smallCost(trial.saved)+t(' equivalent min less stress',' min équiv. de stress en moins')+'</small>';
+      const same=trial.score===r.utility.score;
+      const resultText=same?t('Trip score still ','Note du trajet toujours de ')+trial.score+'/100'+t(' after rounding',' après arrondissement'):
+        t('Trip score ','Note du trajet ')+r.utility.score+' → '+trial.score+'/100';
+      const change=trial.score==null?'':'<small>'+(trial.saved?resultText+' · '+
+        smallCost(trial.saved)+t(' equivalent min less stress',' min équiv. de stress en moins'):
+        t('No change to the trip score with a zero detour allowance.','Note du trajet inchangée avec un détour accepté de zéro minute.'))+'</small>';
       const gap=r.profile.longest[2];
       const unchanged=i===selected&&gap?'<small>'+t('Longest mapped stretch without a lane stays at ','Plus longue portion cartographiée sans bande inchangée · ')+length(gap.meters)+'</small>':'';
       matches.push('<div class="trialRide">'+(i===selected?'<span class="trialChosen">'+t('Selected route','Trajet choisi')+'</span>':'')+'<div class="trialValues"><strong>'+title+'</strong><b>'+pct(now)+' → '+pct(now+extra)+'</b></div>'+

@@ -184,7 +184,7 @@ function breakdown(r,highlight){
   const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
   return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
 }
-function render(keep=false){
+function render(keep=false,{keepChoice=false}={}){
   state.routes.forEach(r=>{r.infra??=VTInfra.analyze(r);r.profile??=VTProfile.build(r)});
   const all=VTUtility.evaluate(state.routes,preferences,VTUtility.driving(state.drive));
   state.routes.forEach((r,i)=>{r.utility=all[i]});
@@ -196,7 +196,7 @@ function render(keep=false){
     selection=chosen?state.routes.indexOf(chosen):0;
   }
   const comparison=VTProfile.comparison(state.routes);
-  if(state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
+  if(!keepChoice&&state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
   setMap(keep);updateSummary();renderComparison(comparison);renderDrive();
   const count=state.routes.length;
   $('compare').hidden=state.demo||!count;
