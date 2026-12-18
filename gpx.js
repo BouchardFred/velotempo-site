@@ -153,7 +153,28 @@ const VTGPX = (() => {
     });
     return {...metrics,lines};
   }
-  return Object.freeze({parse,measure,trace});
+  // Public examples only. Sample along the saved geometry at 4.5 m/s.
+  // A long edge is not a recording gap. Never resample a rider's GPX.
+  function simulate(coordinates){
+    const [lon,lat]=coordinates[0];
+    const points=[{lon,lat,t:0}];
+    for(const [lon,lat] of coordinates.slice(1)){
+      const a=points.at(-1),length=distance(a,{lon,lat});
+      const count=Math.ceil(length/180);
+      for(let j=1;j<=count;j++){
+        const f=j/count;
+        points.push({lon:a.lon+f*(lon-a.lon),lat:a.lat+f*(lat-a.lat),t:a.t+length*f/4.5});
+      }
+    }
+    return trace([points]);
+  }
+  // Keep the comparison limited to retained intervals. Missing intervals
+  // can make a shorter recording look like a faster ride.
+  function compare(a,b){
+    if(a.excluded||b.excluded)return null;
+    return {km:b.km-a.km,seconds:b.seconds-a.seconds};
+  }
+  return Object.freeze({parse,measure,trace,simulate,compare});
 })();
 globalThis.VTGPX = VTGPX;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTGPX;

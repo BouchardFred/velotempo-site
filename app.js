@@ -437,7 +437,8 @@ updateLanguage();reset();
     antoine:[0,-75.70018,45.47333,0],
     quay:[1,-75.700079,45.457608,1]
   };
-  if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
+  if(scene==='rides')VTRideLayer.examples();
+  else if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
     const i=Number(params.get('route'))-1;
     const point=state.routes[i]&&VTProfile.reviewPoint(state.routes[i]);
     if(point?.span.kind===2)reviewOnMap(i,point);

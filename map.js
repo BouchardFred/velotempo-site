@@ -237,12 +237,19 @@ const VTMap = (() => {
     legend.hidden=network||!!inspection||!infrastructure||!hasRoutes;
     paths.paint(view,{w,h,left,cx,cy,k,dx,dy,zoom},state.fr);
     distanceBar(k);
-    if(!inspection)for(const track of tracks){
+    // Draw both casings first. Offset the dashes so a repeated trip can
+    // show both colours without shifting either line off its recorded path.
+    const overlays=[];
+    if(!inspection)for(const [i,track] of tracks.entries()){
       const d=track.lines.map(line=>'M'+line.map(p=>pix(p).map(x=>x.toFixed(1)).join(' ')).join('L')).join('');
       const pen={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-      svg('path',{...pen,stroke:'white','stroke-width':7});
-      svg('path',{...pen,stroke:track.color,'stroke-width':4,'stroke-dasharray':'10 5','data-ride':track.id});
+      const pair=tracks.length===2;
+      const width=pair&&i===0?6:4;
+      svg('path',{...pen,stroke:'white','stroke-width':width+3});
+      overlays.push({...pen,stroke:track.color,'stroke-width':width,'stroke-dasharray':pair?'8 16':'10 5',
+        'stroke-dashoffset':pair&&i===1?12:0,'data-ride':track.id});
     }
+    for(const line of overlays)svg('path',line);
     if(network){
       if(!state.demo)state.points.forEach((pt,i)=>{
         const l=state.letters?.[i]||'AB'[i];

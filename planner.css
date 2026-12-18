@@ -426,13 +426,21 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 #onMapRides p,.modelNote,#segment .small{font-size:.88rem;color:var(--soft);line-height:1.45}
 #onMapRides h2,#segment h2{font-size:1.4rem}
 #onMapRides p{margin:8px 0 13px}
-#rideRows{display:flex;flex-wrap:wrap;gap:8px}
+#rideRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px}
+#rideComparison:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;margin:0 0 10px;padding:11px 14px;border-radius:11px;background:#eaf5f1;color:#115446;font-size:.93rem;line-height:1.4}
+#rideComparison span{font-variant-numeric:tabular-nums;font-weight:650}
+#rideComparison.warning{background:#fff5e9;color:#893608}
+#rideRows small{font-size:.83rem;color:var(--soft)}
+#rideRows small.rideWarning{color:#893608;font-weight:600}
+#rideRows span{width:100%}
+#onMapRides{scroll-margin:10px 0}
+#onMapRides .netHeading button{min-height:42px}
 #rideRows label{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;border:1px solid #cadbd6;padding:10px 14px;border-radius:11px;cursor:pointer;min-height:46px;font-size:.92rem}
 #rideRows input{accent-color:var(--line);width:17px;height:17px;margin:0}
 #rideRows i{width:28px;border-top:4px dashed var(--line)}
 #rideRows span{font-variant-numeric:tabular-nums;color:var(--soft)}
 #rideRows label:has(:checked){background:#f6fbfa}
-#manageRides,#endSegment,#pathWhy{font-weight:600;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;color:var(--brand);min-height:32px}
+#manageRides,#toggleRides,#endSegment,#pathWhy{font-weight:600;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;color:var(--brand);min-height:32px}
 #rideState{white-space:pre-line;color:var(--soft);font-size:.91rem}
 #rideState:empty{display:none}
 .gpxPick{display:grid;position:relative;background:var(--green);color:white;cursor:pointer;place-items:center;border-radius:12px;min-height:50px;font-weight:600}
