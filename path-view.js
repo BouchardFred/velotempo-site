@@ -96,7 +96,12 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   by('netGuide').onclick=guide;
   const areas={aylmer:[-75.837,45.398],hull:[-75.732,45.451],gatineau:[-75.65,45.485],
     masson:[-75.42,45.542],buckingham:[-75.416,45.587]};
+  function selectArea(area='all'){
+    for(const b of by('sectors').children)b.setAttribute('aria-pressed',String(b.dataset.area===area));
+  }
+  selectArea();
   for(const b of by('sectors').children)b.onclick=()=>{
+    selectArea(b.dataset.area);
     VTSegment.close();filter=null;active=null;
     go(areas[b.dataset.area],13.6);
     by('map').scrollIntoView({block:'center'});
@@ -428,7 +433,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     }
     legend();draw(params);
   }
-  return {paint,tap,hideTip,plan,trialAt,chooseTrial,trialChoices,reset(){active=null;filter=null},bounds:()=>net?.bounds};
+  return {paint,tap,hideTip,plan,trialAt,chooseTrial,trialChoices,selectArea,cyclingPaths:()=>net?.paths,reset(){active=null;filter=null;selectArea()},bounds:()=>net?.bounds};
 };
 
 // Search only the lines drawn by the active layer and filter, once per municipal part.

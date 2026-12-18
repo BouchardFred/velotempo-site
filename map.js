@@ -27,7 +27,7 @@ const VTMap = (() => {
     gestures.cancel();VTSegment.close();
     const resize=view==='routes'||next==='routes';
     view=next;
-    if(resize&&!manual)fit();else paint();
+    if(resize&&!manual){paths.selectArea();fit()}else paint();
   }
   function uniqueBranches(routes){
     const owners=new Map();
@@ -61,11 +61,13 @@ const VTMap = (() => {
       state?.routes.length&&infrastructure?(w-left<670?120:97):state?.routes.length?75:49;
     return {w,h,left,cx,cy:(h+top-bottom)/2,top,bottom};
   }
+  // Both the empty planner and the example can start on the local overview.
+  const localOverview=()=>state.demo||!state.points.length;
   function fit(){
     if(!state) return;
     gestures.cancel();manual=false;
     const {w,h,left,top,bottom}=bounds();
-    if(view!=='routes'&&(state.demo||cityExtent)){
+    if(view!=='routes'&&(localOverview()||cityExtent)){
       if(cityExtent){
         const [west,south,east,north]=paths.bounds()||[-75.88,45.379,-75.347,45.596];
         const [x,y]=geo([west,north]),[X,Y]=geo([east,south]);
@@ -103,7 +105,10 @@ const VTMap = (() => {
       const num=document.createElement('b');
       num.textContent=index+1;tag.prepend(num);
       tag.style.setProperty('--route',infrastructure?'#142f34':state.routes[index].color);
-      tag.setAttribute('aria-label',(state.fr?'Trajet ':'Route ')+(index+1)+', '+(state.routes[index].corridor||state.routes[index].via||'')+', '+txt);
+      const route=state.routes[index];
+      const score=route.utility.score==null?'':(state.fr?', note du trajet ':', route score ')+route.utility.score+'/100';
+      tag.title=(state.fr?'Trajet ':'Route ')+(index+1)+', '+(route.corridor||route.via||'')+', '+txt+score;
+      tag.setAttribute('aria-label',tag.title);
       tag.dataset.route=index;
       // Pointer taps go through gesture detection, including pinches on labels.
       tag.onclick=e=>{if(e.detail===0)select(index)};
@@ -180,7 +185,7 @@ const VTMap = (() => {
     if(!state || !focus)return;
     const {w,h,left,cx,cy}=bounds(), k=scale();
     if(inspection?.follow)focus=geo(inspection.point);
-    if(state.demo&&!manual&&!inspection&&(view==='routes'||!cityExtent)){
+    if(localOverview()&&!manual&&!inspection&&(view==='routes'||!cityExtent)){
       const [west,north]=geo([-75.94,45.525]),[east,south]=geo([-75.48,45.395]);
       focus=[(east-west)*k<w?focus[0]:Math.max(west+cx/k,Math.min(east-(w-cx)/k,focus[0])),
         Math.max(north+cy/k,Math.min(south-(h-cy)/k,focus[1]))];
@@ -197,7 +202,7 @@ const VTMap = (() => {
     hint.hidden=!state.pick;hint.textContent=state.pick||'';
     root.classList.toggle('placing',!!state.pick);
     const [x,y]=pix([-75.94,45.525]),[right,bottom]=pix([-75.48,45.395]);
-    const overview=state.demo&&!inspection&&((!manual&&view==='routes')||
+    const overview=localOverview()&&!inspection&&((!manual&&view==='routes')||
       (zoom<13.8&&x<=.1&&y<=.1&&right>=w-.1&&bottom>=h-.1));
     if(overview){
       clearBackdrop();tiles.style.transform='';tiles.replaceChildren();
@@ -314,8 +319,11 @@ const VTMap = (() => {
       const [ax,ay]=anchor;
       const side=ax<cx?-1:1;
       // When there is room, put the time alongside the line and leave the facility visible.
-      for(const offset of (pos?[51,-51]:[51,-51,70,-70,88,-88])){
-        const x=ax+side*offset*(mobile?1:1.12),y=ay;
+      const offsets=[[51,0],[-51,0]];
+      // On a crowded phone map, also try space above and below this branch.
+      if(!pos)offsets.push([70,0],[-70,0],[0,46],[0,-46],[51,46],[-51,46],[51,-46],[-51,-46],[88,0],[-88,0]);
+      for(const [offset,rise] of offsets){
+        const x=ax+side*offset*(mobile?1:1.12),y=ay+rise;
         if(!within([x,y])||lines.some(line=>line.pts.some(([u,v])=>Math.abs(u-x)<gap/2&&Math.abs(v-y)<20)))continue;
         pos=[x,y];
         svg('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#19363b','stroke-width':1.5});
@@ -526,7 +534,7 @@ const VTMap = (() => {
       if(state?.pick&&!data.pick&&workspace.classList.contains('mapLarge'))toggleMap(false);
       if(inspection){inspection=null;draggingSlider=false;dock.hidden=true;preserve=false}
       const same=state?.demo===data.demo;
-      if(!preserve)cityExtent=false;
+      if(!preserve||!same){cityExtent=false;paths.selectArea()}
       if(!data.demo&&data.routes.length&&(!preserve||!state?.routes.length))view='routes';
       if(!data.routes.length&&view==='routes')view='paths';
       branches=uniqueBranches(data.routes);
@@ -534,6 +542,7 @@ const VTMap = (() => {
       paths.plan(data);
       if(preserve&&same)paint();else fit();
     },
+    cyclingPaths:paths.cyclingPaths,
     trialAt:paths.trialAt,
     trialChoices:paths.trialChoices,
     chooseTrial(i){

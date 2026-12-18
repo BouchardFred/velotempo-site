@@ -4,7 +4,7 @@ let fr=new URLSearchParams(location.search).get('lang')==='fr';
 const tr=(en,french)=>fr?french:en;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields=[$('origin'),$('destination')];
-const colors=['#00755a','#315dbb','#a4491a'];
+const colors=['#00755a','#315dbb','#a4491a','#7546a9','#ad2d61'];
 const example=['855 de la Gappe, Gatineau','Rideau Falls Park, Ottawa'];
 let preferences={...VTUtility.defaults};
 let state,confirmed=[null,null],work,selecting,selection=0;
@@ -107,8 +107,7 @@ function difference(r,fastest){
 }
 function compareRide(r,fastest){
   if(r.utility.excluded){
-    const text=r.utility.reason==='dark'?tr('This route uses Saint-Antoine after dark.','Ce trajet emprunte Saint-Antoine la nuit.'):
-      tr('Longest mapped stretch without a lane','Plus longue portion cartographiée sans bande')+' · '+distance(r.profile.longest[2].meters);
+    const text=tr('Longest mapped stretch without a lane','Plus longue portion cartographiée sans bande')+' · '+distance(r.profile.longest[2].meters);
     return '<p class="limitNote">'+text+'</p>';
   }
   if(!fastest||r===fastest)return '';
@@ -170,7 +169,7 @@ function reviewOnMap(i,point){
   $('map').scrollIntoView({block:'center'});
 }
 function scoreHelp(){
-  return tr('Route scores reflect your preferences for time, estimated stress and effort. Unknown stretches carry no extra penalty. Scores do not measure safety.','La note reflète vos préférences selon la durée, le stress estimé et l’effort. Les portions inconnues ne sont pas pénalisées. La note ne mesure pas la sécurité.');
+  return tr('Scores combine time, estimated stress and effort. Unknown stretches use a provisional weight. Scores do not measure safety.','La note combine durée, stress estimé et effort. Les portions inconnues ont un poids provisoire. La note ne mesure pas la sécurité.');
 }
 function breakdown(r,highlight){
   const data=r.infra, label=fr?'fr':'en';
@@ -186,16 +185,24 @@ function render(keep=false){
   state.routes.forEach(r=>{r.infra??=VTInfra.analyze(r);r.profile??=VTProfile.build(r)});
   const all=VTUtility.evaluate(state.routes,preferences);
   state.routes.forEach((r,i)=>{r.utility=all[i]});
+  // Public example numbers are stable deep links. Searches follow the
+  // current scores. Keep an inspected route selected when it changes rank.
+  if(!state.demo){
+    const chosen=state.followRank?null:state.routes[selection];
+    state.routes.sort(VTUtility.rank);
+    selection=chosen?state.routes.indexOf(chosen):0;
+  }
   const comparison=VTProfile.comparison(state.routes);
-  if(all[selection]?.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
+  if(state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
   setMap(keep);updateSummary();renderComparison(comparison);
   const count=state.routes.length;
   $('compare').hidden=state.demo||!count;
-  $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===3?tr('Replace the third route via map','Remplacer le 3ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
+  $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
   $('title').textContent=state.demo?tr('Three ways to Ottawa','Trois trajets vers Ottawa'):
     count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
   $('note').textContent=state.demo?tr('Example ride · Estimated times','Exemple de trajet · Durées estimées'):
-    count?tr('Personalized OSRM estimates · Conditions unverified','Estimations OSRM adaptées · Conditions non vérifiées'):tr('Choose both points to compare routes.','Choisir les deux points pour comparer les trajets.');
+    count?tr('Up to 5 distinct routes, ranked by your preferences · Estimated times','Jusqu’à 5 trajets distincts, classés selon vos préférences · Durées estimées'):tr('Choose both points to compare routes.','Choisir les deux points pour comparer les trajets.');
+  $('results').hidden=!count;
   $('tradeoff').innerHTML=tradeoff(comparison.quickest);
   $('tradeoff').hidden=!$('tradeoff').textContent;
   $('scoreHelp').textContent=count?scoreHelp():'';
@@ -226,7 +233,7 @@ function open(title,html){
 }
 function markRoute(i){
   VTMap.chooseTrial(i);
-  selection=i;
+  selection=i;state.followRank=false;
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
 }
 function showRoute(i,highlight,tapped){
@@ -234,13 +241,6 @@ function showRoute(i,highlight,tapped){
   if(!r)return;
   VTMap.routes();markRoute(i);
   VTMap.highlight(i);$('body').style.setProperty('--route',r.color);
-  const tips={
-    sa:tr('On Saint-Antoine the painted lane has no physical barrier. Driveways, puddles and broken pavement can force a merge into traffic.','Sur Saint-Antoine, la bande peinte est sans barrière physique. Les entrées, les flaques et la chaussée abîmée peuvent forcer un écart vers les voitures.'),
-    jc:tr('Watch for turning vehicles at crossings. On the Jacques-Cartier river path, pedestrians can slow the ride.','Surveillez les véhicules qui tournent aux traversées. Le sentier riverain de Jacques-Cartier est partagé avec des piétons.'),
-    lake:tr('Check the park paths for seasonal closures and lighting before riding.','Vérifiez l’éclairage et les fermetures saisonnières des sentiers du parc.'),
-    cite:tr('The bike path on La Cité crosses several parking lot entrances.','La piste de la Cité traverse plusieurs entrées de stationnement.'),
-    unknown:tr('Local conditions have not been reviewed.','Les conditions sur ce trajet restent à vérifier.')
-  };
   if(tapped!==undefined){
     const here=VTProfile.locate(r,tapped);
     VTMap.inline();
@@ -260,8 +260,9 @@ function showRoute(i,highlight,tapped){
     content+=breakdown(r,highlight);
     if(r.infra.totals[1]>0)content+='<section id="routeTrials" aria-live="polite"></section>';
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
-  content+='<p class="tip">'+tips[r.utility.unmapped?'unknown':r.utility.kind]+'</p>';
-  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+tr('The stress estimate uses provisional corridor weights.','Les pondérations par secteur sont provisoires. Elles estiment le stress.')+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
+  const effect=conditionNote(r.utility);
+  if(effect)content+='<p class="tip">'+effect+'</p>';
+  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
   if(!state.demo){
     content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
   }
@@ -330,9 +331,9 @@ async function viaPoint(point){
       return extra.coordinates.filter(p=>reference.has(p.map(n=>n.toFixed(4)).join(','))).length>.95*extra.coordinates.length;
     });
     if(isSame){status(tr('That follows a route already shown. Pick a point farther away.','Ce trajet est déjà affiché. Choisissez un point plus éloigné.'));return}
-    if(state.routes.length>=3)state.routes.pop();
-    selection=state.routes.length;
-    extra.color=colors[selection];extra.waypoint=[point.lon,point.lat];
+    if(state.routes.length>=VTAlternatives.limit)state.routes.pop();
+    selection=state.routes.length;state.followRank=false;
+    extra.color=colors.find(color=>!state.routes.some(r=>r.color===color));extra.waypoint=[point.lon,point.lat];
     state.routes.push(extra);VTRouter.labelRoutes(state.routes);render();
     status(tr('New route added through your point.','Nouveau trajet par votre point.'));
   }catch(err){
@@ -369,18 +370,18 @@ async function find(){
     status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
     const base=await VTRouter.routes(...confirmed,tr('en','fr'),signal);
     if(signal.aborted)return;
-    if(base.length) status(tr('Checking alternate corridors…','Recherche de trajets distincts…'));
-    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal);
+    if(base.length) status(tr('Looking for up to 5 distinct routes…','Recherche de 5 trajets distincts au maximum…'));
+    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths());
     if(signal.aborted)return;
     if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
     routes.forEach((r,i)=>r.color=colors[i]);
-    state={demo:false,points:state.points,routes};
+    state={demo:false,points:state.points,routes,followRank:true};
     status(routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'');render();
     if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
   }catch(error){
     if(signal.aborted)return;
     status(geocoding?tr('Address search unavailable. Pick on the map or enter coordinates.','Recherche indisponible. Choisissez sur la carte ou entrez des coordonnées.'):
-      tr('The bike routing service is unavailable. Retry or reset the example.','Le calcul est indisponible. Réessayez ou revenez à l’exemple.'));
+      tr('The bike routing service is unavailable. Try again or use the example.','Le calcul est indisponible. Réessayez ou revenez à l’exemple.'));
   }finally{
     if(work===controller){work=null;$('submit').disabled=false}
   }
@@ -422,14 +423,17 @@ $('pick').onclick=()=>{
 $('language').onclick=()=>{
   cancel();fr=!fr;updateLanguage();if(state.demo)state.routes=examples();render(true);
 };
-$('reset').onclick=reset;
+$('reset').onclick=()=>{
+  reset();VTMap.routes();
+  if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
+};
 $('info').onclick=$('how').onclick=privacy;
 $('close').onclick=()=>$('drawer').close();
 $('drawer').onclick=e=>{if(e.target===$('drawer')){
   const b=e.target.getBoundingClientRect();
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();
 }};
-updateLanguage();reset();
+updateLanguage();
 
 // A link from the model always opens a public example, never a user's search.
 {
@@ -440,6 +444,12 @@ updateLanguage();reset();
     antoine:[0,-75.70018,45.47333,0],
     quay:[1,-75.700079,45.457608,1]
   };
+  if(Object.hasOwn(targets,scene)||['example','separation','gap'].includes(scene)||location.hash==='#results'){
+    reset();
+  }else{
+    fields.forEach(f=>f.value='');
+    state=pending();render();
+  }
   if(scene==='rides')VTRideLayer.examples();
   else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){
     markRoute(Number(params.get('route'))-1);

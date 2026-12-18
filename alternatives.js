@@ -1,9 +1,11 @@
 /* Search a few plausible corridors. Only the bicycle router supplies route geometry. */
 const VTAlternatives = (() => {
   'use strict';
+  const limit=5, maxProbes=5;
   const corridors = [
     {lat:45.46721, lon:-75.69943, name:'Saint-Antoine'},
-    {lat:45.46330, lon:-75.68218, name:'Jacques-Cartier'},
+    // Through path on the saved public trace, beyond the short out-and-back.
+    {lat:45.462239, lon:-75.683728, name:'Jacques-Cartier'},
     {lat:45.46294, lon:-75.72570, name:'Lac-Leamy'}
   ];
   const east = p => p.lon > -75.71 && p.lat > 45.474;
@@ -69,20 +71,41 @@ const VTAlternatives = (() => {
     return false;
   }
 
-  function general(line,inverse) {
+  // A lateral offset can land in water or on a dead end. Prefer a nearby
+  // mapped cycling segment running roughly along the ride. The router still
+  // decides access and the complete path. No new data download is needed.
+  function onPath(target,dx,dy,radius,network,project){
+    let best=target,score=radius;
+    for(const path of network){
+      if(path.group>2||path.length<50)continue;
+      let a=project(path.coordinates[0]);
+      for(let i=1;i<path.coordinates.length;i++){
+        const b=project(path.coordinates[i]),u=b[0]-a[0],v=b[1]-a[1];
+        const length=Math.hypot(u,v),alignment=Math.abs(u*dx+v*dy)/length;
+        if(length&&alignment>.6){
+          const t=((target[0]-a[0])*u+(target[1]-a[1])*v)/(length*length);
+          const p=mix(a,b,Math.min(1,Math.max(0,t)));
+          const cost=dist(target,p)+radius*((1-alignment)*.5+path.group*.08);
+          if(cost<score){best=p;score=cost}
+        }
+        a=b;
+      }
+    }
+    return best;
+  }
+  function* general(line,inverse,network,project) {
     const offset=Math.min(1100,Math.max(100,line.length*.115));
-    const points=[];
-    for(const [f,side] of [[.45,1],[.55,-1],[.68,1.35]]) {
+    for(const [f,side] of [[.42,1],[.58,-1],[.68,1.35],[.32,-1.35],[.5,1.9],[.5,-1.9]]) {
       const p=line.at(f), a=line.at(f-.13), b=line.at(f+.13);
       const d=dist(a,b);
       if (d<1) continue;
-      points.push(inverse([p[0]-(b[1]-a[1])*offset*side/d,
-                           p[1]+(b[0]-a[0])*offset*side/d]));
+      const dx=(b[0]-a[0])/d,dy=(b[1]-a[1])/d;
+      const target=[p[0]-dy*offset*side,p[1]+dx*offset*side];
+      yield inverse(onPath(target,dx,dy,offset*.6,network,project));
     }
-    return points;
   }
 
-  async function expand(start,end,baseline,lang='en',signal) {
+  async function expand(start,end,baseline,lang='en',signal,network=[]) {
     check(signal);
     if (!baseline.length) return [];
     const dy=111195, dx=dy*Math.cos((start.lat+end.lat)*Math.PI/360);
@@ -115,24 +138,28 @@ const VTAlternatives = (() => {
     }
     for (const route of baseline) {
       add(route);
-      if (kept.length===3) break;
+      if (kept.length===limit) break;
     }
     if (!kept.length) return [];
-    if (kept.length<3 && paths[0].length>=300) {
-      const probes = [...specials,...general(paths[0],inverse)];
-      let attempts=0;
-      for(const via of probes) {
-        if(attempts===3 || kept.length===3) break;
+    if (kept.length<limit && paths[0].length>=300) {
+      function* probes(){
+        yield* specials;
+        yield* general(paths[0],inverse,network,project);
+      }
+      const tried=[];
+      const [a,b]=[paths[0].at(0),paths[0].at(1)];
+      for(const via of probes()) {
         const p=project([via.lon,via.lat]);
-        if(paths.some(line=>near(line,p,65))) continue;
+        if(dist(a,p)+dist(p,b)>paths[0].length*1.65||
+           tried.some(q=>dist(p,q)<75)||paths.some(line=>near(line,p,65)))continue;
         check(signal);
-        attempts++;
+        tried.push(p);
         try {
           const candidates=await VTRouter.routes(start,end,lang,signal,{lat:via.lat,lon:via.lon});
           check(signal);
           for(const route of candidates) {
             add(route,via);
-            if(kept.length===3) break;
+            if(kept.length===limit) break;
           }
         } catch (error) {
           check(signal);
@@ -140,12 +167,13 @@ const VTAlternatives = (() => {
           // A service outage should not trigger repeated requests or erase the first route.
           break;
         }
+        if(tried.length===maxProbes || kept.length===limit)break;
       }
     }
     check(signal);
     return VTRouter.labelRoutes(kept);
   }
-  return Object.freeze({expand});
+  return Object.freeze({expand,limit});
 })();
 globalThis.VTAlternatives = VTAlternatives;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTAlternatives;

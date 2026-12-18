@@ -143,7 +143,7 @@ const VTRouter = (() => {
         type: s.maneuver?.type || '', modifier: s.maneuver?.modifier || ''
       }));
       kept.push({coordinates:c, meters:route.distance, seconds:route.duration, via:'', steps});
-      if (kept.length === 3) break;
+      if (kept.length === 5) break;
     }
     if (routes.length && !kept.length) throw new Error('Malformed route geometry');
     return labelRoutes(kept);
@@ -177,6 +177,8 @@ const VTRouter = (() => {
     const points = requested.map(p => p.lon.toFixed(6) + ',' + p.lat.toFixed(6));
     if (new Set(points).size !== requested.length) return [];
     // Restrict road snapping to avoid silently routing from a distant access point.
+    // Keep the existing two native alternatives request. Additional candidates
+    // come from rate-limited via requests, even on hosts with a low native cap.
     const alternatives = viaPoint ? 'false' : '2';
     const url = osrm + points.join(';') + '?alternatives=' + alternatives +
       '&overview=full&geometries=geojson&steps=true&radiuses=' + points.map(() => '250').join(';');
