@@ -143,11 +143,16 @@ const VTSegment=(()=>{
         'Aperçu 3D indisponible. Les détails du tronçon restent accessibles.'),true);
     }
   }
-  function route(index,here,french,trial){
+  function route(index,here,french,trial,part){
     fr=french;
     const kind=VTInfra.kinds[here.span.kind];
+    const type=VTInfra.types[part.code];
     const title=here.street||kind[fr?'fr':'en'];
-    const html='<div class="netDetail"><div class="netSummary" style="--tone:'+kind.color+'"><strong>'+kind[fr?'fr':'en']+'</strong><b>'+distance(here.span.meters)+'</b></div><p>'+
+    const html='<div class="netDetail"><div class="netSummary" style="--tone:'+kind.color+'"><strong>'+type[fr?'fr':'en']+'</strong><b>'+distance(here.section.meters)+'</b></div>'+
+      '<div class="netRow"><span>'+tr('Comfort for 1 km','Confort sur 1 km')+'</span><b>'+(part.quality==null?tr('Unrated','Sans note'):part.quality+'/100')+'</b></div>'+
+      '<div class="netRow"><span>'+tr('Stress','Stress')+' · '+smallCost(part.rate)+' min/km</span><b>'+smallCost(part.rate*here.section.meters/1000)+tr(' equiv. min',' min équiv.')+'</b></div><p class="small">'+
+      (part.quality==null?tr('A provisional weight covers this unknown section. ','Cette portion inconnue a un poids provisoire. '):'')+
+      tr('The length follows the same mapped type and can cross street boundaries.','La longueur couvre le même type d’aménagement et peut inclure plusieurs rues.')+'</p><p>'+
       tr('At ','À ')+distance(here.distance)+tr(' along this route. The preview uses the nearest mapped path or street in Gatineau.',' du départ. L’aperçu utilise la piste ou la rue cartographiée la plus proche à Gatineau.')+
       '</p><div class="netActions"><button id="walkRoute">'+tr('Explore route','Explorer le trajet')+'</button>'+
       (trial?'<button id="trialHere">'+tr('What if we separated this lane?','Et si on séparait cette bande ?')+'</button>':'')+'</div></div>';

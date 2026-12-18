@@ -1,20 +1,67 @@
 /* Rider preference scenarios. No local collision probabilities are assumed. */
 const VTUtility = (()=>{
   const defaults = Object.freeze({bike:'town',pace:0,season:'summer',weather:'dry',day:'weekday',period:'midday',light:'day',load:'none',crowd:'auto',gapLimit:'any',comfort:15,device:'no',mode:'normal',content:'podcast',volume:'low',caution:false});
-  // Provisional shares of the rider's detour budget in VTInfra category order.
-  // Missing tags get a neutral placeholder, never a claim of protection.
-  const weights=Object.freeze([.15,.55,1,.8,.6]);
-  function comfort(r,s,cautious){
-    const totals=r.infra?.totals||[0,0,0,0,r.meters];
-    const known=totals.slice(0,4).reduce((sum,m,i)=>sum+m*weights[i],0)/r.meters;
-    const unknown=totals[4]/r.meters;
-    const budget=s.comfort*(cautious?1.25:1);
-    const conditions=budget*known*((s.light==='dark' ? .4 : 0)+(s.weather==='dry' ? 0 : .25));
-    return {unmapped:totals[4]>=r.meters-.01,conditions,
-      stress:budget*(known+unknown*weights[4])+conditions};
+  // Per-km comfort under dry daylight, in the seven VTInfra.types slots.
+  // These are preference assumptions. Do not impute a rating to an unknown edge.
+  const base=Object.freeze([null,90,85,55,30,40,25]);
+  const halfLife=25;
+  const score=cost=>Math.round(100*2**(-cost/halfLife));
+  // Keep unrated dashed lines visible. The pointer target stays independent.
+  const thickness=q=>q==null ? .82 : .55+.009*q;
+  function density(q,s=defaults){
+    const caution=s.device!=='no'&&(s.caution||s.mode==='cancel'||s.volume==='high')?1.25:1;
+    const conditions=(s.light==='dark' ? .4 : 0)+(s.weather==='rain'||s.weather==='snow' ? .25 : 0);
+    // The slider is minutes traded for replacing 10 km of no lane by cycle path.
+    // The log ratio makes that difference exact before weather and caution.
+    const scale=s.comfort/10*caution;
+    if(q==null)return {quality:null,rate:.6*scale,weather:0};
+    const burden=-Math.log(q/100);
+    const dry=burden*scale/Math.log(base[1]/base[4]);
+    return {quality:Math.round(100*Math.exp(-burden*(1+conditions))),
+      rate:dry*(1+conditions),weather:dry*conditions};
   }
-  function evaluate(routes,settings={}){
+  function exposure(r,s){
+    // Older callers may supply only the five aggregate facility distances.
+    const totals=r.infra?.totals||[0,0,0,0,r.meters];
+    const shared=Math.min(totals[0],Math.max(0,r.infra?.shared||0));
+    const metres=r.infra?.byCode||[totals[4],totals[0]-shared,shared,totals[1],totals[2],totals[3],0];
+    let stress=0,conditions=0;
+    const parts=metres.map((meters,code)=>{
+      const {quality,rate,weather}=density(base[code],s);
+      const penalty=rate*meters/1000;
+      stress+=penalty;
+      conditions+=weather*meters/1000;
+      return {code,meters,quality,rate,penalty};
+    });
+    return {parts,stress,conditions,unmapped:metres[0]>=r.meters-.01};
+  }
+  // k is the number of minutes the rider would trade to remove a 10 min
+  // standard deviation. Use the same variance price for either travel mode.
+  const premium=(sd,k)=>k*(sd/10)**2;
+  // Compute a sample SD from comparable door-to-door trips in minutes. Do
+  // not attach individual observations to the route, settings or export.
+  function variation(text){
+    const values=text.trim().split(/\s+/);
+    if(values.length<2||values.some(x=>!/^\d+(?:[.,]\d+)?$/.test(x)))return null;
+    const times=values.map(x=>Number(x.replace(',','.')));
+    if(times.some(t=>!(t>0&&t<=900)))return null;
+    const count=times.length,mean=times.reduce((s,t)=>s+t,0)/count;
+    const sd=Math.sqrt(times.reduce((s,t)=>s+(t-mean)**2,0)/(count-1));
+    return {count,mean,sd};
+  }
+  function driving(input){
+    if(!input)return null;
+    const {free,delay,annoyance,drivers,carSD,bikeSD,weight}=input;
+    if(![free,delay,annoyance,drivers,carSD,bikeSD,weight].every(v=>Number.isFinite(v)&&v>=0)
+      ||free<.1||free>600||delay>300||annoyance>2||drivers>60||carSD>120||bikeSD>120||weight>30)return null;
+    const minutes=free+delay,stress=delay*annoyance+drivers;
+    const reliability=premium(carSD,weight),bikePremium=premium(bikeSD,weight);
+    const cost=minutes+stress+reliability;
+    return {minutes,stress,reliability,bikePremium,cost,score:score(cost)};
+  }
+  function evaluate(routes,settings={},baseline=null){
     const s={...defaults,...settings};
+    const reliability=baseline?.bikePremium??0;
     const crowd=s.crowd==='auto' ? (s.weather==='rain'||s.weather==='snow'?'quiet':
       s.season==='summer'&&(s.day==='weekend'||s.period==='evening')?'busy':
       s.period==='evening'||s.season==='summer'?'moderate':'quiet') : s.crowd;
@@ -23,27 +70,35 @@ const VTUtility = (()=>{
       ({dry:1,rain:.9,snow:.68}[s.weather])*
       ({none:1,light:.96,heavy:s.bike==='electric'?.93:.84}[s.load]);
     const pathPace=Math.min(pace,{quiet:20,moderate:16,busy:12}[crowd]);
-    const cautious=s.device!=='no'&&(s.caution||s.mode==='cancel'||s.volume==='high');
-    const items=routes.map(r=>{
+    return routes.map(r=>{
       // Only the mapped shared portion is constrained by the crowd setting.
       const mix=Math.min(1,Math.max(0,(r.infra?.shared||0)/r.meters));
       const factor=(1-mix)*16/pace+mix*16/pathPace;
       const minutes=r.seconds/60*(.15+.85*factor);
       const longestGap=r.profile?.longest[2]?.meters||0;
       const overLimit=s.gapLimit!=='any' && longestGap>Number(s.gapLimit)+1e-6;
-      const {unmapped,conditions,stress}=comfort(r,s,cautious);
+      const {unmapped,conditions,stress,parts}=exposure(r,s);
       const effort=r.meters/1000*(s.bike==='electric'?.05:.22)*(s.load==='heavy'?1.7:1);
-      // Keep the time baseline even when the map cannot classify any of this trip.
+      const cost=minutes+stress+effort+reliability;
       return {minutes,unmapped,excluded:overLimit,reason:overLimit?'gap':null,
-        mix,stress,conditions,effort,cost:minutes+stress+effort,pace,pathPace,crowd};
+        mix,stress,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,
+        score:overLimit||unmapped?null:score(cost)};
     });
-    const allowed=items.filter(x=>!x.excluded);
-    const fastest=Math.min(...(allowed.length?allowed:items).map(x=>x.minutes));
-    for(const x of items){
-      x.extra=x.cost-fastest;
-      x.score=x.excluded||x.unmapped?null:Math.max(0,Math.round(100+55*Math.log(Math.max(.01,1-x.extra/60))));
-    }
-    return items;
+  }
+  // Sensitivity examples, holding time and eligibility fixed. These are
+  // neither confidence bounds nor a claim about the unknown streets.
+  function missingData(u){
+    const unknown=u.parts[0];
+    if(u.score==null||!unknown.meters||!u.parts[4].rate)return null;
+    const costAs=code=>u.cost-unknown.penalty+unknown.meters/1000*u.parts[code].rate;
+    return {meters:unknown.meters,path:costAs(1),road:costAs(4)};
+  }
+  // Reclassify only matched painted metres for a hypothetical preview.
+  function separation(ride,meters){
+    const u=ride.utility;
+    const saved=Math.min(u.parts[3].meters,Math.max(0,meters))/1000*
+      (u.parts[3].rate-u.parts[1].rate);
+    return {saved,score:u.score==null?null:score(u.cost-saved)};
   }
   // Same unrounded cost as the score, including when displayed scores tie.
   // Keep unclassified routes and limit violations inspectable, below scored rides.
@@ -54,6 +109,6 @@ const VTUtility = (()=>{
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,weights,evaluate,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,thickness,density,variation,driving,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

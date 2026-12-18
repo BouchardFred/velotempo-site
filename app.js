@@ -35,9 +35,9 @@ function examplePoints(){
   cancel();selection=0;selecting=null;confirmed=landmarks.slice();
   fields.forEach((f,i)=>f.value=example[i]);
 }
-function reset(){
+function reset(drive){
   examplePoints();
-  state={demo:true,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
+  state={demo:true,drive,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
   render();
 }
 function updateLanguage(){
@@ -54,7 +54,7 @@ function updateLanguage(){
 }
 function setMap(keep=false){
   const pick=selecting===2?tr('Tap a street for a different route','Touchez une rue pour comparer'):selecting==null?'':selecting===0?tr('Select a starting point','Choisir le départ'):tr('Select a destination','Choisir l’arrivée');
-  VTMap.show({...state,active:selection,fr,pick},showRoute,pickPoint,keep);
+  VTMap.show({...state,active:selection,fr,pick,preferences},showRoute,pickPoint,keep);
 }
 function km(m){
   return new Intl.NumberFormat(fr?'fr-CA':'en-CA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(m/1000)+' km';
@@ -172,7 +172,7 @@ function reviewOnMap(i,point){
   $('map').scrollIntoView({block:'center'});
 }
 function scoreHelp(){
-  return tr('Scores combine time, estimated stress and effort. Unknown stretches use a provisional weight. Scores do not measure safety.','La note combine durée, stress estimé et effort. Les portions inconnues ont un poids provisoire. La note ne mesure pas la sécurité.');
+  return tr('Trip scores fall as time, effort and stress add up. Each kilometre counts. Unknown stretches use an estimate. These preference scores do not measure safety.','La note baisse à mesure que la durée, l’effort et le stress s’accumulent. Chaque kilomètre compte. Les portions inconnues ont un poids provisoire. La note exprime vos préférences et ne mesure pas la sécurité.');
 }
 function breakdown(r,highlight){
   const data=r.infra, label=fr?'fr':'en';
@@ -186,7 +186,7 @@ function breakdown(r,highlight){
 }
 function render(keep=false){
   state.routes.forEach(r=>{r.infra??=VTInfra.analyze(r);r.profile??=VTProfile.build(r)});
-  const all=VTUtility.evaluate(state.routes,preferences);
+  const all=VTUtility.evaluate(state.routes,preferences,VTUtility.driving(state.drive));
   state.routes.forEach((r,i)=>{r.utility=all[i]});
   // Public example numbers are stable deep links. Searches follow the
   // current scores. Keep an inspected route selected when it changes rank.
@@ -197,7 +197,7 @@ function render(keep=false){
   }
   const comparison=VTProfile.comparison(state.routes);
   if(state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
-  setMap(keep);updateSummary();renderComparison(comparison);
+  setMap(keep);updateSummary();renderComparison(comparison);renderDrive();
   const count=state.routes.length;
   $('compare').hidden=state.demo||!count;
   $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
@@ -253,11 +253,29 @@ function open(title,html){
 }
 function markRoute(i){
   VTMap.chooseTrial(i);
-  selection=i;state.followRank=false;
+  selection=i;state.followRank=false;renderDrive();
   [...$('routeStrip').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
 }
-function showRoute(i,highlight,tapped){
+function stressComparison(r,points,expanded){
+  if(!points.length)return '';
+  let html='<details id="stressPoints" class="explainer"'+(expanded?' open':'')+'><summary>'+
+    tr('Where does stress add up?','Où le stress s’accumule-t-il ?')+'</summary>';
+  points.forEach(({section,quality,rate,penalty,street,at},i)=>{
+    const title=points.length===1?tr('Highest stress per km and in total','Stress maximal par km et au total'):
+      i?tr('Most stress per km','Stress maximal par km'):tr('Most stress over one stretch','Stress maximal sur une portion');
+    const part=VTInfra.types[section.code],color=VTInfra.kinds[part.kind].color;
+    const location=street?tr('Near ','À proximité · ')+esc(street):distance(at)+tr(' from start',' du départ');
+    html+='<button data-stress="'+i+'" style="--tone:'+color+'"><strong>'+title+'</strong>'+
+      '<span>'+location+' ›</span><span>'+part[fr?'fr':'en']+' · '+quality+tr('/100 for 1 km','/100 sur 1 km')+'</span>'+
+      '<i aria-hidden="true"><i style="width:'+100*penalty/points[0].penalty+'%"></i></i>'+
+      '<small>'+distance(section.meters)+' × '+smallCost(rate)+' min/km ≈ <b>'+smallCost(penalty)+' min</b></small></button>';
+  });
+  return html+'<p class="small">'+tr('Equivalent minutes of stress on continuous stretches of one type. Tap to inspect the midpoint. ',
+    'Minutes équivalentes de stress sur chaque portion continue du même type. Touchez pour voir le milieu sur la carte. ')+
+    (r.infra.totals[4]?tr('Unknown distance omitted here · ','Distance inconnue exclue ici · ')+distance(r.infra.totals[4]):'')+'</p></details>';
+}
+function showRoute(i,highlight,tapped,expanded=false){
   const r=state.routes[i];
   if(!r)return;
   VTMap.routes();markRoute(i);
@@ -265,10 +283,11 @@ function showRoute(i,highlight,tapped){
   if(tapped!==undefined){
     const here=VTProfile.locate(r,tapped);
     VTMap.inline();
-    VTSegment.route(i,here,fr,here.span.kind===1?VTMap.trialAt(r,tapped):null);
+    VTSegment.route(i,here,fr,here.span.kind===1?VTMap.trialAt(r,tapped):null,r.utility.parts[here.section.code]);
     return;
   }
   let inspectAt;
+  const points=VTProfile.stressPoints(r);
   let content=values(r)+compareRide(r,VTProfile.comparison(state.routes).quickest);
   if(r.infra.spans.length){
     const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
@@ -278,12 +297,12 @@ function showRoute(i,highlight,tapped){
       point.span.kind===1?tr('Longest painted lane','Plus longue bande peinte'):tr('Explore this ride','Explorer ce trajet');
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
-    content+=breakdown(r,highlight);
+    content+=stressComparison(r,points,expanded)+breakdown(r,highlight);
     if(r.infra.totals[1]>0)content+='<section id="routeTrials" aria-live="polite"></section>';
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
   const effect=conditionNote(r.utility);
   if(effect)content+='<p class="tip">'+effect+'</p>';
-  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
+  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary>'+costBreakdown(r.utility)+'<p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
   if(!state.demo){
     content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
   }
@@ -291,12 +310,19 @@ function showRoute(i,highlight,tapped){
   content+='</div>';
   open(name(r,i),content);
   VTMap.trialChoices();
-  function explore(at){
+  function explore(at,sectionOnly=false){
     $('drawer').close();
-    VTMap.inspect(i,at);
+    VTMap.inspect(i,at,{frameSpan:sectionOnly,sectionOnly});
     $('map').scrollIntoView({block:'center'});
   }
   if($('explore'))$('explore').onclick=()=>explore(inspectAt);
+  $('body').querySelectorAll('[data-stress]').forEach(button=>{
+    button.onclick=()=>explore(points[+button.dataset.stress].at,true);
+  });
+  if(expanded&&$('stressPoints')){
+    $('stressPoints').querySelector('summary').focus({preventScroll:true});
+    $('drawer').scrollTop=$('stressPoints').offsetTop-$('close').parentElement.offsetHeight-8;
+  }
   $('body').querySelectorAll('[data-explore]').forEach(button=>{
     button.onclick=()=>explore(VTProfile.middle(r,r.profile.longest[+button.dataset.explore]));
   });
@@ -471,13 +497,15 @@ updateLanguage();
     antoine:[0,-75.70018,45.47333,0],
     quay:[1,-75.700079,45.457608,1]
   };
-  if(Object.hasOwn(targets,scene)||['example','separation','gap'].includes(scene)||location.hash==='#results'){
+  if(scene==='traffic')reset(driveExample);
+  else if(Object.hasOwn(targets,scene)||['example','separation','gap','density'].includes(scene)||location.hash==='#results'){
     reset();
   }else{
     fields.forEach(f=>f.value='');
     state=pending();render();
   }
   if(scene==='rides')VTRideLayer.examples();
+  else if(scene==='density')showRoute(/^[1-3]$/.test(params.get('route'))?Number(params.get('route'))-1:2,undefined,undefined,true);
   else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){
     markRoute(Number(params.get('route'))-1);
   }else if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){

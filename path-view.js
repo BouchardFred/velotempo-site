@@ -9,7 +9,10 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   let frame,filter=null,active=null,visible=[],lastKey='',lang='en',scores=false;
   const t=(en,fr)=>lang==='fr'?fr:en;
   const label=p=>kinds[p.kind][lang];
-  const score=p=>p.rating?.score;
+  // Cache by municipal rating, never mutate municipal or routing data.
+  let rates=[];
+  const rating=p=>p.rating?rates[p.rating.score]:null;
+  const score=p=>rating(p)?.quality;
   const keyFor=p=>scores?band(score(p)):p.group;
   const scheme=()=>scores?bands:groups;
   const color=p=>lookup?scheme()[keyFor(p)].color:groups[p.group].color;
@@ -63,7 +66,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       key.classList.toggle('byScore',scores);
       key.setAttribute('aria-label',t('Filter bike paths','Filtrer les pistes'));
       key.innerHTML=scheme().map((g,i)=>'<button data-filter="'+i+'" style="--tone:'+g.color+'"><i></i>'+g[lang]+'</button>').join('')+
-        '<button class="explain" aria-label="'+t('About paths and comfort scores','Pistes et notes de confort')+'">'+(scores?t('Comfort /100 · ?','Confort /100 · ?'):'?')+'</button>';
+        '<button class="explain" aria-label="'+t('About paths and comfort scores','Pistes et notes de confort')+'">'+(scores?t('Comfort · 1 km ?','Confort · 1 km ?'):'?')+'</button>';
       key.querySelector('.explain').onclick=guide;
       for(const b of key.querySelectorAll('[data-filter]'))b.onclick=()=>{
         const i=Number(b.dataset.filter);
@@ -79,8 +82,11 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   function guide(){
     const rows=kinds.map((k,i)=>[k[lang],k.base,i]).filter(([,base])=>base!==null).sort((a,b)=>b[1]-a[1]);
     open(t('Path comfort scores','Notes de confort'),'<div class="netDetail"><p>'+
-      t('VéloTempo estimates comfort out of 100 for each mapped segment. Higher scores favour separation from traffic. These are experimental estimates, separate from your trip score. They do not predict collisions.',
-      'VéloTempo estime le confort de chaque tronçon sur 100. Une note élevée favorise la séparation de la circulation. Ces estimations expérimentales sont distinctes de la note du trajet et ne prédisent pas les collisions.')+
+      t('A thicker line means higher estimated comfort for 1 km. The colour shows facility type on Bike paths and comfort on Scores. Dashes mark unrated connectors. These estimates do not predict collisions.',
+      'Un trait épais indique un confort estimé plus élevé sur 1 km. La couleur montre le type d’aménagement dans Pistes et le confort dans Notes. Les pointillés indiquent les jointures sans note. Ces estimations ne prédisent pas les collisions.')+
+      '</p><p>'+stressHelp()+'</p><p>'+
+      t('City paths use the details below. Planned routes use directional OpenStreetMap tags. A nearby line can describe the other side of the road.',
+        'Les pistes de la Ville utilisent les détails ci-dessous. Les trajets utilisent les données directionnelles d’OpenStreetMap. Un tracé voisin peut décrire l’autre côté de la rue.')+
       '</p><h3>'+t('Starting points','Note de départ')+'</h3>'+
       rows.map(([title,base,i])=>'<div class="netRow"><span><i style="--tone:'+groups[kinds[i].group].color+'"></i>'+title+'</span><b>'+base+'</b></div>').join('')+
       '<p>'+t('We group paths and multi-use trails as separated based on their mapped type. The inventory does not confirm physical barriers. Connectors have no rating because their design is unknown.',
@@ -172,6 +178,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   pick.onclick=()=>{if(featured)tryLane(featured.p,featured.longest.at)};
   function plan(next){
     routes=next.routes;demo=next.demo;lang=next.fr?'fr':'en';
+    rates=Array.from({length:101},(_,q)=>q?VTUtility.density(q,next.preferences):null);
     chooseTrial(next.active??0);
   }
   function trialAt(route,distance){
@@ -195,7 +202,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   function trialPanel(p,street,propose){
     const estimate=VTTrial.compare(p);
     if(!estimate)return;
-    const {before,after,gain}=estimate;
+    const before=rates[estimate.before].quality,after=rates[estimate.after].quality,gain=after-before;
     const pct=value=>number(Math.round(value*1000)/10)+t('%',' %');
     const matches=[];
     let noMatch='';
@@ -208,31 +215,34 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
         continue;
       }
       const now=r.infra.totals[0]/r.meters,extra=hit.meters/r.meters;
+      const trial=VTUtility.separation(r,hit.meters);
+      const change=trial.score==null?'':'<small>'+t('Trip score ','Note du trajet ')+r.utility.score+' → '+trial.score+'/100 · '+
+        smallCost(trial.saved)+t(' equivalent min less stress',' min équiv. de stress en moins')+'</small>';
       const gap=r.profile.longest[2];
       const unchanged=i===selected&&gap?'<small>'+t('Longest mapped stretch without a lane stays at ','Plus longue portion cartographiée sans bande inchangée · ')+length(gap.meters)+'</small>':'';
       matches.push('<div class="trialRide">'+(i===selected?'<span class="trialChosen">'+t('Selected route','Trajet choisi')+'</span>':'')+'<div class="trialValues"><strong>'+title+'</strong><b>'+pct(now)+' → '+pct(now+extra)+'</b></div>'+
         '<div class="trialBar" aria-hidden="true"><i style="width:'+100*now+'%"></i><i style="width:'+100*extra+'%"></i></div>'+
-        '<small>+'+length(hit.meters)+t(' separated',' en piste séparée')+' · '+minutes(r)+t(' min unchanged',' min, durée inchangée')+(r.utility.excluded?t(' · Excluded',' · Exclu'):'')+'</small>'+unchanged+'</div>');
+        '<small>+'+length(hit.meters)+t(' separated',' en piste séparée')+' · '+minutes(r)+t(' min unchanged',' min, durée inchangée')+(r.utility.excluded?t(' · Excluded',' · Exclu'):'')+'</small>'+change+unchanged+'</div>');
     }
     const result=by('trialResult');
     result.innerHTML='<div class="netDetail"><div class="trialScore"><strong></strong><span>'+length(p.length)+t(' · One side of the street',' · Un côté de la rue')+'</span>'+
-      '<div><span>'+t('Estimated comfort /100','Confort estimé /100')+'</span><b>'+before+' → '+after+'</b><em>+'+gain+'</em></div></div>'+
+      '<div><span>'+t('Comfort for 1 km /100','Confort sur 1 km /100')+'</span><b>'+before+' → '+after+'</b><em>+'+gain+'</em></div></div>'+
       '<p>'+t('The model treats the lane with a curb and posts as a dedicated bike path. Width and road proximity stay the same.',
       'Le modèle assimile la bande avec bordure et balises à une piste cyclable. La largeur et la proximité des grandes routes restent identiques.')+'</p>'+
       (matches.length?'<h3>'+t(demo?'Examples · Share on separated paths':'Share on separated paths',demo?'Exemples · Part en piste séparée':'Part du trajet en piste séparée')+'</h3>'+noMatch+matches.join(''):
       '<p class="trialEmpty">'+(routes.length?t('No clear match with a painted lane on the planned routes.','Aucune correspondance claire avec une bande peinte sur les trajets calculés.'):t('Plan a ride to compare the share on separated paths.','Planifiez un trajet pour comparer la part en piste séparée.'))+'</p>')+
-      '<p class="small">'+t('Illustration only. The map and route scores stay as planned. Check available space, driveways and crossings on site.',
-      'Simulation seulement. La carte et les notes des trajets restent inchangées. Espace disponible, entrées et traversées à vérifier sur place.')+'</p>'+
+      '<p class="small">'+t('Illustration only. The original scores stay in the planner. Check available space, driveways and crossings on site.',
+      'Simulation seulement. Les notes initiales restent dans le planificateur. Espace disponible, entrées et traversées à vérifier sur place.')+'</p>'+
       '<details><summary>'+t('How we compare','Méthode de comparaison')+'</summary><p class="small">'+
-      t('We count only painted stretches that follow this side for at least 25 m, within 8 m of the lane. Street and route maps can disagree. Ambiguous matches and unmapped gaps are left out. The experiment changes neither the route nor its speed. Comfort is an estimate out of 100 and does not predict collisions.',
-      'Seules les bandes peintes suivant ce côté sur au moins 25 m à 8 m ou moins du tracé sont comptées. Les cartes peuvent différer. Les correspondances ambiguës et les lacunes sont exclues. Le tracé et la vitesse du trajet restent identiques. La note de confort sur 100 ne prédit pas les collisions.')+
+      t('We count only painted stretches that follow this side for at least 25 m, within 8 m of the lane. Street and route maps can disagree. Ambiguous matches and unmapped gaps are left out. For the trip estimate we switch just the matched metres from painted lane to cycle path, holding travel time fixed. The city score also accounts for width and road proximity. Comfort is an estimate out of 100 and does not predict collisions.',
+      'Seules les bandes peintes suivant ce côté sur au moins 25 m à 8 m ou moins du tracé sont comptées. Les cartes peuvent différer. Les correspondances ambiguës et les lacunes sont exclues. Pour la note du trajet, seuls les mètres correspondants passent de bande à piste, à durée constante. La note municipale tient aussi compte de la largeur et des grandes routes. La note de confort sur 100 ne prédit pas les collisions.')+
       '</p></details><div class="netActions"><button id="trialZoom">'+t('Locate on map','Situer sur la carte')+'</button></div></div>';
     result.querySelector('strong').textContent=street;
     by('trialZoom').onclick=by('closer').onclick;
     VTSegment.compare(propose);
   }
   function detail(hit,nearby,refresh=false,propose=false){
-    const {p,at}=hit,r=p.rating;
+    const {p,at}=hit,r=p.rating,value=rating(p);
     if(!refresh){
       VTMap.inline();active=p;repaint();
       if(!lookup&&!roadFailed)refreshDetail=()=>{
@@ -254,10 +264,13 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     const width=p.width?number(p.width)+' m':t('Unknown','Inconnue');
     const others=nearby.filter(a=>a.p!==p).slice(0,4);
     const html='<div class="netDetail"><div class="netSummary" style="--tone:'+color(p)+'"><div><strong id="nearName"></strong><span>'+length(p.length)+t(' segment',' de tronçon')+'</span></div><b>'+scoreText(p)+'</b></div>'+
-      '<p>'+type+'</p>'+(r?'<h3>'+t('Estimated comfort','Confort estimé')+'</h3>'+
+      '<p>'+type+'</p>'+(r?'<h3>'+t('Comfort for 1 km','Confort sur 1 km')+'</h3>'+
         row(t('Facility type','Type d’aménagement'),r.base)+
         row(t('Reported width','Largeur indiquée')+' · '+width,signed(r.space))+
-        row(t('Near major roads','Près des grandes routes')+' · '+Math.round(r.share*100)+'%',signed(r.road)):
+        row(t('Near major roads','Près des grandes routes')+' · '+Math.round(r.share*100)+'%',signed(r.road))+
+        row(t('Dry daylight → your conditions','Jour sec → vos conditions'),r.score+' → '+value.quality+'/100')+
+        row(t('Stress per km','Stress par km'),smallCost(value.rate)+t(' equiv. min',' min équiv.'))+
+        row(t('This segment · ','Ce tronçon · ')+length(p.length),smallCost(value.rate*p.length/1000)+t(' equiv. min',' min équiv.')):
         row(t('Reported width','Largeur indiquée'),width))+
       '<p class="small">'+t('Estimated from city data. Check barriers and crossings on site.','Estimation selon les données municipales. Vérifiez les séparations et les traversées sur place.')+
       ' <button id="pathWhy">'+t('How scores work','Calcul des notes')+'</button></p>'+
@@ -285,8 +298,8 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     open(t('Nearby paths','Tracés à proximité'),
       '<div id="pathChoices"><p>'+intro+'</p>'+
       (canZoom?'<button id="zoomChoices">'+t('Zoom in here','Zoomer ici')+'</button>':'')+
-      '<small>'+t('Estimated comfort /100 · Experimental, independent of crash data.',
-      'Confort estimé /100 · Note expérimentale, sans données de collision.')+'</small><div id="pathList"></div></div>');
+      '<small>'+t('Comfort for 1 km /100 · Experimental estimate.',
+      'Confort sur 1 km /100 · Note expérimentale, sans données de collision.')+'</small><div id="pathList"></div></div>');
     if(canZoom)by('zoomChoices').onclick=()=>{
       drawer.close();VTSegment.close();active=null;
       go(list[0].at,Math.min(19,Math.max(16,frame.zoom+2)));
@@ -340,7 +353,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     const rect=by('map').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
     const hit=hits(x,y,7)[0];
     if(!hit||by('map').classList.contains('placing'))return;
-    tip.textContent=label(hit.p)+' · '+scoreText(hit.p);
+    tip.textContent=label(hit.p)+' · '+scoreText(hit.p)+(rating(hit.p)?t(' for 1 km',' sur 1 km'):'');
     tip.hidden=false;
     tip.style.left=Math.max(frame.left+5,Math.min(frame.w-tip.offsetWidth-7,x+14))+'px';
     tip.style.top=(y>60?y-tip.offsetHeight-12:y+14)+'px';
@@ -349,16 +362,16 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   function hideTip(){tip.hidden=true;by('map').classList.remove('overPath')}
   for(const event of ['pointermove','pointerleave','pointerdown'])by('map').addEventListener(event,hideTip);
   by('map').addEventListener('pointermove',showTip);
-  // One SVG stroke per colour. Hit testing uses the original projected
+  // Batch strokes by colour and thickness. Hit testing uses the original projected
   // vertices so even a very short connector can be inspected at high zoom.
   function draw({w,h,left,dx,dy,k,zoom}){
-    const colors=scheme(),strokes=colors.map(()=>[]),chips=[];
+    const colors=scheme(),strokes=new Map(),chips=[];
     const width=Math.min(7,Math.max(1.8,2.8+(zoom-12)*.83));
     function path(d,color,size,dashed=false){
       svg('path',{d,fill:'none',stroke:color,'stroke-width':size,'stroke-linecap':'round','stroke-linejoin':'round',
         ...(dashed?{'stroke-dasharray':'2 5'}:{})});
     }
-    let selected;
+    let selected,selectedWidth;
     const top=70,bottom=h-key.offsetHeight-50;
     for(const p of net.paths){
       const [x,y,X,Y]=p.box;
@@ -367,8 +380,11 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       if(filter!=null&&filter!==index)continue;
       const xy=p.xy.map(([a,b])=>[a*k+dx,b*k+dy]);
       const d='M'+xy.map(([a,b])=>a.toFixed(1)+' '+b.toFixed(1)).join('L');
-      strokes[index].push(d);visible.push({p,xy});
-      if(active===p)selected=d;
+      const size=Math.max(1.65,width*VTUtility.thickness(score(p)));
+      const key=index+'-'+size;
+      if(!strokes.has(key))strokes.set(key,{index,size,lines:[]});
+      strokes.get(key).lines.push(d);visible.push({p,xy});
+      if(active===p){selected=d;selectedWidth=size}
       if(!scores||!p.rating)continue;
       let best,span=0;
       for(let i=1;i<xy.length;i++){
@@ -384,10 +400,13 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       }
       if(best)chips.push({...best,span});
     }
-    const paths=strokes.map(a=>a.join(''));
-    if(visible.length)path(paths.join(''),'#ffffffdf',width+1.9);
-    paths.forEach((d,i)=>{if(d)path(d,colors[i].color,width,i===colors.length-1)});
-    if(selected){path(selected,'#132f34',width+5);path(selected,'white',width+2);path(selected,color(active),width)}
+    const batches=[...strokes.values()].sort((a,b)=>b.size-a.size);
+    for(const batch of batches){
+      batch.d=batch.lines.join('');
+      path(batch.d,'#ffffffdf',batch.size+1.9);
+    }
+    for(const {d,index,size} of batches)path(d,colors[index].color,size,index===colors.length-1);
+    if(selected){path(selected,'#132f34',selectedWidth+5);path(selected,'white',selectedWidth+2);path(selected,color(active),selectedWidth)}
     // Reserve space for the controls and spread labels across the map.
     // Less prominent segments stay tappable at all zoom levels.
     const shown=[];
@@ -398,7 +417,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       const b=document.createElement('button');
       b.className='pathBadge';b.dataset.path=p.id;b.textContent=score(p);
       b.style.left=u+'px';b.style.top=v+'px';b.style.setProperty('--tone',band(score(p))===2?'#a45400':color(p));
-      b.setAttribute('aria-label',label(p)+t(' · Estimated comfort ',' · Confort estimé ')+score(p)+'/100 · '+length(p.length));
+      b.setAttribute('aria-label',label(p)+t(' · Estimated comfort for 1 km ',' · Confort estimé sur 1 km ')+score(p)+'/100 · '+length(p.length));
       b.setAttribute('aria-controls','segment');
       b.onclick=e=>{if(!e.detail)tap(u,v,b)};
       by('tags').append(b);

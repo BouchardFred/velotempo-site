@@ -33,7 +33,8 @@ const VTProfile=(()=>{
     }
     const t=Math.min(1,Math.max(0,(distance-offsets[lo])/(offsets[hi]-offsets[lo]||1)));
     const a=route.coordinates[lo],b=route.coordinates[hi];
-    return {distance,span,street:street?.label||'',point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+    const section=route.infra.sections?.find(s=>s.to>lo);
+    return {distance,span,section,street:street?.label||'',point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
   }
   function middle(route,span){return (route.infra.offsets[span.from]+route.infra.offsets[span.to])/2}
   // A prompt for inspection, not a ranking of safety or street conditions.
@@ -54,7 +55,27 @@ const VTProfile=(()=>{
       const d=(x-t*dx)**2+(y-t*dy)**2;
       if(d<nearest){nearest=d;at=offsets[i]+(offsets[i+1]-offsets[i])*t}
     }
-    return Math.min(at,offsets[span.to]-Math.min(.001,span.meters/2));
+    // In route-colour mode the hit is one whole polyline without a stored length.
+    const length=offsets[span.to]-offsets[span.from];
+    return Math.min(at,offsets[span.to]-Math.min(.001,length/2));
+  }
+  // A continuous, directionally classified section can cover several street
+  // names. Never rank the placeholder for an unknown section as evidence.
+  function stressPoints(route){
+    let total,worst;
+    for(const section of route.infra.sections){
+      const {rate,quality}=route.utility.parts[section.code];
+      if(quality==null||!rate)continue;
+      const penalty=rate*section.meters/1000;
+      const item={section,quality,rate,penalty};
+      if(!total||penalty>total.penalty)total=item;
+      if(!worst||rate>worst.rate||(rate===worst.rate&&penalty>worst.penalty))worst=item;
+    }
+    if(!total)return [];
+    return (total===worst?[total]:[total,worst]).map(item=>{
+      const at=middle(route,item.section);
+      return {...item,at,street:locate(route,at).street};
+    });
   }
   function scored(routes){
     return routes.filter(r=>r.utility.score!=null).sort((a,b)=>a.utility.cost-b.utility.cost);
@@ -73,6 +94,6 @@ const VTProfile=(()=>{
     const ranked=scored(eligible);
     return {quickest,top:ranked.length>1&&ranked[1].utility.cost-ranked[0].utility.cost>=1?ranked[0]:null};
   }
-  return {build,locate,middle,nearest,reviewPoint,scored,shorterGap,comparison};
+  return {build,locate,middle,nearest,reviewPoint,stressPoints,scored,shorterGap,comparison};
 })();
 if(typeof module!=='undefined')module.exports=VTProfile;

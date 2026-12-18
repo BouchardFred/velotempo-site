@@ -273,13 +273,15 @@ const VTMap = (() => {
       if(inspection&&i!==active)continue;
       const points=pts.map(p=>p.map(v=>v.toFixed(1)).join(','));
       const path={points:points.join(' '),fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-      const width=(i===active?6.8:4.7)*(w<540?.82:1);
-      svg('polyline',{...path,stroke:'white','stroke-width':width+3.6});
-      const pieces=infrastructure||inspection?r.infra.spans:[{from:0,to:pts.length-1}];
-      for(const {from,to,kind} of pieces){
+      const baseWidth=(i===active?6.8:4.7)*(w<540?.82:1);
+      svg('polyline',{...path,stroke:'white','stroke-width':baseWidth+3.6});
+      const pieces=infrastructure||inspection?r.infra.sections:[{from:0,to:pts.length-1}];
+      for(const {from,to,kind,code} of pieces){
+        const quality=r.utility.parts[code]?.quality;
+        const width=code==null?baseWidth:baseWidth*VTUtility.thickness(quality);
         const item=VTInfra.kinds[kind];
         const shape={...path,points:points.slice(from,to+1).join(' ')};
-        const here=inspection&&from===inspection.span.from;
+        const here=inspection&&from>=inspection.span.from&&to<=inspection.span.to;
         if(here)svg('polyline',{...shape,stroke:'#143337','stroke-width':width+6});
         if(here)svg('polyline',{...shape,stroke:'white','stroke-width':width+3});
         if(kind===4)svg('polyline',{...shape,stroke:'#dbe2e8','stroke-width':width});
@@ -289,7 +291,7 @@ const VTMap = (() => {
         const hit=svg('polyline',{...shape,stroke:'transparent','stroke-width':16,style:'pointer-events:stroke;cursor:pointer','data-idx':i,'data-from':from,'data-kind':kind??''});
         if(item){
           const title=document.createElementNS(ns,'title');
-          title.textContent=item[state.fr?'fr':'en'];hit.append(title);
+          title.textContent=VTInfra.types[code][state.fr?'fr':'en']+(quality==null?'':' · '+quality+'/100'+(state.fr?' sur 1 km':' for 1 km'));hit.append(title);
           hit.onpointerenter=()=>legend.children[kind]?.classList.add('over');
           hit.onpointerleave=()=>legend.children[kind]?.classList.remove('over');
         }
@@ -372,7 +374,7 @@ const VTMap = (() => {
     const {idx,kind,from}=target.dataset;
     if(idx===undefined)return;
     const route=state.routes[+idx];
-    const span=kind?route.infra.spans.find(s=>s.from===+from):null;
+    const span=kind?route.infra.sections.find(s=>s.from===+from):null;
     const distance=VTProfile.nearest(route,span||{from:0,to:route.coordinates.length-1},point);
     if(inspection){if(span)seek(distance)}
     else select(+idx,span?.kind,distance);
@@ -427,19 +429,26 @@ const VTMap = (() => {
     e.preventDefault();
   };
   const dock=by('inspector'),slider=by('scrub');
-  function seek(metres,scrubbing=false){
+  function seek(metres,scrubbing=false,sectionOnly=inspection?.sectionOnly){
     const r=state.routes[active],here=VTProfile.locate(r,metres);
     if(!here)return;
-    inspection={...here,follow:true,scrubbing};
-    const {span,street,distance:at}=here,kind=VTInfra.kinds[span.kind],label=kind[state.fr?'fr':'en'];
-    const spans=r.infra.spans,index=spans.indexOf(span);
+    const span=sectionOnly?here.section:here.span;
+    inspection={...here,span,follow:true,scrubbing,sectionOnly};
+    const {street,distance:at}=here,kind=VTInfra.kinds[span.kind];
+    const label=(sectionOnly?VTInfra.types[span.code]:kind)[state.fr?'fr':'en'];
+    const spans=sectionOnly?r.infra.sections:r.infra.spans,index=spans.indexOf(span);
     slider.value=at;
     const streetText=street||(state.fr?'Nom de voie inconnu':'Street name unavailable');
     by('street').textContent=streetText;by('street').title=streetText;
     by('progress').textContent=distance(at)+(state.fr?' du départ':' from start');
+    const quality=r.utility.parts[here.section.code].quality;
+    const detail=quality==null?'':quality+'/100'+(state.fr?' sur 1 km':' for 1 km');
     by('stretch').textContent=label+' · '+distance(span.meters);
+    if(detail){
+      const sub=document.createElement('small');sub.textContent=detail;by('stretch').append(sub);
+    }
     by('stretch').style.setProperty('--c',kind.color);
-    slider.setAttribute('aria-valuetext',distance(at)+(state.fr?' sur ':' of ')+distance(r.meters)+' · '+streetText+' · '+label+' · '+distance(span.meters));
+    slider.setAttribute('aria-valuetext',[distance(at)+(state.fr?' sur ':' of ')+distance(r.meters),streetText,label,distance(span.meters),detail].filter(Boolean).join(' · '));
     by('previous').disabled=index===0;
     by('next').disabled=index===spans.length-1;
     schedule();
@@ -459,14 +468,14 @@ const VTMap = (() => {
     const k=Math.min(width/(dx||1e-12),height/(dy||1e-12));
     zoom=Math.max(8,Math.min(17,Math.log2(k/256)));
   }
-  function inspect(i,metres,{frameSpan=false}={}){
+  function inspect(i,metres,{frameSpan=false,sectionOnly=false}={}){
     const r=state.routes[i];
     if(!r?.infra.spans.length)return;
     VTSegment.close();view='routes';active=i;dock.hidden=false;
     by('inspectRoute').textContent=name(r,i);
     slider.max=r.meters;
     slider.setAttribute('aria-label',state.fr?'Distance depuis le départ':'Distance from start');
-    by('ribbon').replaceChildren(...r.infra.spans.map(s=>{
+    by('ribbon').replaceChildren(...(sectionOnly?r.infra.sections:r.infra.spans).map(s=>{
       const el=document.createElement('i'),kind=VTInfra.kinds[s.kind];
       el.className=kind.key;
       el.style.setProperty('--c',kind.color);
@@ -475,7 +484,7 @@ const VTMap = (() => {
     }));
     gestures.cancel();manual=true;
     zoom=Math.max(15,zoom);
-    seek(metres);
+    seek(metres,false,sectionOnly);
     if(frameSpan)frameInspection(r);
     slider.focus({preventScroll:true});
   }
@@ -493,7 +502,7 @@ const VTMap = (() => {
   };
   for(const [id,delta] of [['previous',-1],['next',1]]){
     by(id).onclick=()=>{
-      const r=state.routes[active],spans=r.infra.spans;
+      const r=state.routes[active],spans=inspection.sectionOnly?r.infra.sections:r.infra.spans;
       const span=spans[spans.indexOf(inspection.span)+delta];
       if(span)seek(VTProfile.middle(r,span));
     };

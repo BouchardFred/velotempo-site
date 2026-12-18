@@ -8,7 +8,14 @@ const VTInfra=(()=>{
     ['cross','#7457b3','Crossing / walk','Traversée / à pied'],
     ['unknown','#637287','Unknown','Inconnu']
   ].map(([key,color,en,fr])=>({key,color,en,fr}));
+  // Preserve the seven directional tags inside the five continuous map
+  // categories. A shared path can change into a bike-only section mid-span.
   const group=[4,0,0,1,2,3,3];
+  const types=[
+    ['Unknown','Inconnu'],['Cycle path','Piste cyclable'],['Multi-use path','Piste polyvalente'],
+    ['Painted lane','Bande peinte'],['No bike lane','Sans bande'],
+    ['Crossing','Traversée'],['Dismount / steps','À pied / escalier']
+  ].map(([en,fr],code)=>({en,fr,kind:group[code]}));
   const id=(x,y)=>x*1000000+(y-45000000);
   const position=p=>id(Math.round(p[0]*1e6),Math.round(p[1]*1e6));
   function decode(data){
@@ -58,14 +65,18 @@ const VTInfra=(()=>{
       }
       getCode=lookup;
     }
-    const pts=r.coordinates, spans=[], offsets=[0], totals=kinds.map(()=>0);
+    const pts=r.coordinates, spans=[], sections=[], offsets=[0], totals=kinds.map(()=>0), byCode=types.map(()=>0);
     let length=0,shared=0;
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i];
       const m=111195*Math.hypot((b[0]-a[0])*Math.cos((a[1]+b[1])*Math.PI/360),b[1]-a[1]);
       offsets.push(length+m);
       if(!m)continue;
-      const code=getCode(a,b),kind=group[code]??4;
+      const raw=getCode(a,b),code=group[raw]===undefined?0:raw,kind=group[code];
+      byCode[code]+=m;
+      const section=sections.at(-1);
+      if(section&&section.code===code){section.to=i;section.meters+=m}
+      else sections.push({from:i-1,to:i,code,kind,meters:m});
       length+=m;totals[kind]+=m;
       if(code===2)shared+=m;
       const last=spans.at(-1);
@@ -73,10 +84,11 @@ const VTInfra=(()=>{
       else spans.push({from:i-1,to:i,kind,meters:m});
     }
     const scale=length?r.meters/length:1;
-    if(!length)totals[4]=r.meters;
+    if(!length)byCode[0]=totals[4]=r.meters;
+    for(const section of sections)section.meters*=scale;
     for(const s of spans)s.meters*=scale;
-    return {spans,offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
+    return {spans,sections,byCode:byCode.map(n=>n*scale),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
   }
-  return {kinds,analyze,decode};
+  return {kinds,types,analyze,decode};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;
