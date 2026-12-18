@@ -59,7 +59,7 @@ function km(m){
 const minutes=r=>Math.max(1,Math.round(r.utility?.minutes??r.seconds/60));
 const name=(r,i)=>(r.corridor||r.via) ? tr('Via ','Par ')+(r.corridor||r.via):tr('Route ','Trajet ')+(i+1);
 function values(r){
-  return '<span class="values"><b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':'')+'">'+costText(r)+'</em></span>';
+  return '<span class="values"><b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':r.utility.unmapped?' unmapped':'')+'">'+costText(r)+'</em></span>';
 }
 function percent(r,m){
   const pct=100*m/r.meters;
@@ -75,14 +75,35 @@ function mix(r){
 }
 function infraSummary(r){
   const [sep,,,,unknown]=r.infra.totals;
-  if(unknown>=r.meters-.01)return '<span class="desc">'+tr('Infrastructure unknown','Aménagements inconnus')+'</span>';
+  if(r.utility.unmapped)return '<span class="desc">'+tr('Infrastructure unknown','Aménagements inconnus')+'</span>';
   return '<span class="desc"><strong>'+percent(r,sep)+tr(' separated',' sur piste séparée')+'</strong><span>'+percent(r,unknown)+tr(' unknown',' inconnu')+'</span></span>';
+}
+function timeDifference(r,fastest){
+  const delta=r.utility.minutes-fastest.utility.minutes;
+  return delta<.5?tr('Similar time','Durée similaire'):'+'+Math.round(delta)+' min';
+}
+function tradeoff(fastest){
+  const other=VTProfile.shorterGap(state.routes,fastest);
+  if(!other)return '';
+  const gap=r=>'<span>'+distance(r.profile.longest[2]?.meters??0)+'</span>';
+  if(gap(fastest)===gap(other))return '';
+  const label=r=>r.corridor||r.via;
+  const route=r=>{
+    const unique=label(r)&&state.routes.filter(item=>label(item)===label(r)).length===1;
+    return unique?esc(label(r)):tr('Route ','Trajet ')+(state.routes.indexOf(r)+1);
+  };
+  const from=route(fastest),to=route(other);
+  const heading='<strong>'+to+' · '+timeDifference(other,fastest)+'</strong>'+tr(' compared with ',' par rapport à ')+from+'. ';
+  const text=tr('The longest mapped gap without a bike lane drops from '+gap(fastest)+' to '+gap(other)+'.',
+    'La plus longue portion cartographiée sans bande cyclable passe de '+gap(fastest)+' à '+gap(other)+'.');
+  const unknown=(label,r)=>'<span>'+label+' <span>'+percent(r,r.infra.totals[4])+'</span></span>';
+  const coverage=fastest.infra.totals[4]||other.infra.totals[4]?
+    '<small>'+tr('Unknown','Part inconnue')+' · '+unknown(from,fastest)+' · '+unknown(to,other)+'</small>':'';
+  return heading+text+coverage;
 }
 function difference(r,fastest){
   if(!fastest||r===fastest||r.utility.excluded)return '';
-  const delta=r.utility.minutes-fastest.utility.minutes;
-  const minutesText=delta<.5?tr('Similar time','Durée similaire'):'+'+Math.round(delta)+' min';
-  return '<span class="timeDelta">'+minutesText+'</span>';
+  return '<span class="timeDelta">'+timeDifference(r,fastest)+'</span>';
 }
 function compareRide(r,fastest){
   if(r.utility.excluded){
@@ -97,17 +118,17 @@ function compareRide(r,fastest){
     Math.round(delta)+tr(' min longer than ',' min de plus que ');
   let text=time+'<strong>'+via+'</strong>.';
   const gap=fastest.infra.totals[2]-r.infra.totals[2];
-  if(Math.abs(gap)>=1 && [r,fastest].every(route=>route.infra.totals[4]<route.meters-.01)){
+  if(Math.abs(gap)>=1 && !r.utility.unmapped&&!fastest.utility.unmapped){
     const d=distance(Math.abs(gap));
-    text+=gap>0?tr(' The map shows '+d+' less riding without a bike lane.',' La carte indique '+d+' de moins sans bande cyclable.'):
-      tr(' The map shows '+d+' more riding without a bike lane.',' La carte indique '+d+' de plus sans bande cyclable.');
+    text+=gap>0?tr(' The map shows '+d+' less riding in total without a bike lane.',' La carte indique '+d+' de moins au total sans bande cyclable.'):
+      tr(' The map shows '+d+' more riding in total without a bike lane.',' La carte indique '+d+' de plus au total sans bande cyclable.');
   }
   if(r.infra.totals[4]||fastest.infra.totals[4])text+='<small>'+tr('Unclassified','Données manquantes')+' · '+distance(r.infra.totals[4])+tr(' vs ',' contre ')+distance(fastest.infra.totals[4])+'</small>';
   return '<p class="rideDelta">'+text+'</p>';
 }
 function cardCaption(r,comparison,count){
   if(r.utility.excluded)return tr('Outside your limits','Hors limites');
-  if(preferences.gapLimit!=='any'&&r.infra.totals[4]>=r.meters-.01)return tr('Limit unverified','Limite non vérifiée');
+  if(preferences.gapLimit!=='any'&&r.utility.unmapped)return tr('Limit unverified','Limite non vérifiée');
   if(count===1)return tr('Route details','Détails du trajet');
   const lead=r===comparison.top,fast=r===comparison.quickest;
   if(fast&&lead)return tr('Quickest · Top score','Le plus rapide · Meilleure note');
@@ -116,7 +137,7 @@ function cardCaption(r,comparison,count){
   return tr('Alternative','Autre trajet');
 }
 function gapSummary(r){
-  if(r.infra.totals[4]>=r.meters-.01)return '';
+  if(r.utility.unmapped)return '';
   const gap=r.infra.totals[2];
   return '<span class="noLane">'+(gap?distance(gap)+tr(' total without a bike lane',' au total sans bande cyclable'):
     tr('No lane gaps mapped','Aucune interruption signalée'))+'</span>';
@@ -129,7 +150,7 @@ function reviewCaption(kind){
 function reviewButton(r,i,point){
   const {span,street,distance:at}=point;
   const length=distance(span.meters),caption=reviewCaption(span.kind);
-  const where=street?tr('Near ','Près de ')+street:tr('At ','À ')+distance(at)+tr(' from start',' du départ');
+  const where=street?tr('Near ','Secteur · ')+street:tr('At ','À ')+distance(at)+tr(' from start',' du départ');
   const button=document.createElement('button');
   button.type='button';button.className='reviewSpan';
   button.setAttribute('aria-controls','map');
@@ -149,7 +170,7 @@ function reviewOnMap(i,point){
   $('map').scrollIntoView({block:'center'});
 }
 function scoreHelp(){
-  return tr('The route score combines time, stress and effort. Higher scores match your settings better. It does not predict crash risk.','La note du trajet combine durée, stress et effort. Une note élevée reflète mieux vos préférences. Elle ne prédit pas le risque de collision.');
+  return tr('Route scores reflect your preferences for time, estimated stress and effort. Unknown stretches carry no extra penalty. Scores do not measure safety.','La note reflète vos préférences selon la durée, le stress estimé et l’effort. Les portions inconnues ne sont pas pénalisées. La note ne mesure pas la sécurité.');
 }
 function breakdown(r,highlight){
   const data=r.infra, label=fr?'fr':'en';
@@ -167,7 +188,7 @@ function render(keep=false){
   state.routes.forEach((r,i)=>{r.utility=all[i]});
   const comparison=VTProfile.comparison(state.routes);
   if(all[selection]?.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
-  setMap(keep);updateSummary();renderComparison();
+  setMap(keep);updateSummary();renderComparison(comparison);
   const count=state.routes.length;
   $('compare').hidden=state.demo||!count;
   $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===3?tr('Replace the third route via map','Remplacer le 3ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
@@ -175,6 +196,8 @@ function render(keep=false){
     count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
   $('note').textContent=state.demo?tr('Example ride · Estimated times','Exemple de trajet · Durées estimées'):
     count?tr('Personalized OSRM estimates · Conditions unverified','Estimations OSRM adaptées · Conditions non vérifiées'):tr('Choose both points to compare routes.','Choisir les deux points pour comparer les trajets.');
+  $('tradeoff').innerHTML=tradeoff(comparison.quickest);
+  $('tradeoff').hidden=!$('tradeoff').textContent;
   $('scoreHelp').textContent=count?scoreHelp():'';
   const limited=preferences.gapLimit!=='any';
   $('limits').hidden=!count||(!limited&&comparison.quickest!==null);
@@ -235,7 +258,7 @@ function showRoute(i,highlight,tapped){
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
     content+=breakdown(r,highlight);
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
-  content+='<p class="tip">'+tips[r.utility.kind]+'</p>';
+  content+='<p class="tip">'+tips[r.utility.unmapped?'unknown':r.utility.kind]+'</p>';
   content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+tr('The stress estimate uses provisional corridor weights.','Les pondérations par secteur sont provisoires. Elles estiment le stress.')+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
   if(!state.demo){
     content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';

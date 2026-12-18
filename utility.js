@@ -35,13 +35,15 @@ const VTUtility = (()=>{
       const scenario=weight*s.comfort*(s.light==='dark'?1.3:1)*
         (s.weather==='dry'?1:kind==='sa'?1.4:1.15)*(cautious?1.25:1);
       const effort=r.meters/1000*(s.bike==='electric'?.05:.22)*(s.load==='heavy'?1.7:1);
-      return {kind,minutes,excluded,reason,mix,stress:scenario,effort,cost:minutes+scenario+effort,pace,pathPace,crowd};
+      // Keep the time baseline even when the map cannot classify any of this trip.
+      const unmapped=r.infra?.totals?.[4]>=r.meters-.01;
+      return {kind,minutes,unmapped,excluded,reason,mix,stress:scenario,effort,cost:minutes+scenario+effort,pace,pathPace,crowd};
     });
     const allowed=items.filter(x=>!x.excluded);
     const fastest=Math.min(...(allowed.length?allowed:items).map(x=>x.minutes));
     for(const x of items){
       x.extra=x.cost-fastest;
-      x.score=x.excluded?null:Math.max(0,Math.round(100+55*Math.log(Math.max(.01,1-x.extra/60))));
+      x.score=x.excluded||x.unmapped?null:Math.max(0,Math.round(100+55*Math.log(Math.max(.01,1-x.extra/60))));
     }
     return items;
   }

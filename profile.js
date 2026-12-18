@@ -56,12 +56,23 @@ const VTProfile=(()=>{
     }
     return Math.min(at,offsets[span.to]-Math.min(.001,span.meters/2));
   }
+  function scored(routes){
+    return routes.filter(r=>r.utility.score!=null).sort((a,b)=>a.utility.cost-b.utility.cost);
+  }
+  // Compare with the least extra riding time for a shorter continuous mapped gap.
+  // Never present missing evidence as a zero-length gap.
+  function shorterGap(routes,fastest){
+    if(!fastest||fastest.utility.score==null)return null;
+    const gap=r=>r.profile.longest[2]?.meters??(r.infra.totals[4]===0?0:null);
+    const alternatives=routes.filter(r=>r.utility.score!=null&&gap(r)!=null&&gap(r)<gap(fastest));
+    return alternatives.sort((a,b)=>a.utility.minutes-b.utility.minutes||gap(a)-gap(b))[0]||null;
+  }
   function comparison(routes){
     const eligible=routes.filter(r=>!r.utility.excluded);
     const quickest=eligible.reduce((best,r)=>!best||r.utility.minutes<best.utility.minutes?r:best,null);
-    const ranked=eligible.slice().sort((a,b)=>a.utility.cost-b.utility.cost);
+    const ranked=scored(eligible);
     return {quickest,top:ranked.length>1&&ranked[1].utility.cost-ranked[0].utility.cost>=1?ranked[0]:null};
   }
-  return {build,locate,middle,nearest,reviewPoint,comparison};
+  return {build,locate,middle,nearest,reviewPoint,scored,shorterGap,comparison};
 })();
 if(typeof module!=='undefined')module.exports=VTProfile;
