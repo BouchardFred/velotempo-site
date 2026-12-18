@@ -1,0 +1,255 @@
+/* The network and route comparison share the same projection and gestures.
+   Keep the overlays separate so a parallel bike path never changes a route. */
+const VTPathView=({by,geo,svg,repaint,go})=>{
+  const {kinds,groups,bands,band,metres,lerp,nearest}=VTNetwork;
+  const key=by('netKey'),tip=by('netTip'),status=by('netStatus');
+  const source='https://www.gatineau.ca/portail/default.aspx?id=906945613&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details';
+  let net,lookup,loadFailed=false,roadFailed=false,loading=false,loadingRoads=false;
+  let refreshDetail;
+  let frame,filter=null,active=null,visible=[],lastKey='',lang='en',scores=false;
+  const t=(en,fr)=>lang==='fr'?fr:en;
+  const label=p=>kinds[p.kind][lang];
+  const score=p=>p.rating?.score;
+  const keyFor=p=>scores?band(score(p)):p.group;
+  const scheme=()=>scores?bands:groups;
+  const color=p=>scheme()[keyFor(p)].color;
+  const number=n=>n.toLocaleString(lang==='fr'?'fr-CA':'en-CA');
+  const length=m=>m<1000?number(Math.max(1,Math.round(m)))+' m':number(Math.round(m/100)/10)+' km';
+  const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
+  const scoreText=p=>score(p)!=null?score(p)+'/100':p.group===5?t('Unrated','Sans note'):roadFailed?t('Unavailable','Indisponible'):'…';
+  const credit=()=>'<a href="'+source+'" target="_blank" rel="noopener">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
+  async function loadRoads(){
+    if(!net||lookup||loadingRoads||roadFailed)return;
+    loadingRoads=true;
+    try{
+      lookup=VTNetwork.roadIndex(await VTNetwork.roads());
+      for(const p of net.paths)p.rating=VTNetwork.rate(p,lookup);
+    }catch{roadFailed=true}
+    loadingRoads=false;repaint();
+    refreshDetail?.();refreshDetail=null;
+  }
+  async function load(){
+    if(net||loading||loadFailed)return;
+    loading=true;
+    try{
+      net=VTNetwork.build(await VTNetwork.cycling());
+      for(const p of net.paths){
+        p.xy=p.coordinates.map(geo);
+        const xs=p.xy.map(q=>q[0]),ys=p.xy.map(q=>q[1]);
+        p.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+      }
+    }catch{loadFailed=true}
+    loading=false;repaint();
+    if(net)loadRoads();
+  }
+  function statusText(msg,retry){
+    status.hidden=!msg;
+    status.textContent=msg;
+    if(retry){
+      const b=document.createElement('button');b.textContent=t('Retry','Réessayer');
+      b.onclick=()=>{loadFailed=roadFailed=false;load();loadRoads();repaint()};
+      status.append(b);
+    }
+  }
+  function legend(){
+    const id=[lang,scores].join('-');
+    if(id!==lastKey){
+      key.classList.toggle('byScore',scores);
+      key.setAttribute('aria-label',t('Filter bike paths','Filtrer les pistes'));
+      key.innerHTML=scheme().map((g,i)=>'<button data-filter="'+i+'" style="--tone:'+g.color+'"><i></i>'+g[lang]+'</button>').join('')+
+        '<button class="explain" aria-label="'+t('About paths and comfort scores','Pistes et notes de confort')+'">'+(scores?t('Comfort /100 · ?','Confort /100 · ?'):'?')+'</button>';
+      key.querySelector('.explain').onclick=guide;
+      for(const b of key.querySelectorAll('[data-filter]'))b.onclick=()=>{
+        const i=Number(b.dataset.filter);
+        VTSegment.close();filter=filter===i?null:i;active=null;repaint();
+      };
+      lastKey=id;
+    }
+    for(const b of key.querySelectorAll('[data-filter]')){
+      b.setAttribute('aria-pressed',String(+b.dataset.filter===filter));
+      b.classList.toggle('dim',filter!==null&&+b.dataset.filter!==filter);
+    }
+  }
+  function guide(){
+    const rows=kinds.map((k,i)=>[k[lang],k.base,i]).filter(([,base])=>base!==null).sort((a,b)=>b[1]-a[1]);
+    open(t('Path comfort scores','Notes de confort'),'<div class="netDetail"><p>'+
+      t('VéloTempo estimates comfort out of 100 for each mapped segment. Higher scores favour separation from traffic. These are experimental estimates, separate from your trip score. They do not predict collisions.',
+      'VéloTempo estime le confort de chaque tronçon sur 100. Une note élevée favorise la séparation de la circulation. Ces estimations expérimentales sont distinctes de la note du trajet et ne prédisent pas les collisions.')+
+      '</p><h3>'+t('Starting points','Note de départ')+'</h3>'+
+      rows.map(([title,base,i])=>'<div class="netRow"><span><i style="--tone:'+groups[kinds[i].group].color+'"></i>'+title+'</span><b>'+base+'</b></div>').join('')+
+      '<p>'+t('We group paths and multi-use trails as separated based on their mapped type. The inventory does not confirm physical barriers. Connectors have no rating because their design is unknown.',
+      'Les pistes et sentiers polyvalents sont classés comme séparés selon leur type. La présence de barrières physiques reste à vérifier. Les jointures sont sans note, car leur aménagement est inconnu.')+'</p><h3>'+
+      t('Adjustments','Ajustements')+'</h3><p>'+t('We subtract up to 15 points in steps of 5 for the share within 20 m of an arterial or highway centreline. A bridge or barrier can change actual exposure.',
+      'Nous retirons jusqu’à 15 points, par tranches de 5, selon la part située à 20 m ou moins de l’axe d’une artère ou autoroute. Un pont ou une barrière peut changer l’exposition réelle.')+'</p><p>'+
+      t('Multi-use paths lose 5 points below 2.5 m wide and gain 5 at 3.5 m or more. Other facilities use 1.5 m and 2 m. Signed streets and missing widths get no width adjustment.',
+      'Les voies polyvalentes perdent 5 points sous 2,5 m de largeur et en gagnent 5 à partir de 3,5 m. Les autres seuils sont 1,5 m et 2 m. Aucun ajustement pour les chaussées désignées ou les largeurs inconnues.')+
+      '</p><p>'+t('The December 2026 snapshot includes mapped cycling facilities with status T.Q.C. Lengths count municipal lines, including parallel sides. Crossings, surface, closures, traffic volume and winter maintenance are unverified.',
+      'Le relevé de décembre 2026 comprend les aménagements cyclables au statut T.Q.C. Les longueurs additionnent les tracés municipaux, y compris les deux côtés parallèles. Traversées, revêtement, fermetures, débit et entretien hivernal restent à vérifier.')+
+      '</p><p class="small">'+credit()+' · PISTE_CYCLABLE + VOIE_PUBLIQUE</p></div>');
+  }
+  by('netGuide').onclick=guide;
+  const areas={aylmer:[-75.837,45.398],hull:[-75.732,45.451],gatineau:[-75.65,45.485],
+    masson:[-75.42,45.542],buckingham:[-75.416,45.587]};
+  for(const b of by('sectors').children)b.onclick=()=>{
+    VTSegment.close();filter=null;active=null;
+    go(areas[b.dataset.area],13.6);
+    by('map').scrollIntoView({block:'center'});
+  };
+  function hits(x,y,radius){
+    const found=[];
+    for(const {p,xy} of visible){
+      let d=radius,at;
+      for(let j=1;j<xy.length;j++){
+        const near=nearest([x,y],xy[j-1],xy[j]);
+        if(near.d<d){
+          d=near.d;at=lerp(p.coordinates[j-1],p.coordinates[j],near.t);
+        }
+      }
+      if(at)found.push({p,at,d});
+    }
+    return found.sort((a,b)=>a.d-b.d);
+  }
+  function detail(hit,nearby,refresh=false){
+    const {p,at}=hit,r=p.rating;
+    if(!refresh){
+      VTMap.inline();active=p;repaint();
+      if(!lookup&&!roadFailed)refreshDetail=()=>{
+        if(active===p&&by('nearName'))detail(hit,nearby,true);
+      };
+    }
+    const name=lookup?.(metres(at));
+    const type=[
+      t('Multi-use trail, shared with people walking.','Sentier polyvalent partagé avec les piétons.'),
+      t('Multi-use path, shared with people walking.','Piste polyvalente partagée avec les piétons.'),
+      t('Mapped as a dedicated bike path.','Tracé classé comme piste cyclable.'),
+      t('Paint marks the lane on the road.','Un marquage délimite la bande sur la chaussée.'),
+      t('Cycle track along the street. Barrier type unverified.','Piste sur rue. Type de séparation à vérifier.'),
+      t('Paved shoulder alongside traffic.','Accotement asphalté en bordure de la circulation.'),
+      t('Signs mark a route shared with motor vehicles.','La signalisation indique une voie partagée avec les véhicules.'),
+      t('A short link with no recorded facility type.','Courte liaison dont l’aménagement est inconnu.')
+    ][p.kind];
+    const row=(label,value)=>'<div class="netRow"><span>'+label+'</span><b>'+value+'</b></div>';
+    const width=p.width?number(p.width)+' m':t('Unknown','Inconnue');
+    const others=nearby.filter(a=>a.p!==p).slice(0,4);
+    const html='<div class="netDetail"><div class="netSummary" style="--tone:'+color(p)+'"><div><strong id="nearName"></strong><span>'+length(p.length)+t(' segment',' de tronçon')+'</span></div><b>'+scoreText(p)+'</b></div>'+
+      '<p>'+type+'</p>'+(r?'<h3>'+t('Estimated comfort','Confort estimé')+'</h3>'+
+        row(t('Facility type','Type d’aménagement'),r.base)+
+        row(t('Reported width','Largeur indiquée')+' · '+width,signed(r.space))+
+        row(t('Near major roads','Près des grandes routes')+' · '+Math.round(r.share*100)+'%',signed(r.road)):
+        row(t('Reported width','Largeur indiquée'),width))+
+      '<p class="small">'+t('Estimated from city data. Check barriers and crossings on site.','Estimation selon les données municipales. Vérifiez les séparations et les traversées sur place.')+
+      ' <button id="pathWhy">'+t('How scores work','Calcul des notes')+'</button></p>'+
+      '<div class="netActions"><button id="closer">'+t('Zoom here','Zoomer ici')+'</button></div>'+
+      (others.length?'<h3>'+t('Other lines here','Autres tracés ici')+'</h3>'+others.map(({p},i)=>'<button class="netRow" data-other="'+i+'"><span><i style="--tone:'+color(p)+'"></i>'+label(p)+' · '+length(p.length)+'</span><b>'+scoreText(p)+' ›</b></button>').join(''):'')+
+      '<p class="small">'+credit()+'</p></div>';
+    if(refresh)by('segmentDetails').innerHTML=html;
+    else VTSegment.show(label(p),html,at,p.id,lang==='fr');
+    by('nearName').textContent=name?t('Near ','Près de ')+name:t('Gatineau network','Réseau de Gatineau');
+    by('closer').onclick=()=>{go(at,Math.min(19,Math.max(16,frame.zoom+1)));VTSegment.back()};
+    by('pathWhy').onclick=guide;
+    for(const b of by('segmentDetails').querySelectorAll('[data-other]'))b.onclick=()=>detail(others[b.dataset.other],nearby);
+  }
+  function tap(x,y,target){
+    const id=target.closest('[data-path]')?.dataset.path;
+    const chip=id!=null?by('tags').querySelector('[data-path="'+id+'"]'):null;
+    if(chip){x=parseFloat(chip.style.left);y=parseFloat(chip.style.top)}
+    const nearby=hits(x,y,14);
+    const hit=nearby.find(a=>a.p.id===Number(id))||nearby[0];
+    if(hit)detail(hit,nearby);
+    else if(active){active=null;VTSegment.close();repaint()}
+  }
+  function showTip(e){
+    if(!frame||e.pointerType!=='mouse'||e.buttons||e.target.closest('button,a,#netKey'))return;
+    const rect=by('map').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+    const hit=hits(x,y,7)[0];
+    if(!hit||by('map').classList.contains('placing'))return;
+    tip.textContent=label(hit.p)+' · '+scoreText(hit.p);
+    tip.hidden=false;
+    tip.style.left=Math.max(frame.left+5,Math.min(frame.w-tip.offsetWidth-7,x+14))+'px';
+    tip.style.top=(y>60?y-tip.offsetHeight-12:y+14)+'px';
+    by('map').classList.add('overPath');
+  }
+  function hideTip(){tip.hidden=true;by('map').classList.remove('overPath')}
+  for(const event of ['pointermove','pointerleave','pointerdown'])by('map').addEventListener(event,hideTip);
+  by('map').addEventListener('pointermove',showTip);
+  // One SVG stroke per colour. Hit testing uses the original projected
+  // vertices so even a very short connector can be inspected at high zoom.
+  function draw({w,h,left,dx,dy,k,zoom}){
+    const colors=scheme(),strokes=colors.map(()=>[]),chips=[];
+    const width=Math.min(7,Math.max(1.8,2.8+(zoom-12)*.83));
+    function path(d,color,size,dashed=false){
+      svg('path',{d,fill:'none',stroke:color,'stroke-width':size,'stroke-linecap':'round','stroke-linejoin':'round',
+        ...(dashed?{'stroke-dasharray':'2 5'}:{})});
+    }
+    let selected;
+    const top=70,bottom=h-key.offsetHeight-50;
+    for(const p of net.paths){
+      const [x,y,X,Y]=p.box;
+      if(X*k+dx< -18||x*k+dx>w+18||Y*k+dy< -18||y*k+dy>h+18)continue;
+      const index=keyFor(p);
+      if(filter!=null&&filter!==index)continue;
+      const xy=p.xy.map(([a,b])=>[a*k+dx,b*k+dy]);
+      const d='M'+xy.map(([a,b])=>a.toFixed(1)+' '+b.toFixed(1)).join('L');
+      strokes[index].push(d);visible.push({p,xy});
+      if(active===p)selected=d;
+      if(!scores||!p.rating)continue;
+      let best,span=0;
+      for(let i=1;i<xy.length;i++){
+        const a=xy[i-1],b=xy[i];
+        const steps=Math.min(60,Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/65)));
+        for(let j=0;j<steps;j++){
+          const [u,v]=lerp(a,b,(j+.5)/steps);
+          if(u<left+27||u>w-27||v<top||v>bottom||(u>w-88&&v<239))continue;
+          span++;
+          const room=Math.min(u-left,w-u,v-top,bottom-v);
+          if(!best||room>best.room)best={p,u,v,room};
+        }
+      }
+      if(best)chips.push({...best,span});
+    }
+    const paths=strokes.map(a=>a.join(''));
+    if(visible.length)path(paths.join(''),'#ffffffdf',width+1.9);
+    paths.forEach((d,i)=>{if(d)path(d,colors[i].color,width,i===colors.length-1)});
+    if(selected){path(selected,'#132f34',width+5);path(selected,'white',width+2);path(selected,color(active),width)}
+    // Reserve space for the controls and spread labels across the map.
+    // Less prominent segments stay tappable at all zoom levels.
+    const shown=[];
+    for(const {p,u,v} of chips.sort((a,b)=>b.span-a.span||b.p.length-a.p.length)){
+      if(shown.some(([x,y])=>Math.hypot((x-u)/91,(y-v)/57)<1))continue;
+      if(shown.length>=Math.max(4,Math.floor((w-left)*(bottom-top)/17500)))break;
+      shown.push([u,v]);
+      const b=document.createElement('button');
+      b.className='pathBadge';b.dataset.path=p.id;b.textContent=score(p);
+      b.style.left=u+'px';b.style.top=v+'px';b.style.setProperty('--tone',band(score(p))===2?'#a45400':color(p));
+      b.setAttribute('aria-label',label(p)+' · '+score(p)+'/100 · '+length(p.length));
+      b.setAttribute('aria-haspopup','dialog');
+      b.onclick=e=>{if(!e.detail)tap(u,v,b)};
+      by('tags').append(b);
+    }
+    if(!visible.length)statusText(filter==null?t('No mapped paths here','Aucun tracé ici'):t('No matches here · Tap the filter to clear','Aucun résultat ici · Touchez le filtre pour le retirer'));
+  }
+  function paint(view,params,fr){
+    lang=fr?'fr':'en';
+    hideTip();visible=[];
+    frame=view==='routes'?null:params;
+    by('networkInfo').hidden=by('netCredit').hidden=key.hidden=!frame;
+    by('routeCredit').hidden=!!frame;
+    status.hidden=true;
+    if(!frame){active=null;filter=null;return}
+    if(scores!==(view==='scores')){scores=!scores;filter=null}
+    if(!net){
+      key.hidden=true;load();
+      statusText(loadFailed?t('Path data unavailable','Tracés indisponibles'):t('Loading bike paths…','Chargement du réseau…'),loadFailed);
+      return;
+    }
+    by('netTotal').textContent=number(Math.round(net.total/1000))+t(' km mapped',' km cartographiés');
+    if(!lookup&&scores){
+      key.hidden=true;scores=false;
+      draw(params);
+      statusText(roadFailed?t('Scores unavailable · Showing types','Notes indisponibles · Types affichés'):t('Calculating comfort scores…','Calcul des notes de confort…'),roadFailed);
+      scores=true;return;
+    }
+    legend();draw(params);
+  }
+  return {paint,tap,hideTip,reset(){active=null;filter=null},bounds:()=>net?.bounds};
+};

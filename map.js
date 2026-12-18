@@ -11,6 +11,23 @@ const VTMap = (() => {
   let drawn,previewFrame=0,backdropTimer,revision=0,restoreScroll=0;
   const local=geo, scale=()=>256*2**zoom;
   let infrastructure=true,branches=[],inspection=null;
+  let tracks=[];
+  let view='paths',cityExtent=false;
+  const paths=VTPathView({by,geo,svg,repaint:schedule,go(point,level){
+    gestures.cancel();
+    if(!point){fitCity();return}
+    focus=geo(point);zoom=level;manual=true;paint();
+  }});
+  function fitCity(){
+    VTSegment.close();cityExtent=true;paths.reset();fit();
+  }
+  function setView(next){
+    if(next===view)return;
+    gestures.cancel();VTSegment.close();
+    const resize=view==='routes'||next==='routes';
+    view=next;
+    if(resize&&!manual)fit();else paint();
+  }
   function uniqueBranches(routes){
     const owners=new Map();
     const paths=routes.map((r,i)=>r.coordinates.map(p=>{
@@ -37,15 +54,30 @@ const VTMap = (() => {
     const cx=(left+w-(left?22:0))/2;
     root.style.setProperty('--mid',cx+'px');
     root.style.setProperty('--available',Math.max(220,w-left-28)+'px');
-    const top=state?.routes.length?(h<400?73:78):34;
+    const top=view!=='routes'||state?.routes.length?(h<400?73:78):34;
     const bottom=inspection?by('inspector').querySelector('.inspectDock').offsetHeight+48:
-      state?.routes.length&&infrastructure?(w-left<670?107:96):49;
+      view!=='routes'?(w-left<550?117:100):
+      state?.routes.length&&infrastructure?(w-left<670?120:97):state?.routes.length?75:49;
     return {w,h,left,cx,cy:(h+top-bottom)/2,top,bottom};
   }
   function fit(){
     if(!state) return;
     gestures.cancel();manual=false;
     const {w,h,left,top,bottom}=bounds();
+    if(view!=='routes'&&(state.demo||cityExtent)){
+      if(cityExtent){
+        const [west,south,east,north]=paths.bounds()||[-75.88,45.379,-75.347,45.596];
+        const [x,y]=geo([west,north]),[X,Y]=geo([east,south]);
+        // Leave the control rail and legend clear even on a small phone.
+        const k=Math.min((w-left-98)/(X-x),Math.max(100,h-top-bottom)/(Y-y));
+        focus=[(x+X)/2+23/k,(y+Y)/2];zoom=Math.log2(k/256);
+      }else{
+        // Start close enough to distinguish individual paths around Hull.
+        focus=geo([-75.707,45.46]);
+        zoom=Math.max(w-left<550?12.55:12.4,Math.log2(Math.max(w*360/.46,h*360/.183)/256)+.015);
+      }
+      paint();return;
+    }
     const a = inspection ? state.routes[active].coordinates : state.routes.length ? state.routes.flatMap(r=>r.coordinates) : state.points.length ? state.points : [origin];
     let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
     for (const point of a) {
@@ -131,6 +163,7 @@ const VTMap = (() => {
     }
   }
   function tileError(){
+    if(state.pick)return;
     by('hint').hidden=false;
     by('hint').textContent=state.fr?'Fond de carte indisponible':'Street tiles unavailable';
   }
@@ -146,7 +179,7 @@ const VTMap = (() => {
     if(!state || !focus)return;
     const {w,h,left,cx,cy}=bounds(), k=scale();
     if(inspection?.follow)focus=geo(inspection.point);
-    if(state.demo&&!manual&&!inspection){
+    if(state.demo&&!manual&&!inspection&&(view==='routes'||!cityExtent)){
       const [west,north]=geo([-75.94,45.525]),[east,south]=geo([-75.48,45.395]);
       focus=[(east-west)*k<w?focus[0]:Math.max(west+cx/k,Math.min(east-(w-cx)/k,focus[0])),
         Math.max(north+cy/k,Math.min(south-(h-cy)/k,focus[1]))];
@@ -162,10 +195,9 @@ const VTMap = (() => {
     const hint=by('hint');
     hint.hidden=!state.pick;hint.textContent=state.pick||'';
     root.classList.toggle('placing',!!state.pick);
-    distanceBar(k);
     const [x,y]=pix([-75.94,45.525]),[right,bottom]=pix([-75.48,45.395]);
-    const overview=state.demo&&!inspection&&(!manual||
-      (zoom<13.8&&x<=0&&y<=0&&right>=w&&bottom>=h));
+    const overview=state.demo&&!inspection&&((!manual&&view==='routes')||
+      (zoom<13.8&&x<=.1&&y<=.1&&right>=w-.1&&bottom>=h-.1));
     if(overview){
       clearBackdrop();tiles.style.transform='';tiles.replaceChildren();
       svg('image',{href:'basemap.svg',x,y,width:right-x,height:bottom-y,preserveAspectRatio:'none'});
@@ -186,12 +218,36 @@ const VTMap = (() => {
       (state.fr?'Fermer le plein écran':'Exit full screen'):(state.fr?'Agrandir la carte':'Expand map');
     expand.setAttribute('aria-label',expand.title);
     for(const id of ['plus','minus','fit'])by(id).title=by(id).getAttribute('aria-label');
-    by('viewMode').hidden=!!inspection||!state.routes.length;
+    const network=view!=='routes',hasRoutes=state.routes.length>0;
+    by('viewMode').hidden=!!inspection||!!state.pick;
+    by('routeView').hidden=!hasRoutes;
+    by('routeLayer').hidden=network||!!inspection||!hasRoutes;
+    by('fit').title=network?(state.fr?'Toute la ville':'Show all Gatineau'):(state.fr?'Recentrer':'Recenter routes');
+    by('fit').setAttribute('aria-label',by('fit').title);
+    root.setAttribute('aria-label',network?(state.fr?'Réseau cyclable':'Bike network'):(state.fr?'Carte des trajets':'Route map'));
+    for(const mode of ['paths','scores','routes']){
+      by(mode==='routes'?'routeView':mode+'View').setAttribute('aria-pressed',String(mode===view));
+    }
     by('viewMode').setAttribute('aria-label',state.fr?'Mode de carte':'Map view');
     by('infraView').setAttribute('aria-pressed',String(infrastructure));
-    by('routeView').setAttribute('aria-pressed',String(!infrastructure));
+    by('colorView').setAttribute('aria-pressed',String(!infrastructure));
     const legend=by('legend');
-    legend.hidden=!!inspection||!infrastructure||!state.routes.length;
+    legend.hidden=network||!!inspection||!infrastructure||!hasRoutes;
+    paths.paint(view,{w,h,left,cx,cy,k,dx,dy,zoom},state.fr);
+    distanceBar(k);
+    if(!inspection)for(const track of tracks){
+      const d=track.lines.map(line=>'M'+line.map(p=>pix(p).map(x=>x.toFixed(1)).join(' ')).join('L')).join('');
+      const pen={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+      svg('path',{...pen,stroke:'white','stroke-width':7});
+      svg('path',{...pen,stroke:track.color,'stroke-width':4,'stroke-dasharray':'10 5','data-ride':track.id});
+    }
+    if(network){
+      if(!state.demo)state.points.forEach((pt,i)=>{
+        const l=state.letters?.[i]||'AB'[i];
+        marker(l,'pin'+(l==='B'?' end':''),...pix(pt));
+      });
+      return;
+    }
     if(!legend.hidden && legend.lang!==(state.fr?'fr':'en')){
       legend.lang=state.fr?'fr':'en';
       legend.innerHTML=VTInfra.kinds.map((d,j)=>'<span data-kind="'+j+'"><i class="key '+d.key+'" style="--c:'+d.color+'"></i>'+d[legend.lang]+'</span>').join('');
@@ -269,7 +325,7 @@ const VTMap = (() => {
   // Reuse the painted layers during a gesture. Commit street tiles and
   // constant-width route lines when the gesture settles.
   function preview(){
-    previewFrame=0;
+    previewFrame=0;paths.hideTip();
     const {k,cx,cy,dx,dy}=drawn;
     const ratio=scale()/k,x=cx-focus[0]*scale(),y=cy-focus[1]*scale();
     if(ratio===1&&Math.hypot(x-dx,y-dy)>175){paint();return}
@@ -293,25 +349,26 @@ const VTMap = (() => {
     const {cx,cy}=bounds();
     const point=degrees([focus[0]+(x-cx)/scale(),focus[1]+(y-cy)/scale()]);
     if(state.pick){place(point);return}
+    if(view!=='routes'){paths.tap(x,y,target);return}
     const label=target.closest('.tag');
     if(label){select(+label.dataset.route);return}
     const {idx,kind,from}=target.dataset;
     if(idx===undefined)return;
     const route=state.routes[+idx];
     const span=kind?route.infra.spans.find(s=>s.from===+from):null;
-    const distance=span?VTProfile.nearest(route,span,point):undefined;
+    const distance=VTProfile.nearest(route,span||{from:0,to:route.coordinates.length-1},point);
     if(inspection){if(span)seek(distance)}
     else select(+idx,span?.kind,distance);
   }
   const gestures=VTMapInput.bind(root,{
-    ignore:target=>target.closest('#controls,#viewMode,a,#inspector'),move,end:paint,tap
+    ignore:target=>target.closest('#controls,#viewMode,a,#inspector,#netKey,#netStatus,#routeLayer'),move,end:paint,tap
   });
   function toggleMap(full){
     gestures.cancel();
     if(full)restoreScroll=window.scrollY;
     workspace.classList.toggle('mapLarge',full);
     expand.setAttribute('aria-pressed',String(full));
-    for(const el of [by('vtHeader'),by('results'),document.querySelector('footer')])el.inert=full;
+    for(const el of [by('vtHeader'),by('segment'),by('onMapRides'),by('networkInfo'),by('results'),document.querySelector('footer')])el.inert=full;
     if(manual||inspection)paint();else fit();
     expand.focus({preventScroll:true});
     if(!full)window.scrollTo({top:restoreScroll,behavior:'instant'});
@@ -322,15 +379,20 @@ const VTMap = (() => {
       e.preventDefault();toggleMap(false);
     }
   });
-  by('infraView').onclick=()=>{infrastructure=true;paint()};
-  by('routeView').onclick=()=>{infrastructure=false;paint()};
-  by('plus').onclick=()=>gestures.zoom(1);by('minus').onclick=()=>gestures.zoom(-1);by('fit').onclick=fit;
+  by('infraView').onclick=()=>{infrastructure=true;manual?paint():fit()};
+  by('colorView').onclick=()=>{infrastructure=false;manual?paint():fit()};
+  by('routeView').onclick=()=>{if(view!=='routes'){manual=false;setView('routes')}};
+  by('pathsView').onclick=()=>setView('paths');
+  by('scoresView').onclick=()=>setView('scores');
+  function recenter(){if(view==='routes')fit();else fitCity()}
+  by('plus').onclick=()=>gestures.zoom(1);by('minus').onclick=()=>gestures.zoom(-1);by('fit').onclick=recenter;
   root.onkeydown=e=>{
     if(e.target!==root) return;
     if(e.key==='+'||e.key==='=')gestures.zoom(1);
     else if(e.key==='-')gestures.zoom(-1);
-    else if(e.key==='Home')fit();
+    else if(e.key==='Home')recenter();
     else if(e.key==='Enter'&&state.pick)place(degrees(focus));
+    else if(e.key==='Enter'&&view!=='routes')paths.tap(drawn.cx,drawn.cy,root);
     else if(e.key.startsWith('Arrow')){
       manual=true;if(inspection)inspection.follow=false;
       const d=60/scale();
@@ -361,7 +423,7 @@ const VTMap = (() => {
   function inspect(i,metres){
     const r=state.routes[i];
     if(!r?.infra.spans.length)return;
-    active=i;dock.hidden=false;
+    VTSegment.close();view='routes';active=i;dock.hidden=false;
     by('inspectRoute').textContent=name(r,i);
     slider.max=r.meters;
     slider.setAttribute('aria-label',state.fr?'Distance depuis le départ':'Distance from start');
@@ -408,15 +470,38 @@ const VTMap = (() => {
   }).observe(root);
   return {
     inspect,
+    inline(){if(workspace.classList.contains('mapLarge'))toggleMap(false)},
+    showRides(items,frame){
+      tracks=items;gestures.cancel();
+      if(frame&&items.length){
+        VTSegment.close();
+        if(inspection){inspection=null;dock.hidden=true}
+        view='paths';paths.reset();
+        const {w,h,left,top,bottom}=bounds();
+        let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
+        for(const ride of tracks)for(const line of ride.lines)for(const p of line){
+          const [u,v]=geo(p);x=Math.min(x,u);y=Math.min(y,v);X=Math.max(X,u);Y=Math.max(Y,v);
+        }
+        const k=Math.min((w-left-122)/Math.max(1e-8,X-x),Math.max(100,h-top-bottom)/Math.max(1e-8,Y-y));
+        zoom=Math.max(8,Math.min(17,Math.log2(k/256)));manual=true;
+        focus=[(x+X)/2,(y+Y)/2];
+        root.scrollIntoView({block:'center'});
+      }
+      paint();
+    },
     show(data,onSelect,onPlace,preserve=false){
-      gestures.cancel();
+      gestures.cancel();VTSegment.close();
       if(state?.pick&&!data.pick&&workspace.classList.contains('mapLarge'))toggleMap(false);
       if(inspection){inspection=null;draggingSlider=false;dock.hidden=true;preserve=false}
       const same=state?.demo===data.demo;
+      if(!preserve)cityExtent=false;
+      if(!data.demo&&data.routes.length&&(!preserve||!state?.routes.length))view='routes';
+      if(!data.routes.length&&view==='routes')view='paths';
       branches=uniqueBranches(data.routes);
       state=data;active=data.active||0;select=onSelect;place=onPlace;
       if(preserve&&same)paint();else fit();
     },
-    highlight(i){if(!inspection){active=i;paint()}}
+    routes(){if(view!=='routes'){manual=false;setView('routes')}},
+    highlight(i){if(!inspection&&view==='routes'){active=i;paint()}}
   };
 })();

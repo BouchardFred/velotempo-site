@@ -86,7 +86,7 @@ const VTGPX = (() => {
     return result;
   }
 
-  function measure(segments) {
+  function measure(segments,retain) {
     if (!Array.isArray(segments)) fail('invalid');
     let count = 0, first, last, full = 0, elapsedSec = 0, excluded = 0;
     const intervals = [];
@@ -127,6 +127,10 @@ const VTGPX = (() => {
       for (const centre of [first,last]) ranges = outside(ranges,a,b,length,centre);
       for (const [u,v] of ranges) {
         const time = dt*(v-u)/length;
+        if(retain&&v>u){
+          const point=m=>[a.lon+(b.lon-a.lon)*m/length,a.lat+(b.lat-a.lat)*m/length];
+          retain(point(u),point(v),a,b,u===0,v===length);
+        }
         kept += v-u;
         seconds += time;
         if (length*3.6 <= 3*dt + 1e-7) slowSec += time;
@@ -137,7 +141,19 @@ const VTGPX = (() => {
     // with no inferred signals, stops, incidents, street names or locations.
     return {fullKm:full/1000, elapsedSec, km:kept/1000, seconds, slowSec, excluded};
   }
-  return Object.freeze({parse, measure});
+  // Only the retained pieces may be drawn. Never bridge a recording gap
+  // or rejoin two clipped intervals through an endpoint's privacy radius.
+  function trace(segments){
+    const lines=[];
+    let last;
+    const metrics=measure(segments,(p,q,a,b,starts,ends)=>{
+      if(last===a&&starts)lines.at(-1).push(q);
+      else lines.push([p,q]);
+      last=ends?b:null;
+    });
+    return {...metrics,lines};
+  }
+  return Object.freeze({parse,measure,trace});
 })();
 globalThis.VTGPX = VTGPX;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTGPX;

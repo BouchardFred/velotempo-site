@@ -31,7 +31,7 @@ nav{height:66px}
 .card.on,.card:hover{border-color:#00745c;background:#f7fcfa;box-shadow:inset 0 0 0 .5px #00745c}
 .line{letter-spacing:-.025em;font-size:1.04rem}.line:before{content:none}.line svg{width:16px}
 .ordinal{background:var(--ink);width:23px;height:23px}
-body:has(#routeView[aria-pressed=true]) .ordinal{background:var(--route)}
+body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordinal{background:var(--route)}
 .values{width:100%;gap:10px;font-variant-numeric:tabular-nums}
 .values b{font-size:1.5rem;font-weight:650}
 .values span{border:none;padding:0;font-size:.93rem}
@@ -300,4 +300,203 @@ body:has(#workspace.mapLarge){overflow:hidden}
  #plan .fields label{padding-left:7px;gap:6px}
  #plan #settings,#plan #submit,.muted{font-size:.78rem}
  #plan #settings{gap:4px}
+}
+
+/* The same map can show either the cycling inventory or a planned ride. */
+#netKey,#routeLayer,#netStatus,#netTip{
+ position:absolute;left:var(--mid);transform:translateX(-50%);
+ max-width:var(--available);width:max-content;bottom:27px;background:white;
+ border:1px solid #1932351c;border-radius:14px;box-shadow:0 3px 14px #163d3c22;
+ font-size:.83rem;cursor:default
+}
+#netKey:not([hidden]),#routeLayer:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:5px;gap:2px}
+#netKey button,#routeKey button,#netStatus button{
+ min-height:33px;display:inline-flex;align-items:center;gap:6px;border-radius:9px;
+ font-weight:600;padding:4px 9px;white-space:nowrap;touch-action:manipulation
+}
+#netKey i,.netRow i{display:inline-block;width:17px;height:5px;border-radius:4px;background:var(--tone);flex-shrink:0}
+#netKey button:nth-last-child(2) i{background:repeating-linear-gradient(90deg,var(--tone) 0 4px,transparent 4px 6px)}
+#netKey button:hover,#netKey button[aria-pressed=true],#routeKey button:hover{background:#e8f3ef}
+#netKey button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--tone)}
+#netKey button.dim:not(:hover){color:#56676c}
+#netKey .dim i{opacity:.5}
+#netKey .explain,#routeKey button,#netStatus button{background:#edf5f3;color:var(--brand)}
+#netKey .explain{border-radius:50%;width:32px;justify-content:center;font-size:1rem}
+#netStatus{bottom:46%;text-align:center;padding:9px 12px;font-weight:550}
+#netStatus button{margin-left:8px}
+#netTip{transform:none;bottom:auto;pointer-events:none;background:var(--ink);color:white;padding:8px 12px;font-size:.82rem;font-weight:600;border-radius:10px}
+#map.overPath:not(.drag,.placing){cursor:pointer}
+#tags .pathBadge{
+ position:absolute;pointer-events:auto;display:grid;place-items:center;background:var(--tone);color:white;
+ font-size:.825rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;
+ border:2px solid white;box-shadow:0 2px 6px #132e3644;min-width:35px;height:28px;border-radius:10px
+}
+#tags .pathBadge:hover,#tags .pathBadge:focus-visible{outline:3px solid var(--ink);z-index:2}
+#routeLayer #legend{position:static;transform:none;border:0;box-shadow:none;padding:4px 9px}
+#routeKey button[aria-pressed=true]{display:none}
+#map.placing :is(#netKey,#routeLayer){display:none}
+#map:not(.placing):has(#netKey:not([hidden])) #hint{top:68px;bottom:auto}
+#networkInfo{width:var(--page);margin:auto;padding:23px 0 22px;border-bottom:1px solid var(--rule)}
+.netHeading,#sectors,#networkInfo p,.netRow,.netSummary,.netRow span,.netActions{display:flex;align-items:center;gap:10px}
+.netHeading,#networkInfo p,#sectors{flex-wrap:wrap}
+.netHeading h2{font-size:1.42rem}
+#netTotal{font-weight:600;color:var(--green);font-size:.93rem}
+#sectors{gap:8px;margin:14px 0 12px}
+#sectors button,.netActions>*{border-radius:22px;border:1px solid #c4d7d1;font-weight:600;padding:10px 16px;font-size:.9rem;min-height:41px;color:var(--brand)}
+#sectors button:first-child,.netActions button{color:white;background:var(--green);border-color:transparent}
+#sectors button:hover,.netActions>*:hover{color:white;background:var(--brand)}
+#networkInfo p{color:var(--soft);font-size:.9rem;gap:4px 10px;line-height:1.4}
+#netGuide,#pathWhy{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#body .netDetail{display:grid;gap:12px}
+#body .netDetail :is(h3,p){margin:0;line-height:1.45}
+#body .netDetail h3{font-size:1.04rem;margin-top:5px}
+.netRow,.netSummary{justify-content:space-between}
+.netRow{width:100%;text-align:left;border-bottom:1px solid var(--rule);padding:0 0 10px;font-size:.94rem}
+.netRow b{white-space:nowrap}
+.netSummary{padding:13px;border-radius:12px;background:#f1f7f5;border-left:5px solid var(--tone)}
+.netSummary b{font-size:1.32rem;letter-spacing:-.03em}
+.netSummary span{display:block;font-size:.86rem;color:var(--soft);margin-top:4px}
+.netActions{flex-wrap:wrap}
+.netActions a{text-decoration:none}
+@media(max-width:990px),(max-height:500px){
+ #viewMode button{padding-inline:10px;font-size:.84rem}
+ #netKey,#routeLayer{font-size:.76rem;bottom:24px;max-width:var(--available)}
+ #netKey button,#routeKey button{padding:4px 7px;min-height:31px}
+ #netKey i{width:14px}
+ #routeLayer #legend{font-size:.75rem;gap:4px 10px;padding:4px}
+}
+@media(max-width:760px),(max-height:500px){
+ #networkInfo{padding:17px 0}
+ .netHeading h2{font-size:1.25rem}
+ .netHeading{gap:4px 10px}
+ #sectors{gap:6px;margin:12px 0}
+ #sectors button{font-size:.85rem;min-height:39px;padding:8px 12px}
+ #netTotal,#networkInfo p{font-size:.845rem}
+ #netKey,#routeLayer{max-width:calc(100% - 16px)}
+ #netKey button{gap:5px;padding-inline:6px}
+ #netKey .explain{width:30px}
+ #viewMode{left:calc(50% - 19px)}
+ #viewMode button{padding-inline:10px;font-size:.82rem}
+ #routeKey button{padding-block:3px}
+}
+@media(max-width:359px),(max-width:700px) and (max-height:500px){
+ #viewMode{left:calc(50% - 26px)}
+ #viewMode button{padding-inline:8px;font-size:.805rem}
+ #netKey{font-size:.73rem}
+ #netKey button{padding-inline:4px}
+ .netSummary b{font-size:1rem}
+ #body .netDetail .netRow{font-size:.86rem}
+}
+
+/* One planner header and a local ride manager. */
+body #vtHeader[data-page=planner] nav{display:flex;align-items:center;gap:16px;height:64px;width:var(--page)}
+body #vtHeader[data-page=planner] .vtLinks{display:flex;width:auto;height:auto;margin-left:auto;border:none}
+body #vtHeader[data-page=planner] .vtBrand,body #vtHeader[data-page=planner] #language{margin:0}
+body #vtHeader #myRides{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.93rem;font-weight:600;border-radius:12px;color:var(--brand);padding:0 13px;height:40px;background:#edf6f3}
+body #vtHeader #myRides span{display:inline}
+body #vtHeader #myRides svg{width:21px;height:21px}
+body #vtHeader #myRides:hover{background:#dcefe8}
+#myRides b{border-radius:16px;background:var(--brand);color:white;padding:2px 6px;font-size:.75rem}
+#viewMode button{white-space:nowrap}
+#netKey.byScore .explain{width:auto;font-size:.81rem;border-radius:9px;order:-1}
+#netKey.byScore button{min-height:33px}
+#netKey.byScore button:not(.explain){padding-inline:6px}
+#routeLayer:not([hidden]){gap:6px 12px;padding:7px 12px}
+#routeLayer #legend:not([hidden]){display:contents}
+#routeLayer .key{width:15px}
+#routeLayer{font-size:.8rem}
+#networkInfo,#onMapRides,#segment{width:var(--page);margin:auto;padding:22px 0;border-bottom:1px solid var(--rule)}
+#onMapRides p,.modelNote,#segment .small{font-size:.88rem;color:var(--soft);line-height:1.45}
+#onMapRides h2,#segment h2{font-size:1.4rem}
+#onMapRides p{margin:8px 0 13px}
+#rideRows{display:flex;flex-wrap:wrap;gap:8px}
+#rideRows label{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;border:1px solid #cadbd6;padding:10px 14px;border-radius:11px;cursor:pointer;min-height:46px;font-size:.92rem}
+#rideRows input{accent-color:var(--line);width:17px;height:17px;margin:0}
+#rideRows i{width:28px;border-top:4px dashed var(--line)}
+#rideRows span{font-variant-numeric:tabular-nums;color:var(--soft)}
+#rideRows label:has(:checked){background:#f6fbfa}
+#manageRides,#endSegment,#pathWhy{font-weight:600;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;color:var(--brand);min-height:32px}
+#rideState{white-space:pre-line;color:var(--soft);font-size:.91rem}
+#rideState:empty{display:none}
+.gpxPick{display:grid;position:relative;background:var(--green);color:white;cursor:pointer;place-items:center;border-radius:12px;min-height:50px;font-weight:600}
+.gpxPick:focus-within{outline:3px solid #2781cf}
+.gpxPick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#rideManager button{min-height:38px;font-size:.93rem}
+#rideManager #clearRides{color:#a33f30}
+#segment{scroll-margin-top:clamp(12px,10svh,90px)}
+.segmentHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#segmentTitle{outline:none;overflow-wrap:anywhere}
+#endSegment{flex-shrink:0}
+#segmentGrid{display:grid;gap:clamp(18px,3vw,48px);grid-template-columns:minmax(0,1.65fr) minmax(305px,1fr);align-items:start}
+#segmentModel{min-width:0}
+#stage{border-radius:17px;background:#edf5f2;position:relative;overflow:hidden;height:clamp(330px,30vw,530px)}
+#segmentCanvas{width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+#segmentCanvas:active{cursor:grabbing}
+#modelStatus:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:15px;color:var(--soft)}
+#modelAngles:not([hidden]){display:flex;gap:3px;position:absolute;top:12px;left:12px;background:white;padding:4px;border-radius:14px}
+#modelAngles button,#modelPlay,#modelBar select{font-size:.89rem;min-height:39px;padding:5px 12px;border-radius:11px;font-weight:600}
+#modelAngles button[aria-pressed=true]{color:white;background:var(--ink)}
+#modelPlay{background:var(--green);color:white;min-width:88px}
+#modelBar:not([hidden]){display:flex;align-items:center;gap:10px;margin:11px 0}
+#modelBar select{background:#f1f6f5;color:var(--ink);border:1px solid #ccdbd8}
+#modelAt{flex:1;min-width:40px;accent-color:var(--green);height:40px}
+#modelProgress{font-size:.87rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#segment .netDetail{display:grid;gap:11px;line-height:1.42}
+#segment h3{margin:4px 0;font-size:1.05rem}
+#segment .netSummary{gap:16px}
+#segment .netRow{min-height:34px}
+#segment .netRow i{margin-right:5px}
+#segment button.netRow{color:var(--brand)}
+#segment button.netRow:hover{color:var(--green)}
+#segment .netActions button{border-radius:11px}
+@media(max-width:800px){
+ body #vtHeader[data-page=planner] nav{height:56px;gap:12px}
+ body #vtHeader #myRides{font-size:.86rem;height:39px;padding:0 10px}
+ #map{height:clamp(386px,calc(100svh - 304px),660px)}
+ #segmentGrid{grid-template-columns:minmax(0,1fr);gap:16px}
+ #stage{height:clamp(240px,65vw,385px)}
+ #segment,.netDetail{font-size:.935rem}
+ #segment h2{font-size:1.18rem}
+ #modelBar:not([hidden]){gap:6px}
+ #modelBar select{font-size:16px;max-width:79px}
+ #modelPlay{min-width:0}
+ #modelProgress{font-size:.79rem}
+ #segment,#networkInfo,#onMapRides{padding-block:16px}
+ #segment .netRow{font-size:.87rem}
+ #modelAngles button,#modelPlay,#modelBar select{padding-inline:9px}
+}
+@media(min-width:761px) and (max-width:800px){#workspace:not(.mapLarge) #map{height:auto}}
+@media(max-width:500px),(max-height:500px){
+ #routeLayer:not([hidden]){font-size:.745rem;padding:6px;gap:4px 10px}
+ #routeKey button{min-height:28px}
+ #netKey.byScore .explain{padding-inline:7px;font-size:.77rem}
+ #netKey.byScore button:not(.explain){padding-inline:4px}
+ #netKey i{width:13px}
+ #netKey button{padding-inline:5px}
+ #netKey{gap:0 2px;padding:4px}
+ #modelBar:not([hidden]){flex-wrap:wrap}
+ #modelAt{order:4;flex-basis:100%;height:30px;margin:0}
+ #modelProgress{margin-left:auto}
+ #rideRows label{width:100%}
+}
+@media(max-width:380px){
+ body #vtHeader[data-page=planner] nav{gap:7px}
+ body #vtHeader[data-page=planner] .vtBrand img{width:115px}
+ body #vtHeader #myRides{font-size:.81rem;padding:0 8px;gap:5px}
+ body #vtHeader #myRides:has(b:not([hidden])) svg{display:none}
+ #sectors button{padding-inline:9px;font-size:.8rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body #vtHeader[data-page=planner] nav{height:52px}
+ #workspace:not(.mapLarge) #controls{gap:3px;top:5px}
+ #workspace:not(.mapLarge) #controls button{height:39px}
+ #workspace:not(.mapLarge) #netKey button{min-height:29px}
+}
+@media(max-width:500px){
+ #netKey.byScore:not([hidden]){display:grid;grid-template-columns:auto auto auto;gap:0 4px}
+ #netKey.byScore .explain{grid-area:1/1}
+ #netKey.byScore button{justify-content:center}
+ #netKey.byScore button:nth-child(5){grid-area:2/1}
+ #netKey.byScore button:nth-child(3){grid-area:2/2}
+ #netKey.byScore button:nth-child(4){grid-area:2/3}
 }

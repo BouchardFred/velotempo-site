@@ -42,7 +42,7 @@ function updateLanguage(){
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[fr?'fr':'en']);
   $('language').textContent=tr('FR','EN');$('language').lang=tr('fr','en');
   VTNav.sync(fr);
-  document.querySelectorAll('.rideLink').forEach(link=>link.href='./rides.html?lang='+tr('en','fr'));
+  VTRideLayer.language(fr);
   const labels={language:['Français','English'],plus:['Zoom in','Agrandir'],minus:['Zoom out','Réduire'],fit:['Recenter routes','Recentrer'],map:['Route map','Carte des trajets'],swap:['Swap points','Inverser les points'],close:['Close','Fermer'],origin:['Starting address','Adresse de départ'],destination:['Destination address','Adresse d’arrivée']};
   Object.entries(labels).forEach(([id,words])=>{
     const el=$(id);el.setAttribute('aria-label',tr(...words));el.title=tr(...words);
@@ -174,6 +174,7 @@ function open(title,html){
   $('drawer').showModal();$('drawer').scrollTop=0;
 }
 function showRoute(i,highlight,tapped){
+  VTMap.routes();
   selection=i;const r=state.routes[i];
   if(!r)return;
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
@@ -185,14 +186,19 @@ function showRoute(i,highlight,tapped){
     cite:tr('The bike path on La Cité crosses several parking lot entrances.','La piste de la Cité traverse plusieurs entrées de stationnement.'),
     unknown:tr('Local conditions have not been reviewed.','Les conditions sur ce trajet restent à vérifier.')
   };
+  if(tapped!==undefined){
+    const here=VTProfile.locate(r,tapped);
+    VTMap.inline();
+    VTSegment.route(i,here,fr);
+    return;
+  }
   let inspectAt;
   let content=values(r)+compareRide(r,VTProfile.comparison(state.routes).quickest);
   if(r.infra.spans.length){
     const span=r.profile.longest[2]||r.profile.longest[1]||r.profile.longest[4]||r.infra.spans[0];
-    inspectAt=tapped??VTProfile.middle(r,span);
+    inspectAt=VTProfile.middle(r,span);
     const point=VTProfile.locate(r,inspectAt);
-    const caption=tapped!==undefined?tr('Selected stretch','Portion choisie')+' · '+VTInfra.kinds[point.span.kind][fr?'fr':'en']:
-      point.span.kind===2?tr('Longest stretch without a bike lane','Plus longue portion sans bande'):
+    const caption=point.span.kind===2?tr('Longest stretch without a bike lane','Plus longue portion sans bande'):
       point.span.kind===1?tr('Longest painted lane','Plus longue bande peinte'):tr('Explore this ride','Explorer ce trajet');
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
@@ -204,12 +210,6 @@ function showRoute(i,highlight,tapped){
     content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
   }
   content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
-  if(state.demo&&i<2)content+='<a href="'+$('threeNav').getAttribute('href')+'&route='+(i+1)+'">'+tr('Lady-Aberdeen in 3D','Pont Lady-Aberdeen en 3D')+'</a>';
-  if(state.demo&&i<2){
-    const scene=i===0?'antoine':'quay';
-    content+='<a href="'+$('threeNav').getAttribute('href')+'&scene='+scene+'&route='+(i+1)+'">'+(i===0?tr('Saint-Antoine in 3D','Saint-Antoine en 3D'):tr('Jacques-Cartier in 3D','Jacques-Cartier en 3D'))+'</a>';
-  }
-  if(state.demo&&i===1)content+='<a href="./study.html?view=signals&lang='+tr('en','fr')+'" >'+tr('Signal study','Feux de circulation')+'</a>';
   content+='</div>';
   open(name(r,i),content);
   function explore(at){
@@ -236,7 +236,7 @@ function privacy(){
     tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
     tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
     tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
-    tr('These services may log requests. The GPX tool runs separately on your device. This page keeps your points in memory only. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. L’outil GPX fonctionne séparément sur votre appareil. La page conserve vos points uniquement en mémoire. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
+    tr('These services may log requests. My rides reads GPX files locally in this tab. Opening a ride can request street tiles for the area in view. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. Mes trajets lit les fichiers GPX dans cet onglet. L’affichage peut demander des tuiles pour la zone visible. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
 }
 function pending(){
   const valid=confirmed.filter(Boolean);
