@@ -25,7 +25,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       lookup=VTNetwork.roadIndex(await VTNetwork.roads());
       for(const p of net.paths)p.rating=VTNetwork.rate(p,lookup);
       overlaps=VTTrial.index(net.paths);offer();
-    }catch{roadFailed=true}
+    }catch{roadFailed=true;trialChoices()}
     loadingRoads=false;repaint();
     refreshDetail?.();refreshDetail=null;
     refreshChoices?.();refreshChoices=null;
@@ -44,7 +44,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
         const xs=p.xy.map(q=>q[0]),ys=p.xy.map(q=>q[1]);
         p.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
       }
-    }catch{loadFailed=true}
+    }catch{loadFailed=true;trialChoices()}
     loading=false;repaint();
     if(net)loadRoads();
   }
@@ -111,18 +111,54 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   let openExample=new URLSearchParams(location.search).get('scene')==='separation';
   if(openExample)for(const event of ['pointerdown','keydown','wheel'])
     document.addEventListener(event,()=>{openExample=false},{once:true,passive:true});
+  let selected=0,options=[];
+  const nearLane=hit=>lookup(metres(hit.longest.at))||t('Painted bike lane','Bande cyclable');
+  function chooseTrial(i){
+    selected=i;
+    offer();
+  }
   function offer(){
-    featured=null;
-    if(overlaps)for(const route of routes){
-      for(const item of overlaps(route).values()){
-        if(!featured||item.meters>featured.meters)featured=item;
-      }
-    }
+    const route=routes[selected];
+    options=VTTrial.options(route,overlaps);
+    featured=options[0];
     pick.hidden=!featured;
     if(featured){
-      const street=lookup(metres(featured.longest.at));
-      by('trialStreet').textContent=[street,length(featured.meters)+t(' on the route',' sur le trajet')].filter(Boolean).join(' · ');
+      by('trialStreet').textContent=[name(route,selected),nearLane(featured),t('About ','Environ ')+length(featured.meters)+t(' on this ride',' sur ce trajet')].join(' · ');
     }
+    if(by('drawer').open)trialChoices();
+  }
+  function trialChoices(){
+    const box=by('routeTrials');
+    if(!box)return;
+    if(!options.length){
+      box.textContent=overlaps?t('No clear match between this route and the city’s painted lanes.','Aucune correspondance claire avec les bandes cyclables de la Ville sur ce trajet.'):
+        (loadFailed||roadFailed)?t('Lane comparison unavailable. Retry in Scores.','Comparaison indisponible. Réessayez dans Notes.'):
+        t('Checking painted lanes…','Recherche des bandes cyclables…');
+      return;
+    }
+    const heading=document.createElement('h3');
+    heading.textContent=t('What if we separated a bike lane?','Et si on séparait une bande cyclable ?');
+    const hint=document.createElement('p');
+    hint.textContent=t('Extra distance on separated paths for the same trip. Try one lane at a time.','Distance supplémentaire en piste séparée sur le même trajet. Essayez une bande à la fois.');
+    box.replaceChildren(heading,hint);
+    let target=box;
+    options.forEach((hit,i)=>{
+      if(i===2){
+        target=document.createElement('details');
+        const more=document.createElement('summary');
+        more.textContent=t('More lanes','Autres bandes')+' ('+(options.length-2)+')';
+        target.append(more);box.append(target);
+      }
+      const b=document.createElement('button');
+      const start=length(hit.runs[0].start);
+      b.type='button';
+      b.innerHTML='<span><strong></strong><small></small></span><b>+'+length(hit.meters)+' ›</b>';
+      b.querySelector('strong').textContent=t('Near ','Secteur · ')+nearLane(hit);
+      b.querySelector('small').textContent=hit.runs[0].start<1?t('From the start','Dès le départ'):
+        t('Starts around ','Début vers ')+start;
+      b.onclick=()=>{by('drawer').close();tryLane(hit.p,hit.longest.at)};
+      target.append(b);
+    });
   }
   function tryLane(p,at){
     // Keep the current route view and zoom until the rider asks to locate it.
@@ -131,7 +167,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
   pick.onclick=()=>{if(featured)tryLane(featured.p,featured.longest.at)};
   function plan(next){
     routes=next.routes;demo=next.demo;lang=next.fr?'fr':'en';
-    offer();
+    chooseTrial(next.active??0);
   }
   function trialAt(route,distance){
     if(!overlaps)return;
@@ -157,22 +193,28 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     const {before,after,gain}=estimate;
     const pct=value=>number(Math.round(value*1000)/10)+t('%',' %');
     const matches=[];
-    for(const [i,r] of routes.entries()){
-      const hit=overlaps(r).get(p);
-      if(!hit)continue;
+    let noMatch='';
+    const order=routes.map((_,i)=>i).sort((a,b)=>Number(b===selected)-Number(a===selected));
+    for(const i of order){
+      const r=routes[i],hit=overlaps(r).get(p);
+      const title=esc(name(r,i));
+      if(!hit){
+        if(i===selected)noMatch='<p class="trialEmpty">'+title+t(' · No clear match on the selected route.',' · Aucune correspondance claire sur le trajet choisi.')+'</p>';
+        continue;
+      }
       const now=r.infra.totals[0]/r.meters,extra=hit.meters/r.meters;
-      const via=r.corridor||r.via;
-      const title=via?esc(via):t('Route ','Trajet ')+(i+1);
-      matches.push('<div class="trialRide"><div><strong>'+title+'</strong><b>'+pct(now)+' → '+pct(now+extra)+'</b></div>'+
+      const gap=r.profile.longest[2];
+      const unchanged=i===selected&&gap?'<small>'+t('Longest mapped stretch without a lane stays at ','Plus longue portion cartographiée sans bande inchangée · ')+length(gap.meters)+'</small>':'';
+      matches.push('<div class="trialRide">'+(i===selected?'<span class="trialChosen">'+t('Selected route','Trajet choisi')+'</span>':'')+'<div class="trialValues"><strong>'+title+'</strong><b>'+pct(now)+' → '+pct(now+extra)+'</b></div>'+
         '<div class="trialBar" aria-hidden="true"><i style="width:'+100*now+'%"></i><i style="width:'+100*extra+'%"></i></div>'+
-        '<small>+'+length(hit.meters)+t(' separated',' en piste séparée')+' · '+minutes(r)+t(' min unchanged',' min, durée inchangée')+(r.utility.excluded?t(' · Excluded',' · Exclu'):'')+'</small></div>');
+        '<small>+'+length(hit.meters)+t(' separated',' en piste séparée')+' · '+minutes(r)+t(' min unchanged',' min, durée inchangée')+(r.utility.excluded?t(' · Excluded',' · Exclu'):'')+'</small>'+unchanged+'</div>');
     }
     const result=by('trialResult');
     result.innerHTML='<div class="netDetail"><div class="trialScore"><strong></strong><span>'+length(p.length)+t(' · One side of the street',' · Un côté de la rue')+'</span>'+
-      '<div><span>'+t('Comfort /100','Confort /100')+'</span><b>'+before+' → '+after+'</b><em>+'+gain+'</em></div></div>'+
+      '<div><span>'+t('Estimated comfort /100','Confort estimé /100')+'</span><b>'+before+' → '+after+'</b><em>+'+gain+'</em></div></div>'+
       '<p>'+t('The model treats the lane with a curb and posts as a dedicated bike path. Width and road proximity stay the same.',
       'Le modèle assimile la bande avec bordure et balises à une piste cyclable. La largeur et la proximité des grandes routes restent identiques.')+'</p>'+
-      (matches.length?'<h3>'+t(demo?'Example routes on separated paths':'Your routes on separated paths',demo?'Exemples · Part en piste séparée':'Part du trajet en piste séparée')+'</h3>'+matches.join(''):
+      (matches.length?'<h3>'+t(demo?'Examples · Share on separated paths':'Share on separated paths',demo?'Exemples · Part en piste séparée':'Part du trajet en piste séparée')+'</h3>'+noMatch+matches.join(''):
       '<p class="trialEmpty">'+(routes.length?t('No clear match with a painted lane on the planned routes.','Aucune correspondance claire avec une bande peinte sur les trajets calculés.'):t('Plan a ride to compare the share on separated paths.','Planifiez un trajet pour comparer la part en piste séparée.'))+'</p>')+
       '<p class="small">'+t('Illustration only. The map and route scores stay as planned. Check available space, driveways and crossings on site.',
       'Simulation seulement. La carte et les notes des trajets restent inchangées. Espace disponible, entrées et traversées à vérifier sur place.')+'</p>'+
@@ -386,7 +428,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     }
     legend();draw(params);
   }
-  return {paint,tap,hideTip,plan,trialAt,reset(){active=null;filter=null},bounds:()=>net?.bounds};
+  return {paint,tap,hideTip,plan,trialAt,chooseTrial,trialChoices,reset(){active=null;filter=null},bounds:()=>net?.bounds};
 };
 
 // Search only the lines drawn by the active layer and filter, once per municipal part.

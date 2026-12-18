@@ -82,6 +82,12 @@ const VTTrial=(()=>{
       return result;
     };
   }
-  return {compare,index};
+  // Rank individual changes within the chosen trip. Never substitute an
+  // alternative trip or combine separate projects into one improvement.
+  function options(route,overlaps){
+    if(!route||!overlaps)return [];
+    return [...overlaps(route).values()].sort((a,b)=>b.meters-a.meters||a.runs[0].start-b.runs[0].start);
+  }
+  return {compare,index,options};
 })();
 if(typeof module!=='undefined')module.exports=VTTrial;

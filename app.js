@@ -225,6 +225,7 @@ function open(title,html){
   $('drawer').showModal();$('drawer').scrollTop=0;
 }
 function markRoute(i){
+  VTMap.chooseTrial(i);
   selection=i;
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
 }
@@ -257,6 +258,7 @@ function showRoute(i,highlight,tapped){
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
     content+=breakdown(r,highlight);
+    if(r.infra.totals[1]>0)content+='<section id="routeTrials" aria-live="polite"></section>';
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
   content+='<p class="tip">'+tips[r.utility.unmapped?'unknown':r.utility.kind]+'</p>';
   content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary><p>'+scoreHelp()+'</p><p>'+tr('The stress estimate uses provisional corridor weights.','Les pondérations par secteur sont provisoires. Elles estiment le stress.')+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
@@ -266,6 +268,7 @@ function showRoute(i,highlight,tapped){
   content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
   content+='</div>';
   open(name(r,i),content);
+  VTMap.trialChoices();
   function explore(at){
     $('drawer').close();
     VTMap.inspect(i,at);
@@ -438,7 +441,9 @@ updateLanguage();reset();
     quay:[1,-75.700079,45.457608,1]
   };
   if(scene==='rides')VTRideLayer.examples();
-  else if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
+  else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){
+    markRoute(Number(params.get('route'))-1);
+  }else if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
     const i=Number(params.get('route'))-1;
     const point=state.routes[i]&&VTProfile.reviewPoint(state.routes[i]);
     if(point?.span.kind===2)reviewOnMap(i,point);

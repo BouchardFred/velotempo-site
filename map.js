@@ -535,6 +535,13 @@ const VTMap = (() => {
       if(preserve&&same)paint();else fit();
     },
     trialAt:paths.trialAt,
+    trialChoices:paths.trialChoices,
+    chooseTrial(i){
+      if(inspection)overview();
+      if(!by('segment').hidden)VTSegment.close();
+      active=i;
+      paths.chooseTrial(i);
+    },
     routes(){if(view!=='routes'){manual=false;setView('routes')}},
     highlight(i){if(!inspection&&view==='routes'){active=i;paint()}}
   };
