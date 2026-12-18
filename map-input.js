@@ -7,6 +7,7 @@ const VTMapInput=(()=>{
   }
   const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const midpoint=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const pixelsPerLevel=110;
   function bind(el,{move,end,tap,ignore=()=>false}){
     const pointers=new Map();
     let down,dragging=false,pending,frame,remaining=0,anchor,last,settle;
@@ -60,16 +61,27 @@ const VTMapInput=(()=>{
         cancelTap();
         down={pos:p,target:e.target,time,type:e.pointerType,twice};
         dragging=false;
-      }else{dragging=true;cancelTap()}
+      }else{dragging=true;down.thumbZoom=false;cancelTap()}
       pointers.set(e.pointerId,p);
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove',e=>{
       if(!pointers.has(e.pointerId))return;
       const p=point(e),old=pointers.get(e.pointerId);
-      if(!dragging&&gap(p,down.pos)<(e.pointerType==='touch'?7:4))return;
+      if(!dragging){
+        if(gap(p,down.pos)<(down.type==='touch'?7:4))return;
+        // Lock the second stroke on its first deliberate movement. A horizontal
+        // start is still a pan, even if the finger later changes direction.
+        down.thumbZoom=down.twice&&down.type==='touch'&&
+          Math.abs(p[1]-down.pos[1])>Math.abs(p[0]-down.pos[0]);
+      }
       dragging=true;cancelTap();el.classList.add('drag');
       pointers.set(e.pointerId,p);
+      if(down.thumbZoom){
+        const steps=(p[1]-old[1])/pixelsPerLevel;
+        if(steps)move(down.pos,down.pos,2**steps);
+        return;
+      }
       if(pointers.size===1){move(old,p,1);return}
       const other=[...pointers.values()].find(a=>a!==p);
       const ratio=Math.max(12,gap(p,other))/Math.max(12,gap(old,other));

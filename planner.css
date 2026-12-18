@@ -126,7 +126,7 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
  .inspectNav{gap:6px}
 }
 @media(max-width:460px){
- .inspectTop{left:12px;transform:none;max-width:calc(100% - 66px)}
+ .inspectTop{left:12px;transform:none;max-width:calc(100% - 76px)}
  .inspectDock{width:calc(100% - 18px)}
  #progress{font-size:.82rem}
  #body #explore{gap:8px;padding:10px;font-size:.91rem}
@@ -346,6 +346,10 @@ body:has(#workspace.mapLarge){overflow:hidden}
 #sectors button:first-child,.netActions button{color:white;background:var(--green);border-color:transparent}
 #sectors button:hover,.netActions>*:hover{color:white;background:var(--brand)}
 #networkInfo p{color:var(--soft);font-size:.9rem;gap:4px 10px;line-height:1.4}
+#zoomTip{display:none}
+@media (any-pointer:coarse){
+ #zoomTip{display:block;flex-basis:100%}
+}
 #netGuide,#pathWhy{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #body .netDetail{display:grid;gap:12px}
 #body .netDetail :is(h3,p){margin:0;line-height:1.45}

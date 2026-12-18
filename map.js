@@ -223,7 +223,8 @@ const VTMap = (() => {
     by('viewMode').hidden=!!inspection||!!state.pick;
     by('routeView').hidden=!hasRoutes;
     by('routeLayer').hidden=network||!!inspection||!hasRoutes;
-    by('fit').title=network?(state.fr?'Toute la ville':'Show all Gatineau'):(state.fr?'Recentrer':'Recenter routes');
+    by('fit').title=inspection?(state.fr?'Revenir au tronçon sélectionné':'Recenter on selected segment'):
+      network?(state.fr?'Toute la ville':'Show all Gatineau'):(state.fr?'Recentrer':'Recenter routes');
     by('fit').setAttribute('aria-label',by('fit').title);
     root.setAttribute('aria-label',network?(state.fr?'Réseau cyclable':'Bike network'):(state.fr?'Carte des trajets':'Route map'));
     for(const mode of ['paths','scores','routes']){
@@ -385,7 +386,14 @@ const VTMap = (() => {
   by('routeView').onclick=()=>{if(view!=='routes'){manual=false;setView('routes')}};
   by('pathsView').onclick=()=>setView('paths');
   by('scoresView').onclick=()=>setView('scores');
-  function recenter(){if(view==='routes')fit();else fitCity()}
+  function recenter(){
+    if(inspection){
+      gestures.cancel();
+      manual=true;zoom=Math.max(15,zoom);inspection.follow=true;
+      paint();return;
+    }
+    if(view==='routes')fit();else fitCity();
+  }
   by('plus').onclick=()=>gestures.zoom(1);by('minus').onclick=()=>gestures.zoom(-1);by('fit').onclick=recenter;
   root.onkeydown=e=>{
     if(e.target!==root) return;
