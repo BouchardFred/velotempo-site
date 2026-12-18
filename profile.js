@@ -36,6 +36,13 @@ const VTProfile=(()=>{
     return {distance,span,street:street?.label||'',point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
   }
   function middle(route,span){return (route.infra.offsets[span.from]+route.infra.offsets[span.to])/2}
+  // A prompt for inspection, not a ranking of safety or street conditions.
+  // Never merge a crossing or unclassified edge into a known lane gap.
+  function reviewPoint(route){
+    const longest=route.profile.longest;
+    const span=longest[2]||longest[3]||longest[4];
+    return span?locate(route,middle(route,span)):null;
+  }
   // Project only onto the span that received the click, including on parallel streets.
   function nearest(route,span,point){
     const offsets=route.infra.offsets, scale=Math.cos(point[1]*Math.PI/180);
@@ -55,6 +62,6 @@ const VTProfile=(()=>{
     const ranked=eligible.slice().sort((a,b)=>a.utility.cost-b.utility.cost);
     return {quickest,top:ranked.length>1&&ranked[1].utility.cost-ranked[0].utility.cost>=1?ranked[0]:null};
   }
-  return {build,locate,middle,nearest,comparison};
+  return {build,locate,middle,nearest,reviewPoint,comparison};
 })();
 if(typeof module!=='undefined')module.exports=VTProfile;

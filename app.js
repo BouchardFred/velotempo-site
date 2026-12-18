@@ -118,11 +118,35 @@ function cardCaption(r,comparison,count){
 function gapSummary(r){
   if(r.infra.totals[4]>=r.meters-.01)return '';
   const gap=r.infra.totals[2];
-  if(preferences.gapLimit!=='any'){
-    const longest=r.profile.longest[2];
-    return '<span class="noLane">'+tr('Longest stretch without a lane','Plus longue portion sans bande')+' · '+(longest?distance(longest.meters):tr('None mapped','Aucune signalée'))+'</span>';
-  }
-  return '<span class="noLane">'+(gap?distance(gap)+tr(' without a bike lane',' sans bande cyclable'):tr('No lane gaps mapped','Aucune interruption signalée'))+'</span>';
+  return '<span class="noLane">'+(gap?distance(gap)+tr(' total without a bike lane',' au total sans bande cyclable'):
+    tr('No lane gaps mapped','Aucune interruption signalée'))+'</span>';
+}
+function reviewCaption(kind){
+  if(kind===2)return tr('Longest gap','Plus longue interruption');
+  if(kind===3)return tr('Longest crossing / walk','Plus longue traversée ou marche');
+  return tr('Longest unknown stretch','Plus longue portion inconnue');
+}
+function reviewButton(r,i,point){
+  const {span,street,distance:at}=point;
+  const length=distance(span.meters),caption=reviewCaption(span.kind);
+  const where=street?tr('Near ','Près de ')+street:tr('At ','À ')+distance(at)+tr(' from start',' du départ');
+  const button=document.createElement('button');
+  button.type='button';button.className='reviewSpan';
+  button.setAttribute('aria-controls','map');
+  const context=span.kind===2?tr(' without a bike lane',' sans bande cyclable'):'';
+  button.setAttribute('aria-label',tr('Map','Carte')+' · '+name(r,i)+' · '+caption+context+' · '+length+' · '+where);
+  const kind=VTInfra.kinds[span.kind];
+  button.innerHTML='<i aria-hidden="true" class="key '+kind.key+'" style="--c:'+kind.color+'"></i>'+
+    '<span><strong>'+caption+'<span class="reviewLength"> · '+length+'</span></strong><small>'+esc(where)+'</small></span>'+
+    '<span class="reviewMap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>'+tr('Map','Carte')+'</span>';
+  button.onclick=()=>reviewOnMap(i,point);
+  return button;
+}
+function reviewOnMap(i,point){
+  if(selecting!=null){cancel();selecting=null;render(true)}
+  markRoute(i);
+  VTMap.inspect(i,point.distance,{frameSpan:true});
+  $('map').scrollIntoView({block:'center'});
 }
 function scoreHelp(){
   return tr('The route score combines time, stress and effort. Higher scores match your settings better. It does not predict crash risk.','La note du trajet combine durée, stress et effort. Une note élevée reflète mieux vos préférences. Elle ne prédit pas le risque de collision.');
@@ -159,12 +183,16 @@ function render(keep=false){
       tr('Check unknown stretches before deciding.','Vérifiez les portions inconnues avant de choisir.'):'');
   $('cards').replaceChildren();
   state.routes.forEach((r,i)=>{
-    const card=document.createElement('button');
+    const card=document.createElement('div'),details=document.createElement('button');
+    details.type='button';details.className='routeDetails';
     card.className='card'+(i===selection?' on':'');
     card.style.setProperty('--route',r.color);card.style.setProperty('--wash',r.color+'08');
-    card.setAttribute('aria-haspopup','dialog');
-    card.innerHTML='<span class="cardTop"><strong>'+cardCaption(r,comparison,count)+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r);
-    card.onclick=()=>showRoute(i);
+    details.setAttribute('aria-haspopup','dialog');
+    details.innerHTML='<span class="cardTop"><strong>'+cardCaption(r,comparison,count)+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r);
+    details.onclick=()=>showRoute(i);
+    card.append(details);
+    const point=VTProfile.reviewPoint(r);
+    if(point)card.append(reviewButton(r,i,point));
     card.onmouseenter=()=>VTMap.highlight(i);card.onmouseleave=()=>VTMap.highlight(selection);
     $('cards').append(card);
   });
@@ -173,11 +201,14 @@ function open(title,html){
   $('subject').textContent=title;$('body').innerHTML=html;
   $('drawer').showModal();$('drawer').scrollTop=0;
 }
-function showRoute(i,highlight,tapped){
-  VTMap.routes();
-  selection=i;const r=state.routes[i];
-  if(!r)return;
+function markRoute(i){
+  selection=i;
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
+}
+function showRoute(i,highlight,tapped){
+  const r=state.routes[i];
+  if(!r)return;
+  VTMap.routes();markRoute(i);
   VTMap.highlight(i);$('body').style.setProperty('--route',r.color);
   const tips={
     sa:tr('On Saint-Antoine the painted lane has no physical barrier. Driveways, puddles and broken pavement can force a merge into traffic.','Sur Saint-Antoine, la bande peinte est sans barrière physique. Les entrées, les flaques et la chaussée abîmée peuvent forcer un écart vers les voitures.'),
@@ -195,10 +226,10 @@ function showRoute(i,highlight,tapped){
   let inspectAt;
   let content=values(r)+compareRide(r,VTProfile.comparison(state.routes).quickest);
   if(r.infra.spans.length){
-    const span=r.profile.longest[2]||r.profile.longest[1]||r.profile.longest[4]||r.infra.spans[0];
-    inspectAt=VTProfile.middle(r,span);
-    const point=VTProfile.locate(r,inspectAt);
+    const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
+    inspectAt=point.distance;
     const caption=point.span.kind===2?tr('Longest stretch without a bike lane','Plus longue portion sans bande'):
+      point.span.kind>=3?reviewCaption(point.span.kind):
       point.span.kind===1?tr('Longest painted lane','Plus longue bande peinte'):tr('Explore this ride','Explorer ce trajet');
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
@@ -383,7 +414,11 @@ updateLanguage();reset();
     antoine:[0,-75.70018,45.47333,0],
     quay:[1,-75.700079,45.457608,1]
   };
-  if(Object.hasOwn(targets,scene)){
+  if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
+    const i=Number(params.get('route'))-1;
+    const point=state.routes[i]&&VTProfile.reviewPoint(state.routes[i]);
+    if(point?.span.kind===2)reviewOnMap(i,point);
+  }else if(Object.hasOwn(targets,scene)){
     const [i,x,y,fraction]=targets[scene];
     selection=i;
     const r=state.routes[i],index=r.coordinates.findIndex(p=>p[0]===x&&p[1]===y);

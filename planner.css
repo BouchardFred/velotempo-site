@@ -80,6 +80,15 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 .cardTop strong{font-weight:600}
 .timeDelta{font-variant-numeric:tabular-nums;color:var(--soft)}
 .noLane{color:var(--ink);font-weight:500;margin-top:-4px}
+.routeDetails{display:flex;flex-direction:column;gap:inherit;text-align:left;align-items:stretch;width:100%;flex:1;color:var(--ink)}
+.reviewSpan{display:flex;align-items:center;gap:9px;border-top:1px solid var(--rule);padding-top:10px;min-height:55px;text-align:left;line-height:1.32;font-size:.88rem;width:100%}
+.reviewSpan strong{font-weight:650;text-wrap:balance}
+.reviewLength{white-space:nowrap;font-variant-numeric:tabular-nums}
+.reviewSpan small{display:block;font-size:.83rem;color:var(--soft);margin-top:2px;overflow-wrap:anywhere}
+.reviewSpan .key{width:10px;height:10px;flex:none}
+.reviewMap{display:flex;align-items:center;gap:3px;color:var(--brand);font-weight:600;margin-left:auto;font-size:.84rem}
+.reviewMap svg{height:17px;width:17px}
+.reviewSpan:hover .reviewMap,.reviewSpan:focus-visible .reviewMap{text-decoration:underline;text-underline-offset:3px}
 .card:has(.excluded) .cardTop{color:#983e08}
 #limits,.limitNote{margin-top:12px;font-size:.94rem;color:#803f17;line-height:1.45}
 .limitHint{display:block;margin-top:5px;font-size:.87rem;color:var(--soft)}

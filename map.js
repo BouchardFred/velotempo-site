@@ -421,7 +421,7 @@ const VTMap = (() => {
     slider.value=at;
     const streetText=street||(state.fr?'Nom de voie inconnu':'Street name unavailable');
     by('street').textContent=streetText;by('street').title=streetText;
-    by('progress').textContent=(state.fr?'À ':'At ')+distance(at);
+    by('progress').textContent=distance(at)+(state.fr?' du départ':' from start');
     by('stretch').textContent=label+' · '+distance(span.meters);
     by('stretch').style.setProperty('--c',kind.color);
     slider.setAttribute('aria-valuetext',distance(at)+(state.fr?' sur ':' of ')+distance(r.meters)+' · '+streetText+' · '+label+' · '+distance(span.meters));
@@ -429,7 +429,22 @@ const VTMap = (() => {
     by('next').disabled=index===spans.length-1;
     schedule();
   }
-  function inspect(i,metres){
+  function frameInspection(r){
+    // Keep the riding-distance midpoint under the marker while framing both
+    // ends and all bends. Leave room for zoom buttons and the street controls.
+    const {w,h,left,cx,cy,top,bottom}=bounds(),[x,y]=geo(inspection.point);
+    const {from,to}=inspection.span;
+    let dx=0,dy=0;
+    for(let j=from;j<=to;j++){
+      const [u,v]=geo(r.coordinates[j]);
+      dx=Math.max(dx,Math.abs(u-x));dy=Math.max(dy,Math.abs(v-y));
+    }
+    const width=Math.max(24,Math.min(cx-left-16,w-cx-74));
+    const height=Math.max(18,Math.min(cy-top,h-bottom-cy)-10);
+    const k=Math.min(width/(dx||1e-12),height/(dy||1e-12));
+    zoom=Math.max(8,Math.min(17,Math.log2(k/256)));
+  }
+  function inspect(i,metres,{frameSpan=false}={}){
     const r=state.routes[i];
     if(!r?.infra.spans.length)return;
     VTSegment.close();view='routes';active=i;dock.hidden=false;
@@ -446,6 +461,7 @@ const VTMap = (() => {
     gestures.cancel();manual=true;
     zoom=Math.max(15,zoom);
     seek(metres);
+    if(frameSpan)frameInspection(r);
     slider.focus({preventScroll:true});
   }
   let draggingSlider=false;
