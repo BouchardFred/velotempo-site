@@ -275,6 +275,22 @@ function stressComparison(r,points,expanded){
     'Minutes équivalentes de stress sur chaque portion continue du même type. Touchez pour voir le milieu sur la carte. ')+
     (r.infra.totals[4]?tr('Unknown distance omitted here · ','Distance inconnue exclue ici · ')+distance(r.infra.totals[4]):'')+'</p></details>';
 }
+function exploreStreet(i,note){
+  markRoute(i);
+  VTMap.inspect(i,VTProfile.middle(state.routes[i],note),{frameNote:true});
+  $('map').scrollIntoView({block:'center'});
+}
+function streetNotes(r){
+  if(!r.profile.notes.length)return '';
+  return '<section class="streetNotes"><h3>'+tr('Street details','Détails des rues')+'</h3>'+
+    r.profile.notes.map((note,j)=>{
+      const metres=r.infra.offsets[note.to]-r.infra.offsets[note.from];
+      return '<button type="button" data-street-note="'+j+'" aria-controls="map"><span><b>'+note.street+
+        ' · '+distance(metres)+'</b><small>'+note[fr?'fr':'en'][0]+'</small></span><span>'+
+        tr('Map','Carte')+' ›</span></button>';
+    }).join('')+'<p class="small">Ville de Gatineau · CC BY 4.0 · © OpenStreetMap · '+
+    tr('Dec 2026','Déc. 2026')+'</p></section>';
+}
 function showRoute(i,highlight,tapped,expanded=false){
   const r=state.routes[i];
   if(!r)return;
@@ -297,7 +313,7 @@ function showRoute(i,highlight,tapped,expanded=false){
       point.span.kind===1?tr('Longest painted lane','Plus longue bande peinte'):tr('Explore this ride','Explorer ce trajet');
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
-    content+=stressComparison(r,points,expanded)+breakdown(r,highlight);
+    content+=streetNotes(r)+stressComparison(r,points,expanded)+breakdown(r,highlight);
     if(r.infra.totals[1]>0)content+='<section id="routeTrials" aria-live="polite"></section>';
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
   const effect=conditionNote(r.utility);
@@ -316,6 +332,12 @@ function showRoute(i,highlight,tapped,expanded=false){
     $('map').scrollIntoView({block:'center'});
   }
   if($('explore'))$('explore').onclick=()=>explore(inspectAt);
+  $('body').querySelectorAll('[data-street-note]').forEach(button=>{
+    button.onclick=()=>{
+      $('drawer').close();
+      exploreStreet(i,r.profile.notes[+button.dataset.streetNote]);
+    };
+  });
   $('body').querySelectorAll('[data-stress]').forEach(button=>{
     button.onclick=()=>explore(points[+button.dataset.stress].at,true);
   });
@@ -474,7 +496,13 @@ $('pick').onclick=()=>{
   });
 };
 $('language').onclick=()=>{
+  const street=VTMap.inspectedStreet();
   cancel();fr=!fr;updateLanguage();if(state.demo)state.routes=examples();render(true);
+  if(street){
+    markRoute(street.index);
+    VTMap.inspect(street.index,street.at,{frameNote:true});
+    $('map').scrollIntoView({block:'center'});
+  }
 };
 $('reset').onclick=()=>{
   examplePoints();
@@ -492,19 +520,24 @@ updateLanguage();
 {
   const params=new URLSearchParams(location.search);
   const scene=params.get('scene');
+  const streetScene=scene==='greber'||scene==='gappe';
   const targets={
     aberdeen:[params.get('route')==='2'?1:0,-75.700449,45.457728,.5],
     antoine:[0,-75.70018,45.47333,0],
     quay:[1,-75.700079,45.457608,1]
   };
   if(scene==='traffic')reset(driveExample);
-  else if(Object.hasOwn(targets,scene)||['example','separation','gap','density'].includes(scene)||location.hash==='#results'){
+  else if(streetScene||Object.hasOwn(targets,scene)||['example','separation','gap','density'].includes(scene)||location.hash==='#results'){
     reset();
   }else{
     fields.forEach(f=>f.value='');
     state=pending();render();
   }
   if(scene==='rides')VTRideLayer.examples();
+  else if(streetScene){
+    const i=state.routes.findIndex(r=>r.profile.notes.some(n=>n.id===scene));
+    if(i>=0)exploreStreet(i,state.routes[i].profile.notes.find(n=>n.id===scene));
+  }
   else if(scene==='density')showRoute(/^[1-3]$/.test(params.get('route'))?Number(params.get('route'))-1:2,undefined,undefined,true);
   else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){
     markRoute(Number(params.get('route'))-1);

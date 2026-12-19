@@ -280,6 +280,10 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       ' <button id="pathWhy">'+t('How scores work','Calcul des notes')+'</button></p>'+
       '<div class="netActions"><button id="closer">'+t('Zoom here','Zoomer ici')+'</button></div>'+
       (others.length?'<h3>'+t('Other lines here','Autres tracés ici')+'</h3>'+others.map(({p},i)=>'<button class="netRow" data-other="'+i+'"><span><i style="--tone:'+color(p)+'"></i>'+label(p)+' · '+length(p.length)+'</span><b>'+scoreText(p)+' ›</b></button>').join(''):'')+
+      (p.widthSource?'<p class="small"><a href="'+p.widthSource+'" target="_blank" rel="noopener">'+
+        t('Jacques-Cartier path · City of Gatineau, 2022','Piste Jacques-Cartier · Ville de Gatineau, 2022')+
+        '</a> · '+t('The reported width covers the whole shared path. Clear space can vary.',
+        'La largeur indiquée comprend toute la piste partagée. L’espace libre peut varier.')+'</p>':'')+
       '<p class="small">'+credit()+'</p></div>';
     if(refresh)by('segmentDetails').innerHTML=html;
     else VTSegment.show(label(p),html,at,p.id,lang==='fr');

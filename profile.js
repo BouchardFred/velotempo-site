@@ -1,6 +1,45 @@
 /* Linear references for the route inspector. All distances are in route metres.
    Street labels are approximate OSRM step names, never evidence for a facility. */
 const VTProfile=(()=>{
+  // December 2026. Ville de Gatineau, VOIE_PUBLIQUE and PISTE_CYCLABLE
+  // (CC BY 4.0), and © OpenStreetMap contributors (ODbL). Notes describe
+  // the matched road only. They never change the facility lookup or score.
+  const streetsReviewed=[
+    {id:'gappe',street:'Boulevard de la Gappe',
+      en:['2 westbound lanes · 50 km/h limit','The two-way path runs along the south side.'],
+      fr:['2 voies vers l’ouest · Limite de 50 km/h','La piste bidirectionnelle longe le côté sud.'],
+      // City roads 10062, 6782, 13575, 6881 and path 115.
+      points:[
+        [-75.684311,45.483731],[-75.684344,45.48373],[-75.68444,45.483724],[-75.684537,45.483708],
+        [-75.684662,45.483677],[-75.684768,45.483632],[-75.684902,45.483564],[-75.685012,45.48349],
+        [-75.685082,45.483436],[-75.685154,45.483382],[-75.685236,45.483313],[-75.686018,45.482662],
+        [-75.686132,45.482567],[-75.686187,45.482532],[-75.68623,45.482503],[-75.686338,45.482449],
+        [-75.68648,45.482388],[-75.686651,45.482338],[-75.686838,45.482305],[-75.687058,45.482285],
+        [-75.687633,45.482253],[-75.687724,45.482249],[-75.687884,45.482196]
+      ]},
+    {id:'greber',street:'Boulevard Gréber',
+      en:['3 southbound lanes · 50 km/h limit','The two-way path runs along the east side, across the northbound lanes.'],
+      fr:['3 voies vers le sud · Limite de 50 km/h','La piste bidirectionnelle se trouve du côté est, au-delà des voies vers le nord.'],
+      // City roads 5394, 5395 and path 286.
+      points:[
+        [-75.701133,45.478453],[-75.701145,45.478364],[-75.701144,45.478217],[-75.701145,45.47802],
+        [-75.701143,45.47789]
+      ]}
+  ];
+  function streetNotes(coords=[]){
+    const notes=[];
+    // Require the entire directed chain, including every interior point.
+    for(let from=0;from<coords.length;from++){
+      for(const note of streetsReviewed){
+        const {points}=note;
+        if(coords[from][0]!==points[0][0]||coords[from][1]!==points[0][1])continue;
+        const to=from+points.length-1;
+        if(to<coords.length&&points.every(([x,y],j)=>coords[from+j][0]===x&&coords[from+j][1]===y))
+          notes.push({...note,from,to});
+      }
+    }
+    return notes;
+  }
   function build(route){
     const rows=route.streets || (route.steps||[]).map(s=>[s.meters,s.name]);
     const total=rows.reduce((sum,[m])=>sum+Math.max(0,m),0);
@@ -17,7 +56,7 @@ const VTProfile=(()=>{
     for(const s of route.infra.spans){
       if(s.meters>(longest[s.kind]?.meters??0))longest[s.kind]=s;
     }
-    return {streets,longest};
+    return {streets,longest,notes:streetNotes(route.coordinates)};
   }
   function locate(route,metres){
     const {spans,offsets}=route.infra;
@@ -34,7 +73,8 @@ const VTProfile=(()=>{
     const t=Math.min(1,Math.max(0,(distance-offsets[lo])/(offsets[hi]-offsets[lo]||1)));
     const a=route.coordinates[lo],b=route.coordinates[hi];
     const section=route.infra.sections?.find(s=>s.to>lo);
-    return {distance,span,section,street:street?.label||'',point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+    const note=route.profile.notes.find(n=>lo>=n.from&&lo<n.to);
+    return {distance,span,section,note,street:note?.street||street?.label||'',point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
   }
   function middle(route,span){return (route.infra.offsets[span.from]+route.infra.offsets[span.to])/2}
   // A prompt for inspection, not a ranking of safety or street conditions.

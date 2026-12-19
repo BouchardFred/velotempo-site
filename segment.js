@@ -148,7 +148,9 @@ const VTSegment=(()=>{
     const kind=VTInfra.kinds[here.span.kind];
     const type=VTInfra.types[part.code];
     const title=here.street||kind[fr?'fr':'en'];
+    const note=here.note?.[fr?'fr':'en'];
     const html='<div class="netDetail"><div class="netSummary" style="--tone:'+kind.color+'"><strong>'+type[fr?'fr':'en']+'</strong><b>'+distance(here.section.meters)+'</b></div>'+
+      (note?'<div class="streetNote"><strong>'+note[0]+'</strong><br>'+note[1]+'</div>':'')+
       '<div class="netRow"><span>'+tr('Comfort for 1 km','Confort sur 1 km')+'</span><b>'+(part.quality==null?tr('Unrated','Sans note'):part.quality+'/100')+'</b></div>'+
       '<div class="netRow"><span>'+tr('Stress','Stress')+' · '+smallCost(part.rate)+' min/km</span><b>'+smallCost(part.rate*here.section.meters/1000)+tr(' equiv. min',' min équiv.')+'</b></div><p class="small">'+
       (part.quality==null?tr('A provisional weight covers this unknown section. ','Cette portion inconnue a un poids provisoire. '):'')+

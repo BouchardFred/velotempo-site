@@ -443,21 +443,32 @@ const VTMap = (() => {
     by('progress').textContent=distance(at)+(state.fr?' du départ':' from start');
     const quality=r.utility.parts[here.section.code].quality;
     const detail=quality==null?'':quality+'/100'+(state.fr?' sur 1 km':' for 1 km');
-    by('stretch').textContent=label+' · '+distance(span.meters);
+    const note=here.note?.[state.fr?'fr':'en'];
+    const box=by('streetNote');
+    box.hidden=!note;
+    if(note){
+      const lanes=document.createElement('strong');
+      lanes.textContent=note[0];
+      box.replaceChildren(lanes,document.createElement('br'),note[1]);
+    }else box.replaceChildren();
+    const stretch=note&&span.kind===4
+      ?(state.fr?'Bande cyclable inconnue':'On-road lane unknown')
+      :label+' · '+distance(span.meters);
+    by('stretch').textContent=stretch;
     if(detail){
       const sub=document.createElement('small');sub.textContent=detail;by('stretch').append(sub);
     }
     by('stretch').style.setProperty('--c',kind.color);
-    slider.setAttribute('aria-valuetext',[distance(at)+(state.fr?' sur ':' of ')+distance(r.meters),streetText,label,distance(span.meters),detail].filter(Boolean).join(' · '));
+    slider.setAttribute('aria-valuetext',[distance(at)+(state.fr?' sur ':' of ')+distance(r.meters),streetText,note?.join(' · '),stretch,detail].filter(Boolean).join(' · '));
     by('previous').disabled=index===0;
     by('next').disabled=index===spans.length-1;
     schedule();
   }
-  function frameInspection(r){
+  function frameInspection(r,span){
     // Keep the riding-distance midpoint under the marker while framing both
     // ends and all bends. Leave room for zoom buttons and the street controls.
     const {w,h,left,cx,cy,top,bottom}=bounds(),[x,y]=geo(inspection.point);
-    const {from,to}=inspection.span;
+    const {from,to}=span;
     let dx=0,dy=0;
     for(let j=from;j<=to;j++){
       const [u,v]=geo(r.coordinates[j]);
@@ -468,10 +479,11 @@ const VTMap = (() => {
     const k=Math.min(width/(dx||1e-12),height/(dy||1e-12));
     zoom=Math.max(8,Math.min(17,Math.log2(k/256)));
   }
-  function inspect(i,metres,{frameSpan=false,sectionOnly=false}={}){
+  function inspect(i,metres,{frameSpan=false,sectionOnly=false,frameNote=false}={}){
     const r=state.routes[i];
     if(!r?.infra.spans.length)return;
     VTSegment.close();view='routes';active=i;dock.hidden=false;
+    dock.classList.toggle('hasNotes',r.profile.notes.length>0);
     by('inspectRoute').textContent=name(r,i);
     slider.max=r.meters;
     slider.setAttribute('aria-label',state.fr?'Distance depuis le départ':'Distance from start');
@@ -485,7 +497,8 @@ const VTMap = (() => {
     gestures.cancel();manual=true;
     zoom=Math.max(15,zoom);
     seek(metres,false,sectionOnly);
-    if(frameSpan)frameInspection(r);
+    if(frameNote&&inspection.note)frameInspection(r,inspection.note);
+    else if(frameSpan)frameInspection(r,inspection.span);
     slider.focus({preventScroll:true});
   }
   let draggingSlider=false;
@@ -519,6 +532,7 @@ const VTMap = (() => {
   }).observe(root);
   return {
     inspect,
+    inspectedStreet:()=>inspection?.note?{index:active,at:inspection.distance}:null,
     inline(){if(workspace.classList.contains('mapLarge'))toggleMap(false)},
     showRides(items,frame){
       tracks=items;gestures.cancel();

@@ -54,6 +54,23 @@ const VTNetwork=(()=>{
     const zones=await Promise.all(['west','central','east'].map(zone=>read('roads-'+zone+'.json')));
     return zones.flatMap(z=>z.lines);
   }
+  // Gatineau's Jacques-Cartier corridor description reports a nominal
+  // 3 m on the shared path. Match the directed endpoints and every vertex
+  // of the reviewed preview or public line. Never match by road proximity.
+  // Keys use integer microdegrees. Each pair is [point count, checksum].
+  const waterfront=new Map([
+    ['-75675879,45470270/-75672783,45473490',[[38,1474004669],[17,-1400442392]]], // 1072
+    ['-75690887,45456358/-75675879,45470270',[[135,-13002462],[75,1409361709]]], // 1073
+    ['-75698964,45456822/-75690887,45456358',[[70,-1773936432],[38,1942724686]]] // 1074
+  ]);
+  function reviewedWaterfront(coordinates){
+    const micro=n=>Math.round(n*1e6);
+    const expected=waterfront.get(coordinates[0].map(micro)+'/'+coordinates.at(-1).map(micro));
+    if(!expected)return false;
+    let checksum=0;
+    for(const point of coordinates)for(const n of point)checksum=(Math.imul(checksum,31)+micro(n))|0;
+    return expected.some(([size,sum])=>size===coordinates.length&&sum===checksum);
+  }
   function build({records,lines}){
     if(!records||!lines.length)throw Error('Missing cycling data');
     let total=0;
@@ -69,7 +86,12 @@ const VTNetwork=(()=>{
         if(i)length+=distance(points[i-1],points[i]);
       });
       total+=length;
-      return {id,kind,group:kinds[kind].group,width:width_m>0?width_m:null,length,coordinates,points};
+      const path={id,kind,group:kinds[kind].group,width:width_m>0?width_m:null,length,coordinates,points};
+      if(kind===1&&width_m===0&&reviewedWaterfront(coordinates)){
+        path.width=3;
+        path.widthSource='https://www.gatineau.ca/portail/default.aspx?c=fr-CA&p=guichet_municipal/participation_citoyenne/consultations_publiques/consultations_publiques_2022/reduction_circulation_transit_rue_jacques_cartier';
+      }
+      return path;
     });
     return {records,paths,total,bounds};
   }

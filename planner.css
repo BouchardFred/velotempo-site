@@ -111,6 +111,17 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 #body .backToMap a{font-weight:550}
 #body .category b{font-weight:600}
 #inspector[hidden]{display:none}
+.streetNote{font-size:.88rem;line-height:1.4;padding:8px 11px;background:#edf6f2;color:#214b42;border-radius:9px}
+#streetNote{margin-top:6px}
+#streetNote strong{font-weight:600}
+/* Keep the control rail clear, with a stable slider position between notes. */
+#workspace:not(.mapLarge) #map:has(#inspector.hasNotes:not([hidden])){min-height:480px}
+#body .streetNotes button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 0;text-align:left;text-decoration:none;border-top:1px solid var(--rule);font-size:.93rem}
+.streetNotes button span:last-child{white-space:nowrap}
+.streetNotes button:hover span:last-child,.streetNotes button:focus-visible span:last-child{text-decoration:underline}
+.streetNotes b,.streetNotes small{display:block;color:var(--ink)}
+.streetNotes small{font-size:.86rem;color:var(--soft);font-weight:400;margin-top:3px}
+#body .streetNotes .small{font-size:.78rem;margin-top:4px}
 .inspectTop,.inspectDock{position:absolute;left:var(--mid);transform:translateX(-50%);border:1px solid #19322f17;background:white;cursor:default;border-radius:14px;box-shadow:0 2px 5px #142d371c,0 6px 18px #142d3712}
 .inspectTop{top:16px;padding:5px 5px 5px 16px;display:flex;align-items:center;gap:12px;max-width:calc(var(--available) - 100px);width:max-content}
 .inspectTop b,#street{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:600;letter-spacing:-.02em;font-size:1rem}
