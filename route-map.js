@@ -1,5 +1,5 @@
 /* A still map of one route for the route window. It shows only that route,
-   coloured by facility type, on OpenStreetMap tiles. The main map stays as
+   coloured by riding type, on OpenStreetMap tiles. The main map stays as
    it is underneath. */
 const VTRouteMap = (() => {
   const ns='http://www.w3.org/2000/svg', D=Math.PI/180;
@@ -14,11 +14,17 @@ const VTRouteMap = (() => {
     const k=256*2**zoom;
     return {zoom,k,dx:w/2-(x0+x1)/2*k,dy:h/2-(y0+y1)/2*k};
   }
-  // Runs of facility kind along the route, so each colour is one polyline.
+  // Runs of one riding type along the route, so each colour is one polyline.
   function runs(route){
-    const spans=route.infra?.spans||[];
-    if(!spans.length)return [{kind:null,from:0,to:route.coordinates.length-1}];
-    return spans.map(s=>({kind:s.kind,from:s.from,to:s.to}));
+    const sections=route.infra?.sections||[];
+    if(!sections.length)return [{ride:null,from:0,to:route.coordinates.length-1}];
+    const out=[];
+    for(const s of sections){
+      const last=out.at(-1);
+      if(last&&last.ride===s.ride&&last.to===s.from)last.to=s.to;
+      else out.push({ride:s.ride,from:s.from,to:s.to});
+    }
+    return out;
   }
   // Redraw when the window changes width, such as a phone rotating.
   let watcher=null;
@@ -58,10 +64,10 @@ const VTRouteMap = (() => {
     const all=line(0,points.length-1);
     svg.append(el('polyline',{points:all,fill:'none',stroke:'white','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'}));
     for(const run of runs(route)){
-      const kind=run.kind==null?null:VTInfra.kinds[run.kind];
-      const attrs={points:line(run.from,run.to),fill:'none',stroke:kind?.color||route.color||'#008368',
-        'stroke-width':5,'stroke-linecap':run.kind===4?'butt':'round','stroke-linejoin':'round'};
-      if(run.kind===4)attrs['stroke-dasharray']='6 4';
+      const ride=run.ride==null?null:VTInfra.rides[run.ride];
+      const attrs={points:line(run.from,run.to),fill:'none',stroke:ride?.color||route.color||'#008368',
+        'stroke-width':5,'stroke-linecap':run.ride===0?'butt':'round','stroke-linejoin':'round'};
+      if(run.ride===0)attrs['stroke-dasharray']='6 4';
       svg.append(el('polyline',attrs));
     }
     [['A',points[0],'#173038','white'],['B',points.at(-1),'white','#173038']].forEach(([label,p,fill,ink])=>{
@@ -75,11 +81,11 @@ const VTRouteMap = (() => {
     credit.textContent=en?'© OpenStreetMap contributors':'© Contributeurs OpenStreetMap';
     box.append(tiles,svg,credit);
   }
-  // The facility kinds the route uses, for the key under the map.
+  // The riding types the route uses, best first, for the key under the map.
   function legend(route,en=true){
-    const used=new Set((route.infra?.spans||[]).map(s=>s.kind));
-    return VTInfra.kinds.filter((_,i)=>used.has(i)).map(k=>
-      '<span><i class="key '+k.key+'" style="--c:'+k.color+'"></i>'+(en?k.en:k.fr)+'</span>').join('');
+    const used=new Set((route.infra?.sections||[]).map(s=>s.ride));
+    return VTInfra.rides.map((k,i)=>[k,i]).filter(([,i])=>used.has(i)).sort((a,b)=>(a[1]||99)-(b[1]||99)).map(([k])=>
+      '<span><i class="key '+k.key+'" style="--c:'+k.color+'"></i>'+k.emoji+' '+(en?k.en:k.fr)+'</span>').join('');
   }
   return {draw,legend,frame};
 })();

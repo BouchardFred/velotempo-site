@@ -110,8 +110,9 @@ function unknownNote(u,meters){
 function costBreakdown(u,meters){
   const rows=[];
   for(const p of u.parts)for(const l of p.levels||[]){
-    const label=VTInfra.types[p.code][fr?'fr':'en']+(l.level?' · '+levelName(l.level):'');
-    const harm=VTUtility.injury(p.code,l.level,preferences),cost=(l.rate+harm)*l.meters/1000;
+    const ride=VTInfra.rides[VTInfra.rideOf(p.code,l.sub||0)];
+    const label=ride.emoji+' '+ride[fr?'fr':'en']+(l.level&&[0,3,4].includes(p.code)?' · '+levelName(l.level):'');
+    const harm=l.riskRate,cost=(l.rate+harm)*l.meters/1000;
     rows.push([cost,'<div><span>'+label+' · '+l.quality+'/100<small>'+distance(l.meters)+' × ('+smallCost(l.rate)+tr(' stress + ',' stress + ')+smallCost(harm)+tr(' injury) min/km',' blessures) min/km')+'</small></span><b>'+smallCost(cost)+' min</b></div>']);
   }
   rows.sort((a,b)=>b[0]-a[0]);
@@ -129,19 +130,22 @@ function renderScoring(){
   const n=(x,d=1)=>x.toLocaleString(fr?'fr-CA':'en-CA',{minimumFractionDigits:d,maximumFractionDigits:d});
   const name=code=>tr(types[code].en,types[code].fr);
   // One row per surface and street level, in the current conditions.
-  const row=(label,code,level=0)=>{
-    const d=U.density(U.comfortFor(code,level),p),harm=U.injury(code,level,p);
+  const row=(label,code,level=0,sub=0)=>{
+    const d=U.density(U.comfortFor(code,level,sub),p),harm=U.injury(code,level,p,sub);
     return '<tr><td>'+label+'</td><td>'+d.quality+'/100</td><td>'+n(d.rate,2)+'</td><td>'+n(harm,2)+'</td><td><b>'+U.safetyScore(d.rate+harm,1000)+'</b></td></tr>';
   };
-  const rows=[row(name(1),1),row(name(2),2),
-    ...[1,2,3,4].map(l=>row(name(4)+' · '+levelName(l),4,l)),
-    ...[2,3,4].map(l=>row(name(3)+' · '+levelName(l),3,l)),
-    row(name(5),5),row(name(6),6),row(tr('Unknown (counted as level 3)','Inconnu (compté comme niveau 3)'),0)];
+  const R=VTInfra.rides,kindLabel=(j,extra='')=>R[j].emoji+' '+tr(R[j].en,R[j].fr)+extra;
+  const rows=[row(kindLabel(1,tr(' · bike only',' · vélos seulement')),1),row(kindLabel(1,tr(' · shared',' · partagé')),2),row(kindLabel(2,tr(' · bike only',' · vélos seulement')),1,0,5),row(kindLabel(3,tr(' · bike only',' · vélos seulement')),1,0,6),
+    ...[2,3,4].map(l=>row(kindLabel(4,' · '+levelName(l)),3,l)),row(kindLabel(5,' · '+levelName(3)),3,3,3),
+    ...[1,2].map(l=>row(kindLabel(6,' · '+levelName(l)),4,l,1)),
+    ...[2,3,4].map(l=>row(kindLabel(7,' · '+levelName(l)),4,l,2)),
+    ...[2,3,4].map(l=>row(kindLabel(8,' · '+levelName(l)),4,l)),
+    row(kindLabel(9),5),row(kindLabel(10),6),row(kindLabel(0,tr(' (counted as level 3)',' (compté comme niveau 3)')),0)];
   const table='<div class="tablewrap"><table class="scoringTable"><thead><tr><th>'+tr('What you ride on','Aménagement')+'</th><th>'+
     tr('Comfort for 1 km','Confort sur 1 km')+'</th><th>'+tr('Stress','Stress')+'</th><th>'+tr('Injury','Blessures')+'</th><th>'+
     tr('Score','Note')+'</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+
-    '<p class="fine">'+tr('Stress and injury in equivalent minutes per km. A painted lane already lowers a street’s level. Score: the safety score of a route made only of that kilometre.',
-      'Stress et blessures en minutes équivalentes par km. Une bande peinte abaisse déjà le niveau de la rue. Note : la note de sécurité d’un trajet fait seulement de ce kilomètre.')+'</p>';
+    '<p class="fine">'+tr('Stress and injury in equivalent minutes per km. A painted lane or a paved shoulder already lowers a street’s level. Score: the safety score of a route made only of that kilometre.',
+      'Stress et blessures en minutes équivalentes par km. Une bande peinte ou un accotement asphalté abaisse déjà le niveau de la rue. Note : la note de sécurité d’un trajet fait seulement de ce kilomètre.')+'</p>';
   const perKm=(code,level)=>U.perKm(code,level,p);
   const minute=S.hourValue/60,millionth=1e-6*S.vsl/minute;
   const ride=['bike','season','weather','light'].map(key=>fieldLabel(key,p[key])).join(' · ');
@@ -152,6 +156,9 @@ function renderScoring(){
       'VéloTempo fixe le prix de la sécurité, le même pour tout le monde. C’est le stress de rouler près de la circulation, plus le coût attendu des blessures.')+'</p>'+
     '<p class="scoringNow">'+tr('Numbers below use your current settings: ','Les valeurs ci-dessous suivent vos réglages : ')+'<b>'+esc(ride)+'</b>. '+
     tr('Change them in Conditions on the map.','Changez-les dans Conditions sur la carte.')+'</p>'+table+
+    '<h3>'+tr('Kinds of riding','Types d’aménagement')+'</h3><p>'+
+    tr('🌳 A path away from traffic, like the Voyageurs Pathway, is the calmest. 🛤️ A path along the curb, like the one beside Rue Jacques-Cartier, keeps you off the road but near it. 🚗 A path crossed by many driveways, like Boulevard de la Cité south of Maloney, means cars turning across it. 🖌️ A painted lane is better than nothing; 🚪 one beside parked cars puts you in the door zone. 🏡 A residential street is calm but lined with parked cars. 🛣️ A paved shoulder gives some room; 😬 no lane and no shoulder gives none. The speed limit and traffic set each street’s level.',
+      '🌳 Un sentier loin de la circulation, comme le sentier des Voyageurs, est le plus calme. 🛤️ Une piste en bordure de rue, comme celle le long de la rue Jacques-Cartier, vous sort de la chaussée mais reste près des autos. 🚗 Une piste coupée de nombreuses entrées charretières, comme sur le boulevard de la Cité au sud de Maloney, est traversée par des autos qui tournent. 🖌️ Une bande peinte vaut mieux que rien; 🚪 à côté d’autos stationnées, elle vous place dans l’ouverture des portières. 🏡 Une rue résidentielle est calme mais bordée d’autos stationnées. 🛣️ Un accotement asphalté donne un peu d’espace; 😬 sans bande ni accotement, aucun. La limite de vitesse et la circulation fixent le niveau de chaque rue.')+'</p>'+
     '<h3>'+tr('Street levels','Niveaux de rue')+'</h3><p>'+
     tr('Streets get a level of traffic stress from 1 (calm local street) to 4 (fast, busy arterial), from the speed limit, the number of lanes, traffic volume and parking in city and OpenStreetMap data. ',
       'Chaque rue reçoit un niveau de stress de 1 (rue locale calme) à 4 (artère rapide et achalandée), selon la limite de vitesse, le nombre de voies, le débit et le stationnement dans les données des villes et d’OpenStreetMap. ')+

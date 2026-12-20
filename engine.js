@@ -172,20 +172,24 @@ const VTRouter = (() => {
 
   // The foot and car profiles exist only for the Daredevil pick (extremes.js).
   // Every profile shares the bicycle server's rate limit.
+  // viaPoint is one point, or a list of points to pass in order. A point with
+  // a radius (metres) snaps only that close: sidepath.js places points on a
+  // path a few metres from the street it follows.
   async function routes(start, end, lang = 'en', signal, viaPoint = null, profile = 'bike') {
     if (signal?.aborted) throw abortError();
-    const requested = viaPoint ? [start,viaPoint,end] : [start,end];
+    const vias = Array.isArray(viaPoint) ? viaPoint : viaPoint ? [viaPoint] : [];
+    const requested = [start, ...vias, end];
     if (!requested.every(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && local(p.lat,p.lon))) return [];
     const points = requested.map(p => p.lon.toFixed(6) + ',' + p.lat.toFixed(6));
     if (new Set(points).size !== requested.length) return [];
     // Restrict road snapping to avoid silently routing from a distant access point.
     // Keep the existing two native alternatives request. Additional candidates
     // come from rate-limited via requests, even on hosts with a low native cap.
-    const alternatives = viaPoint ? 'false' : '2';
+    const alternatives = vias.length ? 'false' : '2';
     if (!['bike','foot','car'].includes(profile)) throw new Error('Unknown profile');
     const base = profile === 'bike' ? osrm : osrm.replace('routed-bike', 'routed-' + profile);
     const url = base + points.join(';') + '?alternatives=' + alternatives +
-      '&overview=full&geometries=geojson&steps=true&radiuses=' + points.map(() => '250').join(';');
+      '&overview=full&geometries=geojson&steps=true&radiuses=' + requested.map(p => String(p.radius || 250)).join(';');
     const data = await request(osrm, url, signal);
     if (['NoRoute', 'NoSegment'].includes(data?.code)) return [];
     if (data?.code !== 'Ok' || !Array.isArray(data.routes)) throw new Error('Unexpected routing response');

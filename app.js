@@ -71,12 +71,17 @@ function percent(r,m){
   return text+tr('%',' %');
 }
 function distance(m){return m<1000?Math.max(m>0?1:0,Math.round(m))+' m':km(m)}
+// Bar of riding types, best first, unknown last.
+const rideOrder=[1,2,3,4,5,6,7,8,9,10,0];
 function mix(r){
-  return '<span aria-hidden="true" class="mix">'+r.infra.totals.map((m,j)=>{
-    const d=VTInfra.kinds[j];
+  const by=r.infra.byRide||[];
+  return '<span aria-hidden="true" class="mix">'+rideOrder.map(j=>{
+    const d=VTInfra.rides[j],m=by[j];
     return m?'<i class="'+d.key+'" style="--c:'+d.color+';flex:'+m+'"></i>':'';
   }).join('')+'</span>';
 }
+// Each riding type opens the longest stretch of its broader kind.
+const rideKind=j=>j===0?4:j<=3?0:j<=5?1:j<=8?2:3;
 function infraSummary(r){
   const [sep,,,,unknown]=r.infra.totals;
   if(r.utility.unmapped)return '<span class="desc">'+tr('Infrastructure unknown','Aménagements inconnus')+'</span>';
@@ -178,9 +183,10 @@ function scoreHelp(){
 }
 function breakdown(r,highlight){
   const data=r.infra, label=fr?'fr':'en';
-  const rows=data.totals.map((m,j)=>{
-    const kind=VTInfra.kinds[j];
-    return m?'<button type="button" data-explore="'+j+'" class="category'+(highlight===j?' pointed':'')+'"><span><i class="key '+kind.key+'" style="--c:'+kind.color+'"></i>'+kind[label]+'</span><span>'+distance(m)+'</span><b>'+percent(r,m)+'</b></button>':'';
+  const by=data.byRide||[];
+  const rows=rideOrder.map(j=>{
+    const ride=VTInfra.rides[j],m=by[j],k=rideKind(j);
+    return m?'<button type="button" data-explore="'+k+'" class="category'+(highlight===k?' pointed':'')+'"><span><i class="key '+ride.key+'" style="--c:'+ride.color+'"></i>'+ride.emoji+' '+ride[label]+'</span><span>'+distance(m)+'</span><b>'+percent(r,m)+'</b></button>':'';
   }).join('');
   const shared=data.shared?tr('Includes ','Inclut ')+distance(data.shared)+tr(' of paths shared with pedestrians. ',' de sentiers partagés avec des piétons. '):'';
   const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
@@ -281,10 +287,10 @@ function stressComparison(r,points,expanded){
   points.forEach(({section,quality,rate,penalty,street,at},i)=>{
     const title=points.length===1?tr('Highest cost per km and in total','Coût maximal par km et au total'):
       i?tr('Highest cost per km','Coût maximal par km'):tr('Highest cost over one stretch','Coût maximal sur une portion');
-    const part=VTInfra.types[section.code],color=VTInfra.kinds[part.kind].color;
+    const ride=VTInfra.rides[section.ride??0],color=ride.color;
     const location=street?tr('Near ','À proximité · ')+esc(street):distance(at)+tr(' from start',' du départ');
     html+='<button data-stress="'+i+'" style="--tone:'+color+'"><strong>'+title+'</strong>'+
-      '<span>'+location+' ›</span><span>'+part[fr?'fr':'en']+(section.level&&[0,3,4].includes(section.code)?' · '+levelName(section.level):'')+' · '+quality+tr('/100 for 1 km','/100 sur 1 km')+'</span>'+
+      '<span>'+location+' ›</span><span>'+ride.emoji+' '+ride[fr?'fr':'en']+(section.level&&[0,3,4].includes(section.code)?' · '+levelName(section.level):'')+' · '+quality+tr('/100 for 1 km','/100 sur 1 km')+'</span>'+
       '<i aria-hidden="true"><i style="width:'+100*penalty/points[0].penalty+'%"></i></i>'+
       '<small>'+distance(section.meters)+' × '+smallCost(rate)+' min/km ≈ <b>'+smallCost(penalty)+' min</b></small></button>';
   });
@@ -323,7 +329,7 @@ function showRoute(i,highlight,tapped,expanded=false){
   const points=VTProfile.stressPoints(r);
   const mapLabel=tr('Map of this route only','Carte de ce trajet seulement');
   let content='<div id="routeMap" class="routeMap" role="img" aria-label="'+mapLabel+'"></div>'+
-    '<p class="routeKey">'+VTRouteMap.legend(r,!fr)+'</p>'+(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
+    '<p class="routeKey">'+VTRouteMap.legend(r,!fr)+'</p>'+(r.sidepath?'<p class="specialNote">'+tr('🛤️ The router first drew this ride on the street. VéloTempo asked again through the path beside it, which takes ','🛤️ Le calculateur traçait d’abord ce trajet sur la rue. VéloTempo l’a relancé par la piste qui la longe, ce qui retire ')+distance(r.sidepath.streets)+tr(' off the street.',' de la rue.')+'</p>':'')+(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
     values(r)+compareRide(r,VTProfile.comparison(ranked()).quickest);
   if(r.infra.spans.length){
     const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
@@ -486,6 +492,9 @@ async function find(exampleSearch=false){
     if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
     routes.forEach((r,i)=>r.color=colors[i]);
     try{await infra}catch{infraUnavailable();return}
+    if(signal.aborted)return;
+    status(tr('Following paths beside streets…','Recherche des pistes le long des rues…'));
+    try{await VTSidepath.follow(routes,...confirmed,tr('en','fr'),signal)}catch{if(signal.aborted)return}
     if(signal.aborted)return;
     state={demo:false,points:state.points,routes,followRank:true,pool};
     const note=routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'';

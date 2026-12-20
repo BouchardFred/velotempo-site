@@ -27,9 +27,15 @@ const VTUtility = (()=>{
   // 4 high, docs/street-scores.md). A road edge with no city record is
   // treated as a level-3 street, never as something calmer than no lane.
   const levelComfort=Object.freeze([35,75,55,35,20]);
-  function comfortFor(code,level=0){
+  // Kinds of riding (VTInfra.kindFor): a path along the curb or crossed by
+  // driveways is closer to cars than a path away from streets (proposals).
+  // A kind only ever makes a path worse: a shared path along the curb keeps
+  // its pedestrians and gains the cars.
+  const kindComfort=Object.freeze({5:80,6:60});
+  function comfortFor(code,level=0,sub=0){
+    if((code===1||code===2)&&kindComfort[sub])return Math.min(base[code],kindComfort[sub]);
     if(code===3)return levelComfort[level||2];
-    if(code===4||code===0)return levelComfort[level||3];
+    if(code===4||code===0)return levelComfort[level||(sub===2?2:3)];
     return base[code];
   }
   // Expected cost of injury, priced the same for every rider and converted
@@ -54,22 +60,31 @@ const VTUtility = (()=>{
     // reference); fatal risk climbs steeply with traffic speed and volume.
     motor:Object.freeze([null,.16,.16,null,null,2,.2]),
     levelMotor:Object.freeze([1.5,.4,.8,1.5,3]),
+    // Paths beside a street (proposals), never better than the path itself:
+    // along the curb, falls as on a bike path (0.59) but cars close by;
+    // crossed by driveways, like a sidewalk (0.87). A lane beside parked
+    // cars: 0.69 / 0.54 = 1.28 times the same lane without them, on major
+    // streets in the same study.
+    kindOdds:Object.freeze({5:.59,6:.87}),
+    kindMotor:Object.freeze({5:.5,6:1}),
+    doorZone:1.28,
     precaution:1            // weight above expected value (proposal: 1)
   });
   const conditionsOf=s=>(s.light==='dark'?.4:0)+(s.weather==='rain'||s.weather==='snow'?.25:0);
-  function injury(code,level=0,s=defaults){
+  function injury(code,level=0,s=defaults,sub=0){
     const roadLike=code===0||code===3||code===4;
-    const lvl=roadLike?(level||(code===3?2:3)):0;
-    const odds=roadLike?safety.levelOdds[lvl]:safety.odds[code];
-    const motor=roadLike?safety.levelMotor[lvl]:safety.motor[code];
+    const lvl=roadLike?(level||(code===3||sub===2?2:3)):0;
+    const path=(code===1||code===2)&&safety.kindOdds[sub]!=null;
+    const odds=(roadLike?safety.levelOdds[lvl]:path?Math.max(safety.odds[code],safety.kindOdds[sub]):safety.odds[code])*(code===3&&sub===3?safety.doorZone:1);
+    const motor=roadLike?safety.levelMotor[lvl]:path?Math.max(safety.motor[code],safety.kindMotor[sub]):safety.motor[code];
     const minutes=rate=>rate/safety.tripKm*safety.vsl/(safety.hourValue/60);
     const death=minutes(safety.deathsPerTrip)*motor;
     const hospital=minutes(safety.hospitalPerTrip*safety.trafficShare)*safety.hospitalShare*odds/safety.average;
     return (death+hospital)*(1+conditionsOf(s))*safety.precaution;
   }
   // Safety cost per km (stress + expected injury) for one code and level.
-  function perKm(code,level=0,s=defaults){
-    return density(comfortFor(code,level),s).rate+injury(code,level,s);
+  function perKm(code,level=0,s=defaults,sub=0){
+    return density(comfortFor(code,level,sub),s).rate+injury(code,level,s,sub);
   }
   // The safety score rates each km, not the trip length: 100 is separated
   // path in dry daylight, 20 a level-4 arterial with no lane. Time is ranked
@@ -83,19 +98,24 @@ const VTUtility = (()=>{
     const shared=Math.min(totals[0],Math.max(0,r.infra?.shared||0));
     const metres=r.infra?.byCode||[totals[4],totals[0]-shared,shared,totals[1],totals[2],totals[3],0];
     const byLevel=r.infra?.byLevel||metres.map(m=>[m,0,0,0,0]);
+    // Pieces by code, level and kind; older callers have levels only.
+    const pieces=metres.map(()=>[]);
+    if(r.infra?.byPiece)for(const [k,m] of Object.entries(r.infra.byPiece)){
+      const [code,level,sub]=k.split('.').map(Number);
+      if(m&&pieces[code])pieces[code].push([level,sub,m]);
+    }else byLevel.forEach((row,code)=>row.forEach((m,level)=>{if(m)pieces[code].push([level,0,m])}));
     let stress=0,conditions=0,risk=0;
     // A walking or driving line may use sidewalks, ramps or highways the bike
     // data never describes: its unknown edges count as a level-4 street.
     const offBike=r.router==='foot'||r.router==='car';
     const parts=metres.map((meters,code)=>{
       let penalty=0,harm=0,weather=0;
-      const levels=byLevel[code].map((m,raw)=>{
-        if(!m)return null;
+      const levels=pieces[code].map(([raw,sub,m])=>{
         const level=!code&&!raw&&offBike?4:raw;
-        const d=density(comfortFor(code,level),s),hurt=injury(code,level,s)*m/1000;
+        const d=density(comfortFor(code,level,sub),s),hurt=injury(code,level,s,sub)*m/1000;
         penalty+=d.rate*m/1000;weather+=d.weather*m/1000;harm+=hurt;
-        return {level,meters:m,quality:d.quality,rate:d.rate,riskRate:hurt*1000/m};
-      }).filter(Boolean);
+        return {level,sub,meters:m,quality:d.quality,rate:d.rate,riskRate:hurt*1000/m};
+      });
       // A code's rate is its metre-weighted average over street levels.
       const km=meters/1000,d=density(comfortFor(code),s);
       const rate=km?penalty/km:d.rate,riskRate=km?harm/km:injury(code,0,s);
@@ -206,6 +226,6 @@ const VTUtility = (()=>{
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,base,halfLife,score,safetyScore,levelComfort,comfortFor,perKm,thickness,density,safety,injury,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,safetyScore,levelComfort,kindComfort,comfortFor,perKm,thickness,density,safety,injury,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

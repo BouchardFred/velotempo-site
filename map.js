@@ -223,9 +223,14 @@ const VTMap = (() => {
     const legend=by('legend');
     legend.hidden=network||!!inspection||!infrastructure||!hasRoutes;
     distanceBar(k);
-    if(!legend.hidden && legend.lang!==(state.fr?'fr':'en')){
-      legend.lang=state.fr?'fr':'en';
-      legend.innerHTML=VTInfra.kinds.map((d,j)=>'<span data-kind="'+j+'"><i class="key '+d.key+'" style="--c:'+d.color+'"></i>'+d[legend.lang]+'</span>').join('');
+    // The key lists the riding types on the routes shown, best first.
+    const used=new Set(state.routes.flatMap(r=>(r.infra?.sections||[]).map(x=>x.ride)));
+    const keyFor=(state.fr?'fr':'en')+[...used].sort().join();
+    if(!legend.hidden && legend.lang!==keyFor){
+      legend.lang=keyFor;
+      const lang=state.fr?'fr':'en';
+      legend.innerHTML=VTInfra.rides.map((d,j)=>[d,j]).filter(([,j])=>used.has(j)).sort((a,b)=>(a[1]||99)-(b[1]||99))
+        .map(([d,j])=>'<span data-ride="'+j+'" title="'+d[lang]+'"><i class="key '+d.key+'" style="--c:'+d.color+'"></i>'+d.emoji+' '+d.short[lang]+'</span>').join('');
     }
     legend.querySelector('.over')?.classList.remove('over');
     if(network){
@@ -245,10 +250,10 @@ const VTMap = (() => {
       const baseWidth=(i===active?6.8:4.7)*(w<540?.82:1);
       svg('polyline',{...path,stroke:'white','stroke-width':baseWidth+3.6});
       const pieces=infrastructure||inspection?r.infra.sections:[{from:0,to:pts.length-1}];
-      for(const {from,to,kind,code} of pieces){
+      for(const {from,to,kind,code,ride} of pieces){
         const quality=r.utility.parts[code]?.quality;
         const width=code==null?baseWidth:baseWidth*VTUtility.thickness(quality);
-        const item=VTInfra.kinds[kind];
+        const item=VTInfra.rides[ride]??VTInfra.kinds[kind];
         const shape={...path,points:points.slice(from,to+1).join(' ')};
         const here=inspection&&from>=inspection.span.from&&to<=inspection.span.to;
         if(here)svg('polyline',{...shape,stroke:'#143337','stroke-width':width+6});
@@ -260,9 +265,11 @@ const VTMap = (() => {
         const hit=svg('polyline',{...shape,stroke:'transparent','stroke-width':16,style:'pointer-events:stroke;cursor:pointer','data-idx':i,'data-from':from,'data-kind':kind??''});
         if(item){
           const title=document.createElementNS(ns,'title');
-          title.textContent=VTInfra.types[code][state.fr?'fr':'en']+(quality==null?'':' · '+quality+'/100'+(state.fr?' sur 1 km':' for 1 km'));hit.append(title);
-          hit.onpointerenter=()=>legend.children[kind]?.classList.add('over');
-          hit.onpointerleave=()=>legend.children[kind]?.classList.remove('over');
+          const label=ride==null?VTInfra.types[code][state.fr?'fr':'en']:VTInfra.rides[ride].emoji+' '+VTInfra.rides[ride][state.fr?'fr':'en'];
+          title.textContent=label+(quality==null?'':' · '+quality+'/100'+(state.fr?' sur 1 km':' for 1 km'));hit.append(title);
+          const keyItem=()=>legend.querySelector('[data-ride="'+ride+'"]');
+          hit.onpointerenter=()=>keyItem()?.classList.add('over');
+          hit.onpointerleave=()=>keyItem()?.classList.remove('over');
         }
       }
     }

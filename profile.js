@@ -111,7 +111,45 @@ const VTProfile=(()=>{
       points:i?points.slice().reverse():points
     }));
   }
+  // Hautes-Plaines. The divided road and the north path use separate chains.
+  // OSM 1254088040 eastbound and 192005738 westbound, before the eastern loop.
+  const hautesEast=[
+    [-75.756733,45.471385],[-75.755506,45.471339],[-75.754943,45.471319],
+    [-75.754576,45.471305],[-75.753835,45.471270],[-75.753566,45.471257]
+  ];
+  const hautesWest=[
+    [-75.753552,45.471380],[-75.753720,45.471393],[-75.754022,45.471406],
+    [-75.754342,45.471421],[-75.754753,45.471436],[-75.756604,45.471505]
+  ];
+  // 1530558319 between the crossings, then the two Citadelle arms and island.
+  const hautesPath=[
+    [-75.756544,45.471574],[-75.756508,45.471574],[-75.756185,45.471559],
+    [-75.754550,45.471496],[-75.754278,45.471483],[-75.753627,45.471450]
+  ];
+  const citadelleCrossing=[
+    [-75.756966,45.471589],[-75.756885,45.471587],[-75.756824,45.471585],
+    [-75.756679,45.471580],[-75.756609,45.471578],[-75.756544,45.471574]
+  ];
+  const hautesStreet='Boulevard des Hautes-Plaines';
   const streetsReviewed=[
+    {id:'hautes-east',street:hautesStreet,points:hautesEast,
+     en:['East to Rue de l’Arche · 50 km/h limit','The shared path is across the median and the westbound roadway, on your left. Beyond Rue de l’Arche the road loops back, while the path continues east.'],
+     fr:['Vers la rue de l’Arche · Limite de 50 km/h','La piste polyvalente est à gauche, au-delà du terre-plein et de la chaussée en direction ouest. Après la rue de l’Arche, la rue fait une boucle et la piste continue vers l’est.']},
+    {id:'hautes-west',street:hautesStreet,points:hautesWest,
+     en:['West to Avenue de la Citadelle · 50 km/h limit','The shared path runs beside the road on your right. Vehicles turning right onto Avenue de la Citadelle cross the path.'],
+     fr:['Vers l’avenue de la Citadelle · Limite de 50 km/h','La piste polyvalente longe la chaussée à droite. Les véhicules qui tournent à droite sur l’avenue de la Citadelle coupent la piste.']},
+    {id:'hautes-path-east',street:hautesStreet,points:hautesPath,
+     en:['Shared path toward Rue de l’Arche','The boulevard is on your right. A zebra crossing marks the route across Rue de l’Arche, where vehicles turn across the path.'],
+     fr:['Piste vers la rue de l’Arche','Le boulevard est à droite. Un passage à bandes blanches traverse la rue de l’Arche. Les véhicules qui tournent croisent la piste.']},
+    {id:'hautes-path-west',street:hautesStreet,points:hautesPath.slice().reverse(),
+     en:['Shared path toward Avenue de la Citadelle','The boulevard is on your left. A footpath from the parking lot joins on your right before the two crossings at Avenue de la Citadelle.'],
+     fr:['Piste vers l’avenue de la Citadelle','Le boulevard est à gauche. Un passage piétonnier venant du stationnement rejoint la piste à droite avant les deux traversées de l’avenue de la Citadelle.']},
+    {id:'citadelle-cross-east',street:hautesStreet,points:citadelleCrossing,
+     en:['Crossing Avenue de la Citadelle eastbound','The path crosses traffic heading toward the boulevard first. Across the island, it crosses traffic turning off the boulevard.'],
+     fr:['Traversée de l’avenue de la Citadelle vers l’est','La piste croise d’abord les véhicules qui se dirigent vers le boulevard. Après l’îlot, elle croise ceux qui quittent le boulevard.']},
+    {id:'citadelle-cross-west',street:hautesStreet,points:citadelleCrossing.slice().reverse(),
+     en:['Crossing Avenue de la Citadelle westbound','The path crosses traffic turning off the boulevard first. Across the island, it crosses traffic heading toward the boulevard.'],
+     fr:['Traversée de l’avenue de la Citadelle vers l’ouest','La piste croise d’abord les véhicules qui quittent le boulevard. Après l’îlot, elle croise ceux qui se dirigent vers le boulevard.']},
     ...vernonBlock(0,6,
       ['from-pink',['Leaving Chemin Pink','The first driveway is on the left, about 35 m past Chemin Pink. Entrances to businesses follow on both sides of the road.'],
        ['Depuis le chemin Pink','La première entrée est à gauche, environ 35 m après le chemin Pink. D’autres entrées commerciales se trouvent ensuite des deux côtés de la rue.']],
@@ -428,7 +466,7 @@ const VTProfile=(()=>{
     for(const section of route.infra.sections){
       if(!section.code)continue;
       const part=route.utility.parts[section.code];
-      const here=part.levels?.find(l=>l.level===(section.level||0))||part;
+      const here=part.levels?.find(l=>l.level===(section.level||0)&&(l.sub||0)===(section.sub||0))||part;
       const {quality}=here,rate=here.rate+(here.riskRate||0);
       if(quality==null||!rate)continue;
       const penalty=rate*section.meters/1000;

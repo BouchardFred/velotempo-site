@@ -16,10 +16,37 @@ const VTInfra=(()=>{
     ['Painted lane','Bande peinte'],['No bike lane','Sans bande'],
     ['Crossing','Traversée'],['Dismount / steps','À pied / escalier']
   ].map(([en,fr],code)=>({en,fr,kind:group[code]}));
+  // Kinds of riding Fred asked to tell apart (21 December 2026), from the
+  // third byte of VTStreetFills (tools/fill_facilities.py): 1 residential
+  // street, 2 shoulder, 3 lane in the door zone, 4 street with a separate path
+  // beside it, 5 path beside a street, 6 path beside a street crossed by
+  // driveways. 0 on a path means away from streets.
+  // Kinds of riding, best to worst, with short names for the map key.
+  const rides=[
+    ['unknown','❓','#637287','Unknown','Inconnu','Unknown','Inconnu'],
+    ['trail','🌳','#0b6e4f','Path away from traffic','Sentier loin des autos','Trail','Sentier'],
+    ['curb','🛤️','#2a9d8f','Path along the curb','Piste en bordure de rue','Curbside path','Piste en bordure'],
+    ['driveways','🚗','#84a93a','Path crossed by driveways','Piste coupée d’entrées','Driveways','Entrées'],
+    ['paint','🖌️','#e9a825','Painted lane','Bande peinte','Paint','Peinture'],
+    ['door','🚪','#e76f1c','Lane in the door zone','Bande côté portières','Door zone','Portières'],
+    ['residential','🏡','#4f7cc4','Residential street','Rue résidentielle','Residential','Résidentielle'],
+    ['shoulder','🛣️','#b5577e','Paved shoulder','Accotement asphalté','Shoulder','Accotement'],
+    ['traffic','😬','#cf2e3d','No lane, no shoulder','Ni bande ni accotement','Traffic','Circulation'],
+    ['crossing','🚦','#7457b3','Crossing','Traversée','Crossing','Traversée'],
+    ['walk','🚶','#9b88c9','Walk your bike','À pied','Walk','À pied']
+  ].map(([key,emoji,color,en,fr,shortEn,shortFr])=>({key,emoji,color,en,fr,short:{en:shortEn,fr:shortFr}}));
+  function rideOf(code,sub){
+    if(code===1||code===2)return sub===5?2:sub===6?3:1;
+    if(code===3)return sub===3?5:4;
+    if(code===4)return sub===1?6:sub===2?7:8;
+    if(code===5)return 9;
+    if(code===6)return 10;
+    return 0;
+  }
   const id=(x,y)=>x*1000000+(y-45000000);
   const position=p=>id(Math.round(p[0]*1e6),Math.round(p[1]*1e6));
-  // A wide table (VTStreetFills) carries a second flags byte per record:
-  // street levels, returned above the facility code (code + 8 × level).
+  // A wide table (VTStreetFills) carries two more bytes per record: street
+  // levels and kinds of riding, returned as code + 8 × level + 64 × kind.
   function decode(data,wide=false){
     const index=new Map();
     const bytes=atob(data);
@@ -41,8 +68,8 @@ const VTInfra=(()=>{
       index.set(a,{end:b,code:c,next:head});
     }
     while(at<bytes.length){
-      const flags=bytes.charCodeAt(at++),more=wide?bytes.charCodeAt(at++):0,n=unsigned();
-      const ahead=(flags>>3)|(more>>3)<<3,back=(flags&7)|(more&7)<<3;
+      const flags=bytes.charCodeAt(at++),more=wide?bytes.charCodeAt(at++):0,sort=wide?bytes.charCodeAt(at++):0,n=unsigned();
+      const ahead=(flags>>3)|(more>>3)<<3|(sort>>3)<<6,back=(flags&7)|(more&7)<<3|(sort&7)<<6;
       let last;
       for(let j=0;j<n;j++){
         x+=signed();y+=signed();
@@ -71,7 +98,7 @@ const VTInfra=(()=>{
   // Street levels of traffic stress, packed by tools/fill_facilities.py:
   // code → [in traffic, with a painted lane]. 0 means no city record.
   const levelPairs=Object.freeze([null,[1,2],[2,2],[3,2],[3,3],[4,2],[4,3],[4,4]]);
-  let street=()=>0;
+  let street=()=>0,sort=()=>0;
   function script(src){
     return new Promise((resolve,reject)=>{
       const el=document.createElement('script');
@@ -101,9 +128,9 @@ const VTInfra=(()=>{
     if(filled()){
       try{
         const both=decode(VTStreetFills,true);
-        fill=(a,b)=>both(a,b)&7;street=(a,b)=>both(a,b)>>3;
+        fill=(a,b)=>both(a,b)&7;street=(a,b)=>both(a,b)>>3&7;sort=(a,b)=>both(a,b)>>6;
         winter=decode(VTWinterCodes);
-      }catch{fill=winter=street=()=>0}
+      }catch{fill=winter=street=sort=()=>0}
     }
     lookup=(a,b)=>base(a,b)||fill(a,b);
   }
@@ -113,19 +140,31 @@ const VTInfra=(()=>{
     tables();
     return season==='winter'?(a,b)=>winter(a,b)||lookup(a,b):lookup;
   }
-  // The street's level for the way a code rides it: a painted lane uses the
-  // lane level; no lane and unknown use the level in traffic.
-  function levelFor(a,b,code){
+  // The street's level for the way a code rides it: a painted lane and a
+  // paved shoulder use the lane level; no lane and unknown use the level in
+  // traffic (level of traffic stress counts a shoulder as a lane).
+  function levelFor(a,b,code,sub=kindFor(a,b,code)){
     if(code!==0&&code!==3&&code!==4)return 0;
     if(!lookup)return 0;
     const pair=levelPairs[street(a,b)];
-    return pair?pair[code===3?1:0]:0;
+    return pair?pair[code===3||sub===2?1:0]:0;
+  }
+  // The kind of riding on an edge, kept only where it fits the code: path
+  // kinds on paths, street kinds on streets.
+  function kindFor(a,b,code){
+    if(!lookup)return 0;
+    const k=sort(a,b);
+    if(code===1||code===2)return k===5||k===6?k:0;
+    if(code===3)return k===3||k===4?k:0;
+    if(code===4)return k>=1&&k<=4?k:0;
+    return 0;
   }
   function analyze(r,getCode,season='summer'){
     getCode??=codeFor(season);
     const pts=r.coordinates, spans=[], sections=[], offsets=[0], totals=kinds.map(()=>0), byCode=types.map(()=>0);
-    // Metres by code and street level (0 = no city record), for codes 0, 3, 4.
-    const byLevel=types.map(()=>[0,0,0,0,0]);
+    // Metres by code and street level (0 = no city record), for codes 0, 3, 4,
+    // by riding type, and by code, level and kind together ("code.level.kind").
+    const byLevel=types.map(()=>[0,0,0,0,0]),byRide=rides.map(()=>0),byPiece={};
     let length=0,shared=0;
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i];
@@ -133,11 +172,12 @@ const VTInfra=(()=>{
       offsets.push(length+m);
       if(!m)continue;
       const raw=getCode(a,b),code=group[raw]===undefined?0:raw,kind=group[code];
-      const level=levelFor(a,b,code);
-      byCode[code]+=m;byLevel[code][level]+=m;
+      const sub=kindFor(a,b,code),level=levelFor(a,b,code,sub),ride=rideOf(code,sub);
+      byCode[code]+=m;byLevel[code][level]+=m;byRide[ride]+=m;
+      const piece=code+'.'+level+'.'+sub;byPiece[piece]=(byPiece[piece]||0)+m;
       const section=sections.at(-1);
-      if(section&&section.code===code&&section.level===level){section.to=i;section.meters+=m}
-      else sections.push({from:i-1,to:i,code,kind,level,meters:m});
+      if(section&&section.code===code&&section.level===level&&section.sub===sub){section.to=i;section.meters+=m}
+      else sections.push({from:i-1,to:i,code,kind,level,sub,ride,meters:m});
       length+=m;totals[kind]+=m;
       if(code===2)shared+=m;
       const last=spans.at(-1);
@@ -145,11 +185,12 @@ const VTInfra=(()=>{
       else spans.push({from:i-1,to:i,kind,meters:m});
     }
     const scale=length?r.meters/length:1;
-    if(!length)byCode[0]=byLevel[0][0]=totals[4]=r.meters;
+    if(!length){byCode[0]=byLevel[0][0]=byRide[0]=totals[4]=r.meters;byPiece['0.0.0']=r.meters}
+    for(const k in byPiece)byPiece[k]*=scale;
     for(const section of sections)section.meters*=scale;
     for(const s of spans)s.meters*=scale;
-    return {spans,sections,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
+    return {spans,sections,byRide:byRide.map(n=>n*scale),byPiece,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
   }
-  return {kinds,types,levelPairs,analyze,decode,load,loaded,codeFor,levelFor};
+  return {kinds,types,rides,rideOf,levelPairs,analyze,decode,load,loaded,codeFor,levelFor,kindFor};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;
