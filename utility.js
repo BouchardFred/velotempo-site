@@ -76,16 +76,25 @@ const VTUtility = (()=>{
     }
     return result;
   }
+  // Riding speed in km/h and effort in equivalent minutes per km.
+  function speed(settings={}){
+    const s={...defaults,...settings};
+    return (s.pace||{town:16,road:21,electric:20}[s.bike])*
+      ({winter:.75,summer:1,spring:.95,fall:.95}[s.season])*
+      ({dry:1,rain:.9,snow:.68}[s.weather])*
+      ({none:1,light:.96,heavy:s.bike==='electric'?.93:.84}[s.load]);
+  }
+  function effortRate(settings={}){
+    const s={...defaults,...settings};
+    return (s.bike==='electric'?.05:.22)*(s.load==='heavy'?1.7:1);
+  }
   function evaluate(routes,settings={},baseline=null){
     const s={...defaults,...settings};
     const reliability=baseline?.bikePremium??0;
     const crowd=s.crowd==='auto' ? (s.weather==='rain'||s.weather==='snow'?'quiet':
       s.season==='summer'&&(s.day==='weekend'||s.period==='evening')?'busy':
       s.period==='evening'||s.season==='summer'?'moderate':'quiet') : s.crowd;
-    const pace=(s.pace||{town:16,road:21,electric:20}[s.bike])*
-      ({winter:.75,summer:1,spring:.95,fall:.95}[s.season])*
-      ({dry:1,rain:.9,snow:.68}[s.weather])*
-      ({none:1,light:.96,heavy:s.bike==='electric'?.93:.84}[s.load]);
+    const pace=speed(s);
     const pathPace=Math.min(pace,{quiet:20,moderate:16,busy:12}[crowd]);
     return routes.map(r=>{
       // Only the mapped shared portion is constrained by the crowd setting.
@@ -95,7 +104,7 @@ const VTUtility = (()=>{
       const longestGap=r.profile?.longest[2]?.meters||0;
       const overLimit=s.gapLimit!=='any' && longestGap>Number(s.gapLimit)+1e-6;
       const {unmapped,conditions,stress,parts}=exposure(r,s);
-      const effort=r.meters/1000*(s.bike==='electric'?.05:.22)*(s.load==='heavy'?1.7:1);
+      const effort=r.meters/1000*effortRate(s);
       const cost=minutes+stress+effort+reliability;
       return {minutes,unmapped,excluded:overLimit,reason:overLimit?'gap':null,
         mix,stress,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,
@@ -126,6 +135,6 @@ const VTUtility = (()=>{
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,base,halfLife,score,thickness,density,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,thickness,density,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

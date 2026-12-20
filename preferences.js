@@ -18,6 +18,7 @@ function updateSummary(){
   $('summary').textContent=['bike','weather','light'].map(key=>fieldLabel(key,p[key])).join(' · ');
   if(p.gapLimit!=='any')$('summary').textContent+=' · '+tr('Lane limit ','Limite ')+distance(Number(p.gapLimit));
   drawConditions();
+  renderScoring();
   $('notice').hidden=true;
   const notices=[];
   if(p.season==='winter')notices.push(tr('Winter follows the cities’ winter networks: an uncleared lane counts as no lane, an uncleared path as walking. Conditions change daily.','L’hiver suit les réseaux hivernaux des villes : une bande non déneigée compte comme sans bande, un sentier non déneigé comme à pied. Les conditions varient chaque jour.'));
@@ -122,39 +123,55 @@ function costBreakdown(u){
     '<p>'+tr('Time ','Durée ')+amount(u.minutes)+tr(' + stress ',' + stress ')+amount(u.stress)+tr(' + effort ',' + effort ')+amount(u.effort)+
 ' ≈ <b>'+amount(u.cost)+tr(' equivalent min',' min équiv.')+'</b></p>'+unknownNote(u);
 }
-function renderComparison({quickest,top}){
-  const list=state.routes;
-  $('comparison').hidden=!list.length;
-  if(!list.length){$('comparison').innerHTML='';return}
-  const number=x=>x.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1});
-  const candidates=VTProfile.scored(list);
-  const header=[tr('Route','Trajet'),tr('Time','Temps'),tr('Avg. speed','Vitesse moy.'),tr('Stress*','Stress*'),tr('Effort*','Effort*'),tr('Total*','Total*'),tr('Route score','Note du trajet')];
-  let html='<details class="compareDetails"><summary>'+tr('Compare scores and assumptions','Comparer les notes et les hypothèses')+'</summary><div class="heading"><button id="weights">'+tr('Edit preferences','Mes préférences')+'</button></div>';
-  if(!quickest)html+='<p>'+tr('All the routes found exceed your limits.','Tous ces trajets dépassent vos limites.')+'</p>';
-  if(list.some(r=>r.utility.unmapped))html+='<p>'+tr('A route with no classified infrastructure can set the quickest time but receives no score.','Un trajet sans données sur les aménagements peut servir de référence pour la durée minimale, mais ne reçoit aucune note.')+'</p>';
-  if(candidates.length>1){
-    if(!top)html+='<p>'+tr('The two leading options are within one equivalent minute. Treat them as a tie.','Moins d’une minute équivalente sépare les deux premiers trajets. Considérez-les à égalité.')+'</p>';
-    else html+='<p>'+tr('Top route score','Meilleure note du trajet')+' · <b>'+esc(name(top,list.indexOf(top)))+'</b> · '+(quickest===top?tr('Quickest','Le plus rapide'):timeDifference(top,quickest)+tr(' vs. quickest',' par rapport au plus rapide'))+'</p>';
-  }
-  html+='<div class="tablewrap"><table><thead><tr>'+header.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>';
-  list.forEach((r,i)=>{
-    const u=r.utility;
-    const note=u.unmapped?tr('Infrastructure unknown','Aménagements inconnus'):conditionNote(u);
-    const score=u.excluded?tr('Excluded','Exclu'):u.unmapped?costText(r):u.score+'/100';
-    const estimate=x=>u.unmapped?'—':number(x);
-    html+='<tr><td><button data-n="'+i+'">'+esc(name(r,i))+'</button><small>'+note+'</small></td><td>'+minutes(r)+' min</td><td>'+number(r.meters*.06/u.minutes)+' km/h</td><td>'+estimate(u.stress)+'</td><td>'+estimate(u.effort)+'</td><td>'+estimate(u.cost)+'</td><td><b>'+score+'</b></td></tr>';
-  });
-  html+='</tbody></table></div><p class="fine">'+tr('* Minute equivalents. Higher scores reflect your preferences, not measured safety.','* Équivalents en minutes. Une note élevée traduit vos préférences, pas une mesure de la sécurité.')+'</p>';
-  html+='<details><summary>'+tr('How the score works','Calcul de la note')+'</summary><p>'+stressHelp()+'</p><p>'+
-    tr('Trip score = 100 × 2^(−total / 25). A trip that costs 25 equivalent minutes scores 50. At 50 minutes it scores 25. Cost breaks ties before rounding. The scale is experimental.',
-       'Note du trajet = 100 × 2^(−total / 25). Un trajet de 25 minutes équivalentes vaut 50. À 50 minutes, la note passe à 25. Le coût avant arrondissement départage les égalités. Cette échelle est expérimentale.')+
-    '</p><p>'+tr('For a 1 km comfort rating q out of 100, the stress rate is −ln(q / 100) times your 10 km detour setting divided by 10 ln(3). Calculations use unrounded values. Unknowns use 60% of your per-km allowance.',
-       'Pour un confort q sur 100 sur 1 km, le taux de stress vaut −ln(q / 100) multiplié par votre détour sur 10 km et divisé par 10 ln(3). Les calculs précèdent l’arrondissement. Les portions inconnues utilisent 60 % de votre budget par km.')+
-    '</p><p>'+tr('The route uses the type mapped in your direction by OpenStreetMap. The city layer also considers reported width and proximity to major roads. Their ratings can differ.',
-      'Le trajet utilise le type indiqué par OpenStreetMap dans votre direction. La carte municipale tient aussi compte de la largeur et de la proximité des grandes routes. Les notes peuvent donc différer.')+'</p>';
-  html+='</details></details>';$('comparison').innerHTML=html;
-  $('weights').onclick=editPreferences;
-  $('comparison').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>showRoute(+b.dataset.n));
+// The folded explanation at the bottom of the planner. Its numbers follow
+// the current ride settings, so the Conditions panel changes them at once.
+function renderScoring(){
+  const body=document.getElementById('scoringBody');
+  if(!body)return;
+  const p=preferences,U=VTUtility,types=VTInfra.types;
+  const n=(x,d=1)=>x.toLocaleString(fr?'fr-CA':'en-CA',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const rate=q=>U.density(q,p).rate,comfort=q=>U.density(q,p).quality;
+  const name=code=>tr(types[code].en,types[code].fr);
+  const rows=[1,2,3,4,5,6].map(code=>[name(code),comfort(U.base[code]),rate(U.base[code])]);
+  rows.push([tr('Unknown','Inconnu'),null,rate(null)]);
+  const table='<div class="tablewrap"><table class="scoringTable"><thead><tr><th>'+tr('What you ride on','Aménagement')+'</th><th>'+
+    tr('Comfort for 1 km','Confort sur 1 km')+'</th><th>'+tr('Stress per km','Stress par km')+'</th></tr></thead><tbody>'+
+    rows.map(([label,q,r])=>'<tr><td>'+label+'</td><td>'+(q==null?'—':q+'/100')+'</td><td>'+n(r,2)+' min</td></tr>').join('')+'</tbody></table></div>';
+  const path=rate(U.base[1]),road=rate(U.base[4]),unknown=rate(null);
+  const ride=['bike','season','weather','light'].map(key=>fieldLabel(key,p[key])).join(' · ');
+  body.innerHTML=
+    '<p>'+tr('Each route gets a cost in equivalent minutes: riding time, plus stress, plus effort. The score turns that cost into a number out of 100:',
+      'Chaque trajet reçoit un coût en minutes équivalentes : la durée, plus le stress, plus l’effort. La note convertit ce coût sur 100 :')+
+    ' <b>'+tr('score','note')+' = 100 × 2<sup>−'+tr('cost','coût')+' / 25</sup></b>. '+
+    tr('A route that costs 25 equivalent minutes scores 50; at 50 minutes it scores 25. A higher score means a better fit with your settings. It does not measure safety.',
+      'Un trajet de 25 minutes équivalentes obtient 50; à 50 minutes, il obtient 25. Une note plus haute correspond mieux à vos réglages. Elle ne mesure pas la sécurité.')+'</p>'+
+    '<p class="scoringNow">'+tr('Numbers below use your current settings: ','Les valeurs ci-dessous suivent vos réglages : ')+'<b>'+esc(ride)+'</b>. '+
+    tr('Change them in Conditions on the map.','Changez-les dans Conditions sur la carte.')+'</p>'+
+    '<h3>'+tr('Time','Durée')+'</h3><p>'+
+    tr('Riding time comes from the OSRM bike route, adjusted to your bike and the conditions: ','La durée vient du trajet vélo d’OSRM, ajustée à votre vélo et aux conditions : ')+
+    '<b>'+n(U.speed(p))+' km/h</b> '+tr('right now. Busy summer paths can slow you down.','en ce moment. Les sentiers achalandés l’été peuvent vous ralentir.')+'</p>'+
+    '<h3>'+tr('Stress','Stress')+'</h3><p>'+
+    tr('Every kilometre adds stress, depending on what you ride on. A comfort rating for 1 km sets the rate.',
+      'Chaque kilomètre ajoute du stress selon l’aménagement. Un confort noté pour 1 km fixe le taux.')+'</p>'+table+
+    '<p>'+tr('For example, 1 km on the Voyageurs Pathway adds ','Par exemple, 1 km sur le sentier des Voyageurs ajoute ')+'<b>'+n(path,2)+' min</b>'+
+    tr(' of stress; 1 km on Boulevard Maloney Ouest, where there is no bike lane, adds ',' de stress; 1 km sur le boulevard Maloney Ouest, sans bande cyclable, ajoute ')+'<b>'+n(road,2)+' min</b>. '+
+    tr('In dry daylight the gap is set by your comfort preference: you would ride ','Par temps sec et de jour, l’écart découle de votre préférence de confort : vous feriez ')+
+    p.comfort+tr(' extra minutes to swap 10 km without a lane for a separated path.',' minutes de plus pour remplacer 10 km sans bande par une piste séparée.')+'</p>'+
+    '<p>'+tr('After dark adds 40% to stress and rain or snow adds 25%. In winter, a lane the city does not clear counts as no lane, and an uncleared path counts as walking.',
+      'La nuit ajoute 40 % au stress, la pluie ou la neige 25 %. L’hiver, une bande que la ville ne déneige pas compte comme sans bande, et un sentier non déneigé compte comme de la marche.')+'</p>'+
+    '<h3>'+tr('Effort','Effort')+'</h3><p><b>'+n(U.effortRate(p),2)+' min</b> '+
+    tr('per km. An e-bike takes much less; a heavy load takes more.','par km. Un vélo électrique en demande bien moins; une lourde charge, davantage.')+'</p>'+
+    '<h3>'+tr('Unknown streets','Rues inconnues')+'</h3><p>'+
+    tr('Where no data says what is there, the model uses ','Là où aucune donnée ne décrit la rue, le modèle utilise ')+'<b>'+n(unknown,2)+' min</b>'+
+    tr(' per km, whatever the light or weather. That is less than a street with no lane, so a route with many unknown stretches can look better than it is. Each card shows its unknown share.',
+      ' par km, peu importe la lumière ou la météo. C’est moins qu’une rue sans bande : un trajet avec beaucoup de portions inconnues peut donc paraître meilleur qu’il ne l’est. Chaque carte indique sa part inconnue.')+'</p>'+
+    '<h3>💀 '+tr('Daredevil','Casse-cou')+' · 🫧 '+tr('Bubble wrap','Papier bulle')+'</h3><p>'+
+    tr('Daredevil is the quickest line found, including walking and driving lines, with no thought for risk or rules. It is for fun, not advice. Bubble wrap is the route with the least riding beside traffic, up to three times the shortest distance.',
+      'Casse-cou est le trajet le plus rapide trouvé, y compris à pied ou en voiture, sans égard au risque ni aux règles. C’est pour s’amuser, pas un conseil. Papier bulle est le trajet qui roule le moins à côté de la circulation, jusqu’à trois fois la distance la plus courte.')+'</p>'+
+    '<p class="fine">'+tr('Street types come from OpenStreetMap, the cities of Gatineau and Ottawa, and the NCC. The comfort ratings are working assumptions.',
+      'Les types de rue viennent d’OpenStreetMap, des villes de Gatineau et d’Ottawa, et de la CCN. Les notes de confort sont des hypothèses de travail.')+
+    ' <button id="weights">'+tr('More ride settings','Autres réglages')+'</button></p>';
+  document.getElementById('weights').onclick=editPreferences;
 }
 document.getElementById('settings').onclick=editPreferences;
 

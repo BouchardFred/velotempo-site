@@ -209,7 +209,7 @@ function render(keep=false,{keepChoice=false}={}){
   if(!state.demo&&state.pool)state.routes.push(...VTExtremes.pick(state.routes,state.pool,preferences));
   if(selection>=state.routes.length)selection=0;
   if(!keepChoice&&state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
-  setMap(keep);updateSummary();renderComparison(comparison);
+  setMap(keep);updateSummary();
   const count=rankedCount;
   $('compare').hidden=state.demo||!count;
   $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');

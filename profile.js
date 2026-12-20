@@ -2,12 +2,198 @@
    Street labels are approximate OSRM step names, never evidence for a facility. */
 const VTProfile=(()=>{
   // December 2026. Adapted from Ville de Gatineau, VOIE_PUBLIQUE,
-  // TROTTOIR and PISTE_CYCLABLE (https://creativecommons.org/licenses/by/4.0/)
+  // TROTTOIR, PISTE_CYCLABLE and the winter network (https://creativecommons.org/licenses/by/4.0/)
   // and © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
   // Cross-checked against Gouvernement du Québec, Orthomosaïque Outaouais
-  // 20 cm, 9 November 2024. Notes describe the matched road only.
+  // 20 cm, 9 November 2024. Each note covers one directed stretch of road or path.
   // They never change the facility lookup or score.
+  // Rue Front, OSM way 22939513, from Principale to Derwin. Bound each
+  // direction by the same junctions so a turn never inherits the next block.
+  const front=[
+    [-75.854452,45.394298],[-75.854460,45.394359],[-75.854462,45.394378],
+    [-75.854495,45.394602],[-75.854549,45.394976],[-75.854553,45.395021],
+    [-75.854619,45.395553],[-75.854648,45.395766],[-75.854693,45.396103],
+    [-75.854752,45.396544],[-75.854808,45.396964],[-75.854825,45.397092],
+    [-75.854866,45.397403],[-75.854896,45.397626]
+  ];
+  function frontBlock(code,start,end,north,south){
+    const points=front.slice(start,end+1);
+    return [north,south].map(([to,en,fr],i)=>({
+      id:'front-'+code+(i?'-south':'-north'),street:'Rue Front',
+      en:['To Rue '+to+' · 40 km/h limit',en],
+      fr:['Vers la rue '+to+' · Limite de 40 km/h',fr],
+      points:i?points.slice().reverse():points
+    }));
+  }
+  // Saint-Raymond, Alexandre-Taché to Marcel-Chaput. The west path
+  // (OSM 802179448) runs south in way order. Both crossings are outside it.
+  const saintRaymondPath=[
+    [-75.761107,45.419900],[-75.761090,45.419691],[-75.761035,45.419496],
+    [-75.760909,45.418634],[-75.760838,45.418160],[-75.760786,45.417843],
+    [-75.760753,45.417718],[-75.760752,45.417669],[-75.760754,45.417619],
+    [-75.760760,45.417576],[-75.760783,45.417517],[-75.760795,45.417476]
+  ];
+  // Rue Main runs south in OSM ways 1489006371 and 162874723. Store
+  // the reviewed portions northbound. The west path (117892275) splits
+  // at the pedestrian link north of Canipco, not at the road junction.
+  const mainRoad=[
+    [-75.650045,45.477160],[-75.650131,45.478025],[-75.650172,45.478396],
+    [-75.650225,45.478915],[-75.650241,45.479051],[-75.650252,45.479130],
+    [-75.650293,45.479239],[-75.650332,45.479324],[-75.650472,45.479515],
+    [-75.650510,45.479577],[-75.650536,45.479637],[-75.650551,45.479706],
+    [-75.650554,45.479730],[-75.650699,45.480923],[-75.650759,45.481411]
+  ];
+  const mainPath=[
+    [-75.650045,45.477160],[-75.650102,45.477161],[-75.650170,45.477647],
+    [-75.650217,45.477948],[-75.650324,45.478908],[-75.650348,45.479121],
+    [-75.650353,45.479162],[-75.650444,45.479340],[-75.650519,45.479454],
+    [-75.650561,45.479521],[-75.650590,45.479581],[-75.650621,45.479659],
+    [-75.650630,45.479725],[-75.650655,45.480015],[-75.650676,45.480057],
+    [-75.650711,45.480097],[-75.650729,45.480133],[-75.650804,45.480918],
+    [-75.650861,45.481359]
+  ];
+  function mainSection(key,points,north,south){
+    return [north,south].map(([en,fr],i)=>({
+      id:'main-'+key+(i?'-south':'-north'),street:'Rue Main',en,fr,
+      points:i?points.slice().reverse():points
+    }));
+  }
+  // Alexandre-Taché. OSM 161997742 runs west, opposite the morning
+  // reservation in Gatineau bylaw 300-2006, Annex I (Hull). Stop the
+  // separate path note before the crossing of Rue des Orchidées.
+  const tacheWest=[
+    [-75.754596,45.419923],[-75.754728,45.419898],[-75.755149,45.419812],
+    [-75.755499,45.419740],[-75.755883,45.419654],[-75.756184,45.419584],
+    [-75.756556,45.419480],[-75.756721,45.419432],[-75.756898,45.419373],
+    [-75.757015,45.419328],[-75.757130,45.419280],[-75.757265,45.419219],
+    [-75.757397,45.419155],[-75.757514,45.419094],[-75.757933,45.418868],
+    [-75.758680,45.418458],[-75.759302,45.418103]
+  ];
+  const tachePath=[[-75.755636,45.419818],[-75.754701,45.419999]];
+  const tacheStreet='Boulevard Alexandre-Taché';
   const streetsReviewed=[
+    {id:'tache-from-raymond',street:tacheStreet,
+     en:['East from Saint-Raymond · 50 km/h limit','Past the lights, the road narrows from three eastbound lanes to two near the bus stop on the right.'],
+     fr:['Vers l’est depuis Saint-Raymond · Limite de 50 km/h','Après les feux, la chaussée passe de trois voies à deux vers l’est près de l’arrêt d’autobus à droite.'],
+     points:[
+       [-75.760415,45.417385],[-75.760204,45.417502],[-75.760054,45.417598],
+       [-75.759942,45.417667],[-75.759769,45.417773],[-75.759302,45.418103]
+     ]},
+    {id:'tache-east',street:tacheStreet,
+     en:['East to Rue des Orchidées · 50 km/h limit','The city reserves the right lane from 6 to 10 a.m. Monday to Friday. Check the signs. The short path near Moore Farm is across the boulevard on the left.'],
+     fr:['Vers l’est jusqu’à la rue des Orchidées · Limite de 50 km/h','La Ville réserve la voie de droite de 6 h à 10 h du lundi au vendredi. Vérifiez les panneaux. La courte piste près de la ferme Moore est de l’autre côté du boulevard, à gauche.'],
+     points:tacheWest.slice().reverse()},
+    {id:'tache-west',street:tacheStreet,
+     en:['West from Rue des Orchidées · 50 km/h limit','The city reserves the right lane from 3 to 7 p.m. Monday to Friday. Check the signs. On the right, the shared path turns away from the road at Moore Farm.'],
+     fr:['Vers l’ouest depuis la rue des Orchidées · Limite de 50 km/h','La Ville réserve la voie de droite de 15 h à 19 h du lundi au vendredi. Vérifiez les panneaux. À droite, la piste polyvalente s’éloigne du boulevard à la ferme Moore.'],
+     points:tacheWest},
+    {id:'tache-to-raymond',street:tacheStreet,
+     en:['West to Saint-Raymond · 50 km/h limit','Traffic turning right onto Boulevard Saint-Raymond branches off before the lights. The through lanes continue to the lights.'],
+     fr:['Vers l’ouest jusqu’à Saint-Raymond · Limite de 50 km/h','La voie de virage à droite vers le boulevard Saint-Raymond se détache avant les feux. Les voies tout droit continuent jusqu’aux feux.'],
+     points:[[-75.759302,45.418103],[-75.759757,45.417897],[-75.760451,45.417494]]},
+    {id:'tache-turn',street:tacheStreet,
+     en:['Right onto Boulevard Saint-Raymond','The turn crosses a marked crosswalk without signals, then merges with northbound traffic.'],
+     fr:['À droite sur le boulevard Saint-Raymond','La bretelle traverse un passage pour piétons marqué au sol, sans feux, puis rejoint la circulation vers le nord.'],
+     points:[
+       [-75.759757,45.417897],[-75.760125,45.417732],[-75.760194,45.417710],
+       [-75.760247,45.417706],[-75.760327,45.417712],[-75.760347,45.417724],
+       [-75.760386,45.417742],[-75.760437,45.417780],[-75.760510,45.417863]
+     ]},
+    {id:'tache-path-east',street:tacheStreet,
+     en:['Shared path to Rue des Orchidées','From Moore Farm, the paved path follows the north side of the boulevard to Rue des Orchidées. Watch for turning traffic at the crossing.'],
+     fr:['Piste polyvalente vers la rue des Orchidées','Depuis la ferme Moore, la piste asphaltée longe le côté nord du boulevard jusqu’à la rue des Orchidées. À la traversée, surveillez les véhicules qui tournent.'],
+     points:tachePath},
+    {id:'tache-path-west',street:tacheStreet,
+     en:['Shared path to Moore Farm','At Moore Farm the path turns right onto gravel. A sidewalk continues straight along the boulevard.'],
+     fr:['Piste polyvalente vers la ferme Moore','À la ferme Moore, la piste tourne à droite et devient un sentier de gravier. Un trottoir continue tout droit le long du boulevard.'],
+     points:tachePath.slice().reverse()},
+    ...mainSection('7692',mainRoad.slice(0,5),
+      [['To Rue de la Canipco · 40 km/h limit','The two-way path runs on the left. Just before Rue de la Canipco, a parking entrance crosses the path.'],
+       ['Vers la rue de la Canipco · Limite de 40 km/h','La piste bidirectionnelle longe la rue à gauche. Juste avant la rue de la Canipco, une entrée de stationnement traverse la piste.']],
+      [['To Rue Saint-André · 40 km/h limit','A parking entrance crosses the path on the right just past Rue de la Canipco. Rue Main meets Rue Saint-André at the south end.'],
+       ['Vers la rue Saint-André · Limite de 40 km/h','Juste après la rue de la Canipco, une entrée de stationnement traverse la piste à droite. La rue Main rejoint la rue Saint-André au sud.']]),
+    ...mainSection('7213',mainRoad.slice(4),
+      [['To Rue James-Murray · 40 km/h limit','Just past Rue de la Canipco, a pedestrian crossing links the sidewalk on the right to the path on the left. Rue Main then curves left.'],
+       ['Vers la rue James-Murray · Limite de 40 km/h','Juste après la rue de la Canipco, une traversée piétonne relie le trottoir à droite à la piste à gauche. La rue Main tourne ensuite vers la gauche.']],
+      [['To Rue de la Canipco · 40 km/h limit','About 54 m after Rue James-Murray, a service road on the right crosses the path. A pedestrian crossing spans Rue Main just before Rue de la Canipco.'],
+       ['Vers la rue de la Canipco · Limite de 40 km/h','Environ 54 m après la rue James-Murray, un accès de service à droite traverse la piste. Une traversée piétonne coupe la rue Main juste avant la rue de la Canipco.']]),
+    ...mainSection('path-andre',mainPath.slice(0,6),
+      [['West path toward Canipco','A parking entrance crosses this two-way path just before the pedestrian crossing at Rue Main. The city lists this section for clearing with the street.'],
+       ['Piste ouest vers la Canipco','Une entrée de stationnement traverse cette piste bidirectionnelle juste avant la traversée piétonne de la rue Main. La Ville prévoit de déneiger ce tronçon avec la rue.']],
+      [['West path toward Saint-André','A parking entrance crosses the path about 24 m past the pedestrian crossing. The path meets Rue Main at Rue Saint-André.'],
+       ['Piste ouest vers Saint-André','Une entrée de stationnement traverse la piste environ 24 m après la traversée piétonne. La piste rejoint la rue Main à la hauteur de la rue Saint-André.']]),
+    ...mainSection('path-james',mainPath.slice(5),
+      [['West path toward James-Murray','The path curves left with Rue Main, then moves away from the traffic lanes. A service road crosses the path south of Rue James-Murray.'],
+       ['Piste ouest vers James-Murray','La piste suit la courbe de la rue Main vers la gauche, puis s’écarte des voies de circulation. Un accès de service traverse la piste au sud de la rue James-Murray.']],
+      [['West path toward Canipco','A service road crosses the path south of Rue James-Murray. The path then runs closer to the traffic lanes before the bend toward Rue de la Canipco.'],
+       ['Piste ouest vers la Canipco','Un accès de service traverse la piste au sud de la rue James-Murray. La piste se rapproche ensuite des voies de circulation avant la courbe vers la rue de la Canipco.']]),
+    {id:'saint-raymond-merge',street:'Boulevard Saint-Raymond',
+     en:['North from Alexandre-Taché · 50 km/h limit','Just past the crosswalk, traffic from Boulevard Alexandre-Taché joins from the right.'],
+     fr:['Vers le nord depuis Alexandre-Taché · Limite de 50 km/h','Juste après le passage pour piétons, les véhicules du boulevard Alexandre-Taché arrivent par la droite.'],
+     points:[[-75.760451,45.417494],[-75.760465,45.417578],[-75.760510,45.417863]]},
+    {id:'saint-raymond-narcisses',street:'Boulevard Saint-Raymond',
+     en:['To Rue des Narcisses · 50 km/h limit','Rue des Narcisses meets the two northbound lanes on the right. The median continues past this junction.'],
+     fr:['Vers la rue des Narcisses · Limite de 50 km/h','La rue des Narcisses débouche à droite des deux voies vers le nord. Le terre-plein se prolonge au-delà de cette intersection.'],
+     points:[[-75.760510,45.417863],[-75.760682,45.419028]]},
+    {id:'saint-raymond-chaput',street:'Boulevard Saint-Raymond',
+     en:['To the Marcel-Chaput lights · 50 km/h limit','A left-turn lane opens beside the median before the lights. Rue du Château is on the right.'],
+     fr:['Vers les feux de Marcel-Chaput · Limite de 50 km/h','Une voie de virage à gauche longe le terre-plein à l’approche des feux. La rue du Château est à droite.'],
+     points:[[-75.760682,45.419028],[-75.760803,45.419919],[-75.760814,45.420005]]},
+    {id:'saint-raymond-fork',street:'Boulevard Saint-Raymond',
+     en:['South to the fork · 50 km/h limit','Ahead, two lanes turn left toward Alexandre-Taché and one curves right toward Chemin d’Aylmer. The multi-use path runs separately on the right.'],
+     fr:['Vers la bifurcation au sud · Limite de 50 km/h','Plus loin, deux voies tournent à gauche vers Alexandre-Taché et une à droite vers le chemin d’Aylmer. La piste polyvalente est séparée de la chaussée, à droite.'],
+     points:[
+       [-75.760979,45.419994],[-75.760969,45.419909],[-75.760844,45.418981],
+       [-75.760701,45.418006]
+     ]},
+    {id:'saint-raymond-left',street:'Boulevard Saint-Raymond',
+     en:['Left toward Alexandre-Taché · 50 km/h limit','Both lanes on this branch turn left. A signalized crosswalk spans them just before the turn.'],
+     fr:['À gauche vers Alexandre-Taché · Limite de 50 km/h','Les deux voies de cette branche tournent à gauche. Un passage pour piétons avec feux les traverse juste avant le virage.'],
+     points:[
+       [-75.760701,45.418006],[-75.760614,45.417597],[-75.760596,45.417529],
+       [-75.760589,45.417513],[-75.760578,45.417488],[-75.760541,45.417446]
+     ]},
+    {id:'saint-raymond-right',street:'Boulevard Saint-Raymond',
+     en:['Right toward Chemin d’Aylmer · 50 km/h limit','A crossing links the path to the traffic island across this single turn lane. The signals serve the crossing on the far side of the island.'],
+     fr:['À droite vers le chemin d’Aylmer · Limite de 50 km/h','Un passage relie la piste à l’îlot en traversant cette voie de virage unique. Les feux desservent le passage de l’autre côté de l’îlot.'],
+     points:[
+       [-75.760701,45.418006],[-75.760703,45.417698],[-75.760702,45.417574],
+       [-75.760716,45.417522],[-75.760743,45.417468],[-75.760787,45.417414],
+       [-75.760841,45.417354],[-75.760913,45.417291],[-75.761166,45.417098]
+     ]},
+    {id:'saint-raymond-path-south',street:'Boulevard Saint-Raymond',
+     en:['West path toward Alexandre-Taché','The two-way path reaches a right-turn lane. Across it is an island before the lights. The city lists the path for winter clearing.'],
+     fr:['Piste ouest vers Alexandre-Taché','La piste bidirectionnelle mène à une voie de virage à droite. Un îlot se trouve de l’autre côté de cette voie, avant les feux. La Ville prévoit le déneigement de la piste.'],
+     points:saintRaymondPath},
+    {id:'saint-raymond-path-north',street:'Boulevard Saint-Raymond',
+     en:['West path toward Marcel-Chaput','The two-way multi-use path reaches the lights at Rue Marcel-Chaput. It resumes across the street. The city lists this section for winter clearing.'],
+     fr:['Piste ouest vers Marcel-Chaput','La piste polyvalente bidirectionnelle rejoint les feux de la rue Marcel-Chaput. Elle reprend de l’autre côté de la rue. La Ville prévoit le déneigement de ce tronçon.'],
+     points:saintRaymondPath.slice().reverse()},
+    ...frontBlock(6047,0,5,
+      ['Symmes','The crosswalk spans Rue Front just past Rue Principale. A driveway opens on the right before Rue Symmes.',
+       'Le passage pour piétons traverse la rue Front juste après la rue Principale. Une entrée de cour se trouve à droite avant la rue Symmes.'],
+      ['Principale','There’s a stop before the crosswalk at Rue Principale. Across the intersection, Rue du Prince-de-Galles is about 20 m to the west.',
+       'L’arrêt précède le passage pour piétons à la rue Principale. De l’autre côté, la rue du Prince-de-Galles débouche environ 20 m plus à l’ouest.']),
+    ...frontBlock(1245,5,8,
+      ['Cathcart','A driveway crosses the sidewalk on the left about halfway between Rue Symmes and Rue Cathcart.',
+       'Une entrée de cour traverse le trottoir à gauche, environ à mi-chemin entre les rues Symmes et Cathcart.'],
+      ['Symmes','A driveway crosses the sidewalk on the right about halfway between Rue Cathcart and Rue Symmes.',
+       'Une entrée de cour traverse le trottoir à droite, environ à mi-chemin entre les rues Cathcart et Symmes.']),
+    ...frontBlock(6011,8,9,
+      ['du Couvent','Rue Cathcart is on the left, then Rue du Couvent is on the right about 49 m farther on.',
+       'La rue Cathcart débouche à gauche, puis la rue du Couvent à droite environ 49 m plus loin.'],
+      ['Cathcart','Rue du Couvent is on the left, then Rue Cathcart is on the right about 49 m farther on.',
+       'La rue du Couvent débouche à gauche, puis la rue Cathcart à droite environ 49 m plus loin.']),
+    ...frontBlock(5992,9,11,
+      ['Harvey','Rue Harvey is on the left about 61 m past Rue du Couvent. The west sidewalk crosses Rue Harvey.',
+       'La rue Harvey débouche à gauche environ 61 m après la rue du Couvent. Le trottoir du côté ouest traverse la rue Harvey.'],
+      ['du Couvent','The sidewalk on the right crosses Rue Harvey. Rue du Couvent is on the left about 61 m farther on.',
+       'Le trottoir à droite traverse la rue Harvey. La rue du Couvent débouche à gauche environ 61 m plus loin.']),
+    ...frontBlock(5965,11,13,
+      ['Derwin','On the left, the sidewalk crosses Rue Harvey, then Rue Derwin about 60 m farther on.',
+       'À gauche, le trottoir traverse la rue Harvey, puis la rue Derwin environ 60 m plus loin.'],
+      ['Harvey','On the right, the sidewalk crosses Rue Derwin, then Rue Harvey about 60 m farther on.',
+       'À droite, le trottoir traverse la rue Derwin, puis la rue Harvey environ 60 m plus loin.']),
     {id:'maloney-ouest',street:'Boulevard Maloney Ouest',
       en:['Westbound · 70 km/h limit','The right-turn lane splits off before the lights at Boulevard de l’Hôpital.'],
       fr:['Vers l’ouest · Limite de 70 km/h','La voie de virage à droite se détache avant les feux du boulevard de l’Hôpital.'],

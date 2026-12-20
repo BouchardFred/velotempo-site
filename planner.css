@@ -46,9 +46,17 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 #tradeoff small{display:block;font-size:.88rem;color:var(--soft)}
 .score.unmapped{color:var(--soft)}
 #scoreHelp{margin-top:16px;color:var(--soft);font-size:.88rem;line-height:1.5}
-#comparison{margin-top:15px;padding-top:4px}
-#comparison .compareDetails{max-width:none;margin-top:0}
-#comparison .compareDetails>summary{padding:12px 0;color:var(--brand)}
+#scoring{width:var(--page);margin:28px auto 0;border-top:1px solid var(--rule);line-height:1.55}
+#scoring summary{padding:14px 0;cursor:pointer;color:var(--brand);font-weight:650}
+#scoringBody{max-width:46rem;padding-bottom:12px}
+#scoringBody h3{font-size:1rem;margin:20px 0 4px}
+#scoringBody p{margin:6px 0}
+#scoringBody .scoringNow{color:var(--soft);font-size:.92rem}
+#scoringBody button{color:var(--brand);font-weight:600;text-decoration:underline}
+.scoringTable{width:100%;max-width:34rem;border-collapse:collapse;font-size:.92rem;margin:8px 0}
+.scoringTable th,.scoringTable td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right}
+.scoringTable th:first-child,.scoringTable td:first-child{text-align:left}
+.scoringTable td{font-variant-numeric:tabular-nums}
 #body .values{color:var(--ink)}#body h3{font-size:1.04rem;margin:16px 0 9px}
 #body .score{font-size:.94rem}
 .breakdown{margin:10px 0}
