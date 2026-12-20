@@ -254,6 +254,7 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
       };
     }
     const name=lookup?.(metres(at));
+    const connection=VTPathView.connectionNote(p);
     const type=[
       t('Multi-use trail, shared with people walking.','Sentier polyvalent partagé avec les piétons.'),
       t('Multi-use path, shared with people walking.','Piste polyvalente partagée avec les piétons.'),
@@ -268,7 +269,9 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
     const width=p.width?number(p.width)+' m':t('Unknown','Inconnue');
     const others=nearby.filter(a=>a.p!==p).slice(0,4);
     const html='<div class="netDetail"><div class="netSummary" style="--tone:'+color(p)+'"><div><strong id="nearName"></strong><span>'+length(p.length)+t(' segment',' de tronçon')+'</span></div><b>'+scoreText(p)+'</b></div>'+
-      '<p>'+type+'</p>'+(r?'<h3>'+t('Comfort for 1 km','Confort sur 1 km')+'</h3>'+
+      '<p>'+type+'</p>'+
+      (connection?'<p class="pathConnection">'+t(...connection)+'</p>':'')+
+      (r?'<h3>'+t('Comfort for 1 km','Confort sur 1 km')+'</h3>'+
         row(t('Facility type','Type d’aménagement'),r.base)+
         row(t('Reported width','Largeur indiquée')+' · '+width,signed(r.space))+
         row(t('Near major roads','Près des grandes routes')+' · '+Math.round(r.share*100)+'%',signed(r.road))+
@@ -284,7 +287,9 @@ const VTPathView=({by,geo,svg,repaint,go})=>{
         t('Jacques-Cartier path · City of Gatineau, 2022','Piste Jacques-Cartier · Ville de Gatineau, 2022')+
         '</a> · '+t('The reported width covers the whole shared path. Clear space can vary.',
         'La largeur indiquée comprend toute la piste partagée. L’espace libre peut varier.')+'</p>':'')+
-      '<p class="small">'+credit()+'</p></div>';
+      '<p class="small">'+credit()+
+      (connection?' · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© '+t('OpenStreetMap contributors','les contributeurs d’OpenStreetMap')+'</a>':'')+
+      '</p></div>';
     if(refresh)by('segmentDetails').innerHTML=html;
     else VTSegment.show(label(p),html,at,p.id,lang==='fr');
     by('nearName').textContent=name?t('Near ','À proximité · ')+name:t('Gatineau network','Réseau de Gatineau');
@@ -485,4 +490,112 @@ VTPathView.choices=(hits,id)=>{
   if(id!=null)return hits.filter(hit=>hit.p.id===Number(id));
   return hits.filter(hit=>hit.d<=hits[0].d+5);
 };
+// December 2026. Ville de Gatineau PISTE_CYCLABLE (CC BY 4.0) and
+// © OpenStreetMap contributors (ODbL). Connection details apply only to
+// the selected municipal line, never to a nearby road or its rating.
+VTPathView.connectionNote=(()=>{
+  // Full ordered geometry at the public layer's six-decimal precision.
+  const exit=[
+    [-75745314,45423445],[-75745249,45423358],[-75745197,45423260],
+    [-75745145,45423145],[-75745104,45423038],[-75745083,45422950],
+    [-75745078,45422842],[-75745088,45422725],[-75745124,45422573],
+    [-75745163,45422478],[-75745212,45422389],[-75745360,45422158],
+    [-75745464,45422005],[-75745600,45421828],[-75745665,45421759]
+  ];
+  const exitNote=[
+    'This path follows the west side of the exit ramp to the lights at Boulevard Alexandre-Taché.',
+    'Ce sentier longe le côté ouest de la bretelle de sortie jusqu’aux feux du boulevard Alexandre-Taché.'
+  ];
+  // 1659 leads away from Pink. The public layer retains seven vertices.
+  const coniferes=[
+    [-75779614,45444585],[-75779577,45444570],[-75779535,45444565],
+    [-75779492,45444568],[-75779488,45444569],[-75779446,45444573],
+    [-75779404,45444570],[-75779364,45444560],[-75779244,45444518],
+    [-75779210,45444509],[-75779174,45444505],[-75779138,45444507]
+  ];
+  const coniferesNote=[
+    'This short path links the southeast corner of Chemin Pink and Rue de la Gravité to the shared roadway on Rue des Conifères.',
+    'Ce court sentier relie le coin sud-est du chemin Pink et de la rue de la Gravité à la chaussée désignée de la rue des Conifères.'
+  ];
+  // 1837 ends where 1836 turns away from Maloney. Match both published
+  // simplifications without extending the path label to either roadway.
+  const maloney=[
+    [-75650794,45483666],[-75650697,45483676],[-75650529,45483694],
+    [-75650397,45483710],[-75650296,45483723],[-75650095,45483751],
+    [-75650038,45483760],[-75649845,45483788],[-75649721,45483806],
+    [-75649663,45483810],[-75649605,45483805],[-75649550,45483793]
+  ];
+  const maloneyNote=[
+    'Several driveways cross the path on the south side of Boulevard Maloney Est. East of Rue Main, the path turns to follow Rue Notre-Dame.',
+    'Plusieurs entrées traversent la piste du côté sud du boulevard Maloney Est. À l’est de la rue Main, la piste bifurque vers la rue Notre-Dame.'
+  ];
+  const notreDame=[
+    [-75649550,45483793],[-75649531,45483786],[-75649512,45483778],
+    [-75649494,45483769],[-75649385,45483708],[-75649159,45483584],
+    [-75649026,45483511],[-75648806,45483389],[-75648567,45483257],
+    [-75648482,45483209],[-75648412,45483170],[-75648195,45483073],
+    [-75648019,45482976],[-75647999,45482965]
+  ];
+  const notreDameNote=[
+    'This path follows the southwest side of Rue Notre-Dame toward Rue Jean-René-Monette. A marked pedestrian crossing cuts across the path.',
+    'Cette piste longe le côté sud-ouest de la rue Notre-Dame vers la rue Jean-René-Monette. Un passage piéton marqué traverse la piste.'
+  ];
+  // 2034 runs east from the Paquette crossing to the near corner at Main.
+  const verendrye=[
+    [-75657415,45500557],[-75657047,45500620],[-75656582,45500670],
+    [-75656185,45500711],[-75655614,45500749],[-75655312,45500764],
+    [-75654747,45500796],[-75654417,45500818],[-75653894,45500857],
+    [-75653574,45500863],[-75653185,45500890]
+  ];
+  const verendryeNote=[
+    'This two-way shared path follows the north side of Boulevard La Vérendrye Ouest from Rue Paquette to the northwest corner of Rue Main.',
+    'Cette piste polyvalente à double sens longe le côté nord du boulevard La Vérendrye Ouest, de la rue Paquette jusqu’au coin nord-ouest de la rue Main.'
+  ];
+  const notes=[
+    [1,verendrye,verendryeNote],
+    [1,[0,1,3,4,6,8,9,10].map(i=>verendrye[i]),verendryeNote],
+    // 2033 crosses Paquette, distinct from the crossing of the boulevard.
+    [7,[[-75657638,45500484],[-75657415,45500557]],
+      ['The path crosses Rue Paquette at the lights and continues west on the north side of Boulevard La Vérendrye Ouest.',
+       'La piste traverse la rue Paquette aux feux et continue vers l’ouest du côté nord du boulevard La Vérendrye Ouest.']],
+    [1,maloney,maloneyNote],
+    [1,[0,4,8,9,10,11].map(i=>maloney[i]),maloneyNote],
+    [1,notreDame,notreDameNote],
+    [1,[0,3,10,11,13].map(i=>notreDame[i]),notreDameNote],
+    // 1983 crosses the side street, separate from the two path segments.
+    [7,[[-75647999,45482965],[-75647895,45482907]],
+      ['The path crosses Rue Jean-René-Monette on the southwest side of Rue Notre-Dame.',
+       'La piste traverse la rue Jean-René-Monette du côté sud-ouest de la rue Notre-Dame.']],
+    // 1769, 1770 and 1773 are distinct crossings at the same junction.
+    [7,[[-75779642,45444786],[-75779614,45444585]],
+      ['The crossing at the lights east of Rue de la Gravité spans both carriageways of Chemin Pink. The path toward Rue des Conifères starts at its south end.',
+       'Ce passage aux feux traverse les deux chaussées du chemin Pink à l’est de la rue de la Gravité. Le sentier vers la rue des Conifères commence à son extrémité sud.']],
+    [7,[[-75779828,45444549],[-75779871,45444759]],
+      ['Just west of Rue de la Gravité, a marked crossing at the lights connects the south path to the north sidewalk across Chemin Pink.',
+       'Ce passage aux feux traverse le chemin Pink à l’ouest de la rue de la Gravité. Il rejoint le trottoir du côté nord.']],
+    [7,[[-75779614,45444585],[-75779828,45444549]],
+      ['This crossing links the two sides of Rue de la Gravité just south of Chemin Pink. The path continues west along Pink and east toward Rue des Conifères.',
+       'Ce passage traverse la rue de la Gravité du côté sud du chemin Pink. La piste longe le chemin Pink vers l’ouest et le sentier mène à la rue des Conifères vers l’est.']],
+    [0,coniferes,coniferesNote],
+    [0,[0,1,2,5,6,9,11].map(i=>coniferes[i]),coniferesNote],
+    // 1040, east of the crossing.
+    [0,[[-75745147,45423788],[-75745217,45423644],[-75745256,45423536]],
+      ['This short path connects Trail 5 to the crossing on Promenade de la Gatineau.',
+       'Ce court tronçon relie le sentier 5 à la traversée de la promenade de la Gatineau.']],
+    // 1041, the crossing itself. Keep the municipal connector unrated.
+    [7,[[-75745256,45423536],[-75745314,45423445]],
+      ['This link crosses Promenade de la Gatineau. Trail 5 is on the east side.',
+       'Cette liaison traverse la promenade de la Gatineau. Le sentier 5 est du côté est.']],
+    // 457, west of the exit ramp. The public geometry omits one vertex.
+    [0,exit,exitNote],
+    [0,exit.filter((_,i)=>i!==11),exitNote]
+  ];
+  return ({kind,coordinates})=>{
+    for(const [type,points,text] of notes){
+      if(kind!==type||coordinates.length!==points.length)continue;
+      if(points.every(([x,y],i)=>Math.round(coordinates[i][0]*1e6)===x&&
+         Math.round(coordinates[i][1]*1e6)===y))return text;
+    }
+  };
+})();
 if(typeof module!=='undefined')module.exports=VTPathView;

@@ -361,6 +361,8 @@ function privacy(){
   open(tr('Data & privacy','Données et confidentialité'),
     '<p>'+tr('Try example searches between public landmarks. Three saved OSRM routes are available offline with the loaded page. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple lance une recherche entre deux lieux publics. Trois trajets OSRM enregistrés restent accessibles une fois la page chargée. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
     tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
+    tr('Street and path details were cross-checked against aerial imagery from 9 November 2024.','Les détails sur les rues et les pistes ont été vérifiés à l’aide de photos aériennes du 9 novembre 2024.')+
+    ' © Gouvernement du Québec · Orthomosaïque Outaouais (20 cm)'+'</p><p>'+
     tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
     tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
     tr('These services may log requests. My rides reads GPX files locally in this tab. Opening a ride can request street tiles for the area in view. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. Mes trajets lit les fichiers GPX dans cet onglet. L’affichage peut demander des tuiles pour la zone visible. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
@@ -520,7 +522,7 @@ updateLanguage();
 {
   const params=new URLSearchParams(location.search);
   const scene=params.get('scene');
-  const streetScene=scene==='greber'||scene==='gappe';
+  const streetScene=VTProfile.hasStreetNote(scene);
   const targets={
     aberdeen:[params.get('route')==='2'?1:0,-75.700449,45.457728,.5],
     antoine:[0,-75.70018,45.47333,0],
@@ -535,8 +537,10 @@ updateLanguage();
   }
   if(scene==='rides')VTRideLayer.examples();
   else if(streetScene){
-    const i=state.routes.findIndex(r=>r.profile.notes.some(n=>n.id===scene));
-    if(i>=0)exploreStreet(i,state.routes[i].profile.notes.find(n=>n.id===scene));
+    const notes=state.routes.map(r=>r.profile.notes.find(n=>n.id===scene));
+    const requested=Number(params.get('route'))-1;
+    const i=notes[requested]?requested:notes.findIndex(Boolean);
+    if(i>=0)exploreStreet(i,notes[i]);
   }
   else if(scene==='density')showRoute(/^[1-3]$/.test(params.get('route'))?Number(params.get('route'))-1:2,undefined,undefined,true);
   else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){

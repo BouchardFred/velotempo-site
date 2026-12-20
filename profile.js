@@ -1,10 +1,61 @@
 /* Linear references for the route inspector. All distances are in route metres.
    Street labels are approximate OSRM step names, never evidence for a facility. */
 const VTProfile=(()=>{
-  // December 2026. Ville de Gatineau, VOIE_PUBLIQUE and PISTE_CYCLABLE
-  // (CC BY 4.0), and © OpenStreetMap contributors (ODbL). Notes describe
-  // the matched road only. They never change the facility lookup or score.
+  // December 2026. Adapted from Ville de Gatineau, VOIE_PUBLIQUE,
+  // TROTTOIR and PISTE_CYCLABLE (https://creativecommons.org/licenses/by/4.0/)
+  // and © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
+  // Cross-checked against Gouvernement du Québec, Orthomosaïque Outaouais
+  // 20 cm, 9 November 2024. Notes describe the matched road only.
+  // They never change the facility lookup or score.
   const streetsReviewed=[
+    {id:'maloney-ouest',street:'Boulevard Maloney Ouest',
+      en:['Westbound · 70 km/h limit','The right-turn lane splits off before the lights at Boulevard de l’Hôpital.'],
+      fr:['Vers l’ouest · Limite de 70 km/h','La voie de virage à droite se détache avant les feux du boulevard de l’Hôpital.'],
+      // City roads 8211, 4226 and 5341. OSM 259942503 branches at 2654028289.
+      points:[
+        [-75.680798,45.481461],[-75.680931,45.481433],[-75.682197,45.48116],[-75.684754,45.480606],
+        [-75.684877,45.480577],[-75.685403,45.480457],[-75.687159,45.480069],[-75.687434,45.480006],
+        [-75.687571,45.479976],[-75.687681,45.47995],[-75.6886,45.479733],[-75.689419,45.479542],
+        [-75.689801,45.479459],[-75.689939,45.479428],[-75.690867,45.479218],[-75.691063,45.479165],
+        [-75.691803,45.478955],[-75.692203,45.478851],[-75.692576,45.478762],[-75.692675,45.478738]
+      ]},
+    {id:'bellehumeur',street:'Rue Bellehumeur',
+      en:['Southbound · 50 km/h limit','Past the crosswalk, traffic from Maloney joins from the right.'],
+      fr:['Vers le sud · Limite de 50 km/h','Après le passage pour piétons, les véhicules de Maloney arrivent par la droite.'],
+      // City roads 5342, 11576 and 2611. Ramp 8202 joins at OSM node 1305918429.
+      points:[
+        [-75.692675,45.478738],[-75.692651,45.478625],[-75.692635,45.478563],[-75.692559,45.478269],
+        [-75.69247,45.477953],[-75.692437,45.477821],[-75.692398,45.477632]
+      ]},
+    {id:'savane',street:'Chemin de la Savane',
+      en:['Westbound · 50 km/h limit','The city maps a paved shoulder on the right. Saint-Antoine is on the left.'],
+      fr:['Vers l’ouest · Limite de 50 km/h','La Ville indique un accotement asphalté à droite. Saint-Antoine est à gauche.'],
+      // City road 11592 and shoulder 797. Stop before the Saint-Antoine turn.
+      points:[[-75.698547,45.47413],[-75.698672,45.474121],[-75.700247,45.474018]]},
+    {id:'saint-antoine',street:'Rue Saint-Antoine',
+      en:['Southbound · 40 km/h limit','The city lists a 1.8 m bike lane. The stop line is just before Georges-Vanier.'],
+      fr:['Vers le sud · Limite de 40 km/h','La Ville indique une bande cyclable de 1,8 m. La ligne d’arrêt précède la rue Georges-Vanier.'],
+      // City roads 8286, 3419, 3463 and 3478, lanes 796 and 798. OSM stop 11603568971.
+      // Start south of the Savane median and end at the Pointe-Gatineau crosswalk.
+      points:[
+        [-75.70022,45.473759],[-75.700201,45.473554],[-75.70018,45.47333],[-75.70017,45.473229],
+        [-75.700148,45.472989],[-75.700127,45.472766],[-75.700112,45.472608],[-75.700082,45.472292],
+        [-75.700052,45.471962],[-75.700013,45.471534],[-75.699976,45.471147],[-75.699938,45.470748],
+        [-75.699922,45.470607],[-75.699907,45.470512],[-75.69989,45.470401],[-75.699874,45.470298],
+        [-75.699862,45.470218],[-75.699853,45.470164],[-75.69984,45.470085],[-75.699783,45.46975],
+        [-75.699739,45.469488],[-75.699707,45.469279],[-75.699682,45.469117],[-75.699606,45.468624],
+        [-75.699511,45.468012],[-75.699484,45.467836],[-75.699447,45.467595],[-75.699442,45.46756],
+        [-75.699388,45.467213],[-75.699348,45.466953]
+      ]},
+    {id:'saint-louis',street:'Rue Saint-Louis',
+      en:['Westbound · 50 km/h limit','At Gréber, a marked crosswalk connects the north sidewalk to the traffic island.'],
+      fr:['Vers l’ouest · Limite de 50 km/h','Au boulevard Gréber, un passage pour piétons relie le trottoir nord à l’îlot.'],
+      // City roads 7454 and 4578. Stop before the Gréber median connector.
+      points:[
+        [-75.698844,45.461566],[-75.699071,45.461439],[-75.699221,45.461355],[-75.699258,45.461334],
+        [-75.699334,45.461298],[-75.699403,45.461271],[-75.699481,45.46125],[-75.699562,45.461239],
+        [-75.699647,45.461232],[-75.699695,45.461231],[-75.699778,45.461229]
+      ]},
     {id:'gappe',street:'Boulevard de la Gappe',
       en:['2 westbound lanes · 50 km/h limit','The two-way path runs along the south side.'],
       fr:['2 voies vers l’ouest · Limite de 50 km/h','La piste bidirectionnelle longe le côté sud.'],
@@ -16,6 +67,14 @@ const VTProfile=(()=>{
         [-75.686132,45.482567],[-75.686187,45.482532],[-75.68623,45.482503],[-75.686338,45.482449],
         [-75.68648,45.482388],[-75.686651,45.482338],[-75.686838,45.482305],[-75.687058,45.482285],
         [-75.687633,45.482253],[-75.687724,45.482249],[-75.687884,45.482196]
+      ]},
+    {id:'dussault',street:'Rue Dussault',
+      en:['Eastbound · 50 km/h limit','At Laurier, the stop line comes before the crossing to the Voyageurs Pathway.'],
+      fr:['Vers l’est · Limite de 50 km/h','À Laurier, la ligne d’arrêt précède la traversée vers le sentier des Voyageurs.'],
+      // Champlain to Laurier only. City roads 4540 and 4555, OSM stop 12291984020.
+      points:[
+        [-75.710002,45.440626],[-75.709041,45.440542],[-75.708803,45.440519],
+        [-75.708187,45.440463],[-75.708139,45.440457],[-75.708044,45.440449]
       ]},
     {id:'greber',street:'Boulevard Gréber',
       en:['3 southbound lanes · 50 km/h limit','The two-way path runs along the east side, across the northbound lanes.'],
@@ -134,6 +193,7 @@ const VTProfile=(()=>{
     const ranked=scored(eligible);
     return {quickest,top:ranked.length>1&&ranked[1].utility.cost-ranked[0].utility.cost>=1?ranked[0]:null};
   }
-  return {build,locate,middle,nearest,reviewPoint,stressPoints,scored,shorterGap,comparison};
+  const hasStreetNote=id=>streetsReviewed.some(note=>note.id===id);
+  return {build,locate,middle,nearest,reviewPoint,stressPoints,scored,shorterGap,comparison,hasStreetNote};
 })();
 if(typeof module!=='undefined')module.exports=VTProfile;

@@ -1,4 +1,118 @@
-(async()=>{
+// Match the complete ordered VOIE_PUBLIQUE line in local decimetres,
+// independent of camera direction and any automatic continuation of the ride.
+// Montagne 2754, 2750 and 2726. The two builds store different vertices for 2726.
+const VTCityRoadNote=(()=>{
+ const montagne=new Set([
+   '173084,105438 173062,105560',
+   '173062,105560 172976,105882',
+   '172976,105882 172959,105935 172924,106024 172882,106109 172832,106190 172830,106193 172828,106197 172826,106200 172786,106254 172744,106306 172697,106355 172478,106562 172261,106768 172008,107027 171487,107540 171265,107775 171181,107859 171096,107942 171010,108023 170933,108091 170856,108157 170777,108223 170697,108287 170615,108350 170532,108411 170145,108700 169833,108928 169577,109099',
+   '172976,105882 172924,106024 172882,106109 172826,106200 172744,106306 172261,106768 172008,107027 171487,107540 171265,107775 171096,107943 170856,108157 170615,108350 169833,108928 169577,109099'
+ ]);
+ // Pink through lanes only. Westbound 7511 (both builds), 2749 and
+ // 2763. Eastbound 2762 and 2753. Link 2746 has its own alignment.
+ const pinkWest=new Set([
+   '176944,106013 174352,105723 173901,105672 173444,105612',
+   '176944,106013 173901,105672 173444,105612',
+   '173444,105612 173062,105560',
+   '173062,105560 171819,105337'
+ ]);
+ const pinkEast=new Set([
+   '171825,105220 172456,105308 173084,105438',
+   '173084,105438 174966,105665 176275,105814 176959,105884'
+ ]);
+ // Maloney Est from Main to Napoléon-Groulx. The city splits the
+ // carriageways at different points, including a branch to Notre-Dame.
+ const maloneyEast=new Set([
+   '272196,148688 272395,148708 272726,148753 273055,148809 273381,148878',
+   '273381,148878 274222,149044',
+   '274222,149044 274640,149123',
+   '274640,149123 275241,149211',
+   '275241,149211 275992,149293',
+   '275992,149293 276715,149358',
+   '276715,149358 277444,149412'
+ ]);
+ const maloneyWest=new Set([
+   '277437,149492 276709,149432',
+   '276709,149432 275986,149369',
+   '275986,149369 275235,149285',
+   '275235,149285 274609,149196',
+   '274609,149196 274214,149136',
+   '274214,149136 272718,148863 272171,148783'
+ ]);
+ // Lorrain 2425 south of Maloney Est. Both builds keep the endpoints.
+ const lorrainSouth=new Set([
+   '309683,151661 309551,152203 309543,152250 309539,152299 309540,152347',
+   '309683,151661 309551,152203 309539,152299 309540,152347'
+ ]);
+ // 7016, 6998, 6961 and 6929 north of Maloney Est. Exclude 6907 beyond Beauchamp.
+ const lorrainNorth=new Set([
+   '309593,152514 309690,153501',
+   '309690,153501 309734,153953 309740,154087 309742,154222 309739,154356 309725,154617',
+   '309690,153501 309734,153953 309740,154087 309739,154356 309725,154617',
+   '309725,154617 309700,154842 309666,155060 309629,155276 309587,155492 309527,155780',
+   '309725,154617 309700,154842 309666,155060 309629,155276 309527,155780',
+   '309527,155780 309305,156862 309281,156979 309255,157097 309225,157213 309194,157321 309160,157429 309124,157536 309091,157638',
+   '309527,155780 309255,157097 309194,157321 309091,157638'
+ ]);
+ // La Vérendrye Ouest 6713. The public line has two fewer points near Paquette.
+ const verendryeEastbound=new Set([
+   '267134,167153 267154,167160 267173,167167 267193,167174 267517,167268 267847,167339 268180,167389 270642,167618',
+   '267134,167153 267193,167174 267517,167268 267847,167338 268180,167389 270642,167618'
+ ]);
+ return ({layer,type,name,ps},lang)=>{
+   if(layer!==0)return '';
+   const key=ps.map(([x,y])=>Math.round(x*10)+','+Math.round(y*10)).join(' ');
+   if(name==='Boulevard La Vérendrye Ouest'&&type===4){
+     // 8138 westbound. The path has its own line in the cycling layer.
+     if(key==='270646,167729 268144,167512 267799,167452 267458,167377 267120,167286')return lang==='fr'
+       ?'Vers l’ouest, de la rue Main à la rue Paquette, la Ville indique une limite de 70 km/h. La piste polyvalente longe la chaussée à droite, du côté nord.'
+       :'Westbound from Rue Main to Rue Paquette, the city lists a 70 km/h limit. A separate shared path runs to the right, on the north side.';
+     if(verendryeEastbound.has(key))return lang==='fr'
+       ?'Vers l’est, de la rue Paquette à la rue Main, la Ville indique une limite de 70 km/h. La piste polyvalente se trouve de l’autre côté du boulevard, au nord des deux chaussées.'
+       :'Eastbound from Rue Paquette to Rue Main, the city lists a 70 km/h limit. The shared path is across the boulevard, north of both carriageways.';
+   }
+   if(name==='Boulevard Lorrain'){
+     if(type===2&&lorrainSouth.has(key))return lang==='fr'
+       ?'Entre la rue Notre-Dame et le boulevard Maloney Est, le règlement municipal indique une limite de 40 km/h. Des entrées donnent sur les deux côtés du boulevard Lorrain.'
+       :'Between Rue Notre-Dame and Boulevard Maloney Est, the city bylaw lists a 40 km/h limit. Driveways open onto both sides of Boulevard Lorrain.';
+     // 1625 joins the two signalized carriageways. Neither approach limit carries over.
+     if(type===3&&key==='309540,152347 309593,152514')return lang==='fr'
+       ?'Aux feux, le boulevard Lorrain traverse les deux chaussées du boulevard Maloney Est. Des passages piétons traversent Maloney de chaque côté de Lorrain.'
+       :'At the lights, Boulevard Lorrain crosses both carriageways of Boulevard Maloney Est. Crosswalks span Maloney on each side of Lorrain.';
+     if(type===3&&lorrainNorth.has(key))return lang==='fr'
+       ?'Du boulevard Maloney Est à la rue Beauchamp, la Ville indique une limite de 50 km/h. Le trottoir longe le côté ouest. Un passage piéton à bandes traverse Lorrain juste au sud de la rue Dumais.'
+       :'From Boulevard Maloney Est to Rue Beauchamp, the city lists a 50 km/h limit. The sidewalk runs along the west side. A striped crosswalk spans Lorrain just south of Rue Dumais.';
+   }
+   // Cook 3981 only. By-law 303-2007, art. 2(3°) h) and i), changes at Vanier.
+   if(name==='Chemin Cook'&&type===1&&
+      key==='139311,118833 142709,119178 145094,119408 149060,119751 150861,119917 152775,120057 152883,120099')
+     return lang==='fr'
+       ?'Entre le chemin Vanier et le chemin de la Montagne, le règlement municipal indique une limite de 60 km/h. La route compte une voie par sens et des entrées des deux côtés.'
+       :'Between Chemin Vanier and Chemin de la Montagne, the city bylaw lists a 60 km/h limit. The road has one lane each way and driveways on both sides.';
+   if(name==='Boulevard Maloney Est'&&type===4){
+     if(maloneyEast.has(key))return lang==='fr'
+       ?'Vers l’est, de la rue Main à la rue Napoléon-Groulx, la Ville indique une limite de 50 km/h. À la bifurcation, la piste du côté sud suit la rue Notre-Dame.'
+       :'Eastbound from Rue Main to Rue Napoléon-Groulx, the city lists a 50 km/h limit. At the fork, the path on the south side follows Rue Notre-Dame.';
+     if(maloneyWest.has(key))return lang==='fr'
+       ?'Vers l’ouest, de la rue Napoléon-Groulx à la rue Main, la Ville indique une limite de 50 km/h. Un passage piéton à bandes traverse le boulevard juste avant la rue East.'
+       :'Westbound from Rue Napoléon-Groulx to Rue Main, the city lists a 50 km/h limit. A striped crosswalk spans the boulevard just before Rue East.';
+   }
+   if(name==='Chemin Pink'&&type===4){
+     if(pinkWest.has(key))return lang==='fr'
+       ?'Vers l’ouest, de la rue de la Sapinière à la rue de la Gravité, la Ville indique une limite de 50 km/h. La voie de virage à droite vers le chemin de la Montagne se sépare avant les feux.'
+       :'Westbound from Rue de la Sapinière to Rue de la Gravité, the city lists a 50 km/h limit. The right turn onto Chemin de la Montagne branches off before the lights.';
+     if(pinkEast.has(key))return lang==='fr'
+       ?'Vers l’est, de la rue de la Gravité à la rue de la Sapinière, la Ville indique une limite de 50 km/h. À la rue de la Gravité, le sentier du côté sud bifurque vers la rue des Conifères.'
+       :'Eastbound from Rue de la Gravité to Rue de la Sapinière, the city lists a 50 km/h limit. At Rue de la Gravité, the path on the south side bends toward Rue des Conifères.';
+   }
+   if(type!==2||name!=='Chemin de la Montagne'||!montagne.has(key))return '';
+   return lang==='fr'
+     ?'Entre le chemin Pink et la rue de la Brise, la Ville indique une limite de 50 km/h dans les deux sens. Juste après les feux, les véhicules qui tournent à droite depuis le chemin Pink rejoignent la voie en direction nord.'
+     :'The city lists a 50 km/h limit in both directions between Chemin Pink and Rue de la Brise. Just past the lights, vehicles turning right from Chemin Pink merge into the northbound lane.';
+ };
+})();
+if(typeof module!=='undefined')module.exports=VTCityRoadNote;
+else (async()=>{
 'use strict';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const fr=params.get('lang')==='fr',lang=fr?'fr':'en',tr=(en,frText)=>fr?frText:en;
@@ -43,6 +157,10 @@ $('counts').textContent=tr('The December 2026 snapshot contains '+roads+' road r
 $('geometry').textContent=tr('The camera follows map lines for up to 220 m. Nearby lines can connect automatically. Travel direction, grade changes, bridges and underpasses are unverified. The model is flat. Map lines can overlap. Street View may show a nearby road, especially beside a path. Google receives the viewpoint only when you open the link.',
  'La caméra suit des lignes cartographiques sur 220 m au maximum. Les lignes proches peuvent être raccordées automatiquement. Le modèle est plat. Le sens de circulation, les pentes et les passages dénivelés ne sont pas vérifiés. Les tracés peuvent se chevaucher. Street View peut afficher une rue voisine. Google reçoit le point de vue à l’ouverture du lien.');
 $('sourcesList').innerHTML=tr('Simplified municipal geometry','Géométrie municipale simplifiée')+' · '+[872107914,1485981839,906945613].map((id,i)=>'<a href="'+city(id)+'">'+sceneNames[i]+'</a>').join(' / ')+'<br>'+tr('Partial building and water coverage','Couverture partielle des bâtiments et plans d’eau')+' · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>';
+$('sourcesList').innerHTML+='<br><a href="https://docweb.gatineau.ca/Doc-Web/masson/reglements.asp?id=236">'+
+ tr('Gatineau speed limits · By-law 303-2007','Limites de vitesse à Gatineau · Règlement 303-2007')+'</a>';
+$('sourcesList').innerHTML+='<br>'+tr('Street and path details were cross-checked against aerial imagery from 9 November 2024.','Les détails sur les rues et les pistes ont été vérifiés à l’aide de photos aériennes du 9 novembre 2024.')+
+    ' © Gouvernement du Québec · Orthomosaïque Outaouais (20 cm)';
 let layer=[0,1,2].includes(Number(params.get('layer')))&&params.has('layer')?Number(params.get('layer')):2;
 let contextBuildings=[];
 let focus=project(spots[0].slice(1)),scale=.84,section,scene,render,serial=0,playing=false,last=0,frame=0,drag=null;
@@ -140,6 +258,7 @@ async function select(hit,reverse=false,at=null,zoom=true){
  contextBuildings=buildings;section=sel;scene=model;render=makeViewer(canvas,scene.mesh,scene.base);
  const {obj,point}=hit;
  layer=obj.layer;
+ $('message').textContent=VTCityRoadNote(obj,lang);
  for(const button of $('layers').children)button.setAttribute('aria-pressed',layer===+button.dataset.layer);
  const near=obj.name||db.nearest(point,0,170)?.obj.name;
  const heading=obj.name||(near?tr('Near ','Près de ')+near:types[obj.type]);
@@ -242,5 +361,4 @@ const p=project([+params.get('lng'),+params.get('lat')]);
 const hit=params.has('lng')&&params.has('lat')&&p.every(Number.isFinite)&&p[0]>0&&p[0]<56000&&p[1]>0&&p[1]<30000?db.nearest(p,layer,900):null;
 state.overview=params.get('above')==='1';
 await select(hit||db.nearest(focus,layer),params.get('dir')==='1');
-$('message').textContent='';
 })();
