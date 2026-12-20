@@ -52,11 +52,18 @@ const VTNetwork=(()=>{
   const open=()=>typeof VTLayerConfig==='undefined'||VTLayerConfig.public||VTLayerConfig.tiles;
   let network;
   function cycling(){
-    return network??=read('bike-network.json').then(data=>({records:data.lines.length,source:data.source,lines:data.lines.map(row=>{
-      let x=0,y=0;const coordinates=[];
-      for(let j=4;j<row.length;j+=2)coordinates.push([(x+=row[j])/1e5,(y+=row[j+1])/1e5]);
-      return {type:data.types[row[0]],winter:data.winter[row[1]],sub:row[2],level:row[3],width_m:0,coordinates};
-    })})).catch(error=>{network=null;throw error});
+    // The file is named with its content version by the release, so a cached
+    // copy never meets a newer reader. The columns are read from its fields,
+    // so an older file still draws (without kinds).
+    const file=typeof document!=='undefined'&&document.querySelector('script[data-network]')?.dataset.network||'bike-network.json';
+    return network??=read(file).then(data=>{
+      const f=data.fields||['type','winter','delta_e5'],at=name=>f.indexOf(name),start=at('delta_e5');
+      return {records:data.lines.length,source:data.source,lines:data.lines.map(row=>{
+        let x=0,y=0;const coordinates=[];
+        for(let j=start;j<row.length;j+=2)coordinates.push([(x+=row[j])/1e5,(y+=row[j+1])/1e5]);
+        return {type:data.types[row[0]],winter:data.winter[row[1]],sub:at('kind')>0?row[at('kind')]:0,level:at('level')>0?row[at('level')]:0,width_m:0,coordinates};
+      })};
+    }).catch(error=>{network=null;throw error});
   }
   async function roads(){
     if(!open())return unpack(await read('city-0.bin'),false).lines;

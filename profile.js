@@ -131,7 +131,104 @@ const VTProfile=(()=>{
     [-75.756679,45.471580],[-75.756609,45.471578],[-75.756544,45.471574]
   ];
   const hautesStreet='Boulevard des Hautes-Plaines';
+  // Riel between Alie and Normandie. The roadways (12909790, 1489622869)
+  // and the marked crossing west of Alie (1529520516) have distinct endpoints.
+  const rielEast=[
+    [-75.760943,45.464092],[-75.760606,45.464115],[-75.759113,45.464219],
+    [-75.758146,45.464275],[-75.758008,45.464275],[-75.757856,45.464267],
+    [-75.757698,45.464250],[-75.757580,45.464230],[-75.757389,45.464187]
+  ];
+  const rielWest=[
+    [-75.757302,45.464308],[-75.757494,45.464353],[-75.757649,45.464379],
+    [-75.757833,45.464400],[-75.758016,45.464410],[-75.758181,45.464412],
+    [-75.759143,45.464355],[-75.760839,45.464226],[-75.760961,45.464217]
+  ];
+  const rielCrossing=[
+    [-75.761046,45.464252],[-75.761040,45.464212],[-75.761025,45.464086],
+    [-75.761021,45.464043]
+  ];
+  // Atmosphère between Firmament and Équateur. The crossing and the
+  // two-way road share just one vertex. The divided approaches differ.
+  const atmosphereMain=[
+    [-75.784081,45.439017],[-75.783874,45.439173],[-75.783771,45.439240],
+    [-75.783559,45.439379],[-75.783450,45.439449],[-75.783382,45.439493],
+    [-75.783240,45.439576],[-75.783106,45.439647],[-75.782963,45.439711],
+    [-75.782807,45.439776],[-75.782723,45.439807],[-75.782648,45.439835],
+    [-75.782513,45.439880],[-75.782418,45.439911]
+  ];
+  const atmosphereEast=[
+    [-75.782418,45.439911],[-75.782221,45.439950],[-75.781989,45.440001],
+    [-75.781863,45.440034],[-75.781631,45.440069],[-75.781502,45.440085]
+  ];
+  const atmosphereWest=[
+    [-75.781523,45.440145],[-75.781645,45.440129],[-75.781880,45.440086],
+    [-75.781953,45.440076],[-75.782021,45.440059],[-75.782265,45.440002],
+    [-75.782418,45.439911]
+  ];
+  const atmosphereCross=[
+    [-75.783313,45.439460],[-75.783382,45.439493],[-75.783446,45.439546]
+  ];
+  // Chemin Fogarty, municipal 1285. OSM 1313340515 runs south here.
+  // The city's 70 km/h limit is from Règlement 303-2007, art. 2, 3° i).
+  const fogartySouth=[
+    [-75.661468,45.536459],[-75.661313,45.535466],[-75.661108,45.533997],
+    [-75.660844,45.532090],[-75.660561,45.530120]
+  ];
+  // Chemin Fraser at Diane-Aldred. Separate one-way roads 13611 and
+  // 13535 (OSM 1204675649 and 1204675642) meet at the parking entrances.
+  const fraserSouth=[
+    [-75.825827,45.400031],[-75.825769,45.399525],[-75.825767,45.399501],
+    [-75.825696,45.399165],[-75.825664,45.399083],[-75.825560,45.398858],
+    [-75.825172,45.398264],[-75.824911,45.398068]
+  ];
+  const fraserNorth=[
+    [-75.824911,45.398068],[-75.824930,45.398204],[-75.825475,45.399004],
+    [-75.825532,45.399123],[-75.825577,45.399301],[-75.825620,45.399782],
+    [-75.825642,45.399943],[-75.825656,45.400041]
+  ];
   const streetsReviewed=[
+    {id:'fraser-south',street:'Chemin Fraser',points:fraserSouth,
+     en:['South from Rue Diane-Aldred','Two driveways open on your right. The second, at the school, lines up with a gap in the median. Fraser becomes a two-way road at the parking lot entrances.'],
+     fr:['Vers le sud depuis la rue Diane-Aldred','Deux entrées se succèdent à droite. La deuxième, à l’école, fait face à une ouverture dans le terre-plein. La chaussée redevient à double sens aux entrées des stationnements.']},
+    {id:'fraser-north',street:'Chemin Fraser',points:fraserNorth,
+     en:['North to Rue Diane-Aldred','The median starts between the parking lots. An opening on your left lines up with the school driveway across Fraser. At Diane-Aldred, drivers turning right cross the sidewalk.'],
+     fr:['Vers le nord jusqu’à la rue Diane-Aldred','Le terre-plein commence entre les stationnements. Une ouverture à gauche fait face à l’entrée de l’école de l’autre côté du chemin Fraser. À la rue Diane-Aldred, les véhicules qui tournent à droite traversent le trottoir.']},
+    {id:'fogarty-north',street:'Chemin Fogarty',points:fogartySouth.slice().reverse(),
+     en:['North from Chemin Saint-Thomas · Municipal limit 70 km/h','There’s one lane each way. Driveways open onto your right before the wooded stretch. Impasse Laurent-Turpin is on the right just beyond the trees.'],
+     fr:['Vers le nord depuis le chemin Saint-Thomas · Limite municipale de 70 km/h','Il y a une voie par sens. Des entrées privées se succèdent à droite avant le boisé. L’impasse Laurent-Turpin se trouve à droite juste après le boisé.']},
+    {id:'fogarty-south',street:'Chemin Fogarty',points:fogartySouth,
+     en:['South to Chemin Saint-Thomas · Municipal limit 70 km/h','Fields line your right. Past the trees, driveways are on the left. Fogarty ends at a T where traffic on Saint-Thomas approaches from both sides.'],
+     fr:['Vers le sud jusqu’au chemin Saint-Thomas · Limite municipale de 70 km/h','Les champs longent la route à droite. Après le boisé, les entrées privées sont à gauche. Au carrefour en T où se termine le chemin Fogarty, la circulation sur le chemin Saint-Thomas vient des deux côtés.']},
+    {id:'atmosphere-ne',street:'Rue de l’Atmosphère',points:atmosphereMain,
+     en:['From Rue du Firmament toward Rue de l’Équateur','The street narrows at the striped crossing by the playground on your right. The median starts farther along, at a driveway.'],
+     fr:['De la rue du Firmament vers la rue de l’Équateur','La rue se rétrécit au passage à bandes près de l’aire de jeux à droite. Le terre-plein commence plus loin, à la hauteur d’une entrée.']},
+    {id:'atmosphere-sw',street:'Rue de l’Atmosphère',points:atmosphereMain.slice().reverse(),
+     en:['Toward Rue du Firmament','Driveways cross the sidewalk on your right. The curbs extend into the street at the striped crossing before Rue du Firmament.'],
+     fr:['Vers la rue du Firmament','Des entrées privées traversent le trottoir à droite. Des avancées de trottoir rétrécissent la rue au passage à bandes avant la rue du Firmament.']},
+    {id:'atmosphere-east',street:'Rue de l’Atmosphère',points:atmosphereEast,
+     en:['Along the median toward Rue de l’Équateur','Two driveways on your right lead to the same parking lot. The second lines up with a break in the median just before Rue de l’Équateur.'],
+     fr:['Le long du terre-plein vers la rue de l’Équateur','À droite, deux entrées desservent le même stationnement. La deuxième fait face à une ouverture du terre-plein juste avant la rue de l’Équateur.']},
+    {id:'atmosphere-west',street:'Rue de l’Atmosphère',points:atmosphereWest,
+     en:['From Rue de l’Équateur toward Rue du Firmament','A break in the median on your left faces a parking lot entrance. Beyond the island, both directions share one roadway.'],
+     fr:['De la rue de l’Équateur vers la rue du Firmament','À gauche, une ouverture du terre-plein fait face à une entrée de stationnement. Après l’îlot, les deux sens de circulation se rejoignent sur la même chaussée.']},
+    {id:'atmosphere-cross-nw',street:'Rue de l’Atmosphère',points:atmosphereCross,
+     en:['Crossing from the playground side','The marked crossing spans both lanes without a centre island. The first lane carries traffic from Rue du Firmament, the second from Rue de l’Équateur.'],
+     fr:['Traversée depuis le côté de l’aire de jeux','Le passage marqué traverse deux voies sans îlot central. La circulation vient d’abord de la rue du Firmament, puis de la rue de l’Équateur.']},
+    {id:'atmosphere-cross-se',street:'Rue de l’Atmosphère',points:atmosphereCross.slice().reverse(),
+     en:['Crossing toward the playground side','The marked crossing spans both lanes without a centre island. The first lane carries traffic from Rue de l’Équateur, the second from Rue du Firmament.'],
+     fr:['Traversée vers le côté de l’aire de jeux','Le passage marqué traverse deux voies sans îlot central. La circulation vient d’abord de la rue de l’Équateur, puis de la rue du Firmament.']},
+    {id:'riel-east',street:'Boulevard Riel',points:rielEast,
+     en:['East to Rue de la Normandie · 50 km/h limit','The Riel/Alie bus stop is on your right just past Rue Alie. Driveways cross the sidewalk on that side as the road bends right.'],
+     fr:['Vers la rue de la Normandie · Limite de 50 km/h','L’arrêt d’autobus Riel/Alie est à droite, juste après la rue Alie. Dans la courbe à droite, des entrées privées traversent le trottoir de ce côté.']},
+    {id:'riel-west',street:'Boulevard Riel',points:rielWest,
+     en:['West to Rue Alie · 50 km/h limit','Driveways line the right side. At Rue Alie, the stop line comes before the opening in the median. The marked crossing is just beyond the opening.'],
+     fr:['Vers la rue Alie · Limite de 50 km/h','Des entrées privées se succèdent à droite. À la rue Alie, la ligne d’arrêt précède l’ouverture du terre-plein. Le passage marqué se trouve juste après cette ouverture.']},
+    {id:'riel-cross-south',street:'Boulevard Riel',points:rielCrossing,
+     en:['Crossing toward Rue Alie','The marked crossing is just west of Rue Alie. It crosses westbound traffic first, then eastbound traffic on the far side of the median.'],
+     fr:['Traversée vers la rue Alie','Le passage marqué est juste à l’ouest de la rue Alie. Il traverse d’abord la chaussée vers l’ouest, puis celle vers l’est de l’autre côté du terre-plein.']},
+    {id:'riel-cross-north',street:'Boulevard Riel',points:rielCrossing.slice().reverse(),
+     en:['Crossing from Rue Alie','The marked crossing is just west of Rue Alie. It crosses eastbound traffic first, then westbound traffic on the far side of the median.'],
+     fr:['Traversée depuis la rue Alie','Le passage marqué est juste à l’ouest de la rue Alie. Il traverse d’abord la chaussée vers l’est, puis celle vers l’ouest de l’autre côté du terre-plein.']},
     {id:'hautes-east',street:hautesStreet,points:hautesEast,
      en:['East to Rue de l’Arche · 50 km/h limit','The shared path is across the median and the westbound roadway, on your left. Beyond Rue de l’Arche the road loops back, while the path continues east.'],
      fr:['Vers la rue de l’Arche · Limite de 50 km/h','La piste polyvalente est à gauche, au-delà du terre-plein et de la chaussée en direction ouest. Après la rue de l’Arche, la rue fait une boucle et la piste continue vers l’est.']},
