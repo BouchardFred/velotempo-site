@@ -61,18 +61,17 @@ function editPreferences(){
       '<small class="limitHint weatherHint">'+tr('Darkness, rain and snow weigh more on stretches without a bike lane than on separated paths. We don’t know local lighting or surface conditions.','La nuit, la pluie et la neige pèsent plus sur les portions sans bande que sur les pistes séparées. L’éclairage et l’état de la chaussée restent à vérifier.')+'</small>'+
       '<label class="limitSelect">'+tr('Longest stretch I’ll ride without a bike lane','Distance maximale sans bande d’un seul trait')+'<select name="gapLimit">'+['any','0','100','250','500','1000'].map(x=>'<option value="'+x+'" '+(s.gapLimit===x?'selected':'')+'>'+(x==='any'?tr('No limit','Sans limite'):distance(Number(x)))+'</option>').join('')+'</select></label>'+
       '<small class="limitHint">'+tr('Applies to mapped stretches only. Unknowns and crossings stay visible.','Seules les portions connues sont filtrées. Les traversées et les portions inconnues restent affichées.')+'</small>'+
-      '<label class="trade">'+tr('Extra time to swap 10 km without a lane for 10 km of cycle path','Détour accepté pour remplacer 10 km sans bande par 10 km de piste cyclable')+'<strong id="willing"></strong><input type="range" name="comfort" value="'+s.comfort+'" min="0" max="30"></label>'+
       '<div class="saveprefs"><button type="button" id="prefreset">'+tr('Reset','Réinitialiser')+'</button><button class="primary" type="submit">'+tr('Apply to all routes','Appliquer aux trajets')+'</button></div></form>';
     if(!$('drawer').open)open(tr('Ride settings','Paramètres du trajet'),html);else $('body').innerHTML=html;
     const form=$('prefs'), e=form.elements;
     const refresh=()=>{
-      $('willing').textContent=e.comfort.value+' min';e.pace.placeholder=tr('Auto · ','Auto · ')+({town:16,road:21,electric:20})[e.bike.value];
+      e.pace.placeholder=tr('Auto · ','Auto · ')+({town:16,road:21,electric:20})[e.bike.value];
     };
     refresh();form.oninput=refresh;e.bike.onchange=()=>{e.pace.value='';refresh()};
     $('prefreset').onclick=()=>{draw(VTUtility.defaults);$('drawer').scrollTop=0};
     form.onsubmit=event=>{
       event.preventDefault();
-      preferences={...VTUtility.defaults,...Object.fromEntries(new FormData(form))};preferences.pace=+e.pace.value;preferences.comfort=+e.comfort.value;
+      preferences={...VTUtility.defaults,...Object.fromEntries(new FormData(form))};preferences.pace=+e.pace.value;
       $('drawer').close();render(true);
     };
   };
@@ -81,9 +80,8 @@ function editPreferences(){
 function costText(r){
   const u=r.utility;
   if(u.reason==='gap')return tr('Over lane limit','Limite dépassée');
-  if(u.unrated)return tr('Not rated','Sans note');
-  if(u.unmapped)return tr('No score','Sans note');
-  return tr('Route score ','Note du trajet ')+u.score+'/100';
+  if(u.score==null)return tr('No score','Sans note');
+  return tr('Safety score ','Note de sécurité ')+u.score+'/100';
 }
 function conditionNote(u){
   if(u.unmapped||!u.conditions)return '';
@@ -97,79 +95,88 @@ function smallCost(n){
   return n>0&&n<.01?'&lt;'+amount(.01,2):amount(n,2);
 }
 function stressHelp(){
-  return tr('Comfort /100 describes 1 km. Lower comfort adds more stress per kilometre. The model multiplies each rate by the distance ridden, then adds riding time and effort. Every 25 equivalent minutes halves the trip score. ',
-    'Le confort sur 100 décrit 1 km. Un confort moindre ajoute plus de stress par kilomètre. Le modèle multiplie chaque taux par la distance parcourue, puis ajoute durée et effort. Chaque tranche de 25 minutes équivalentes divise la note du trajet par deux. ')+
-    tr('Darkness adds 40% and rain or snow adds 25% to the stress estimate on known sections.',
-      'La nuit ajoute 40 % et la pluie ou la neige 25 % au stress estimé sur les portions connues.');
+  return tr('Each km costs stress plus the expected cost of injury, both in equivalent minutes and the same for every rider. A calm street or a separated path costs little; a busy arterial with no lane costs about five times more. ',
+    'Chaque km coûte du stress et le coût attendu des blessures, en minutes équivalentes, les mêmes pour tous. Une rue calme ou une piste séparée coûte peu; une artère achalandée sans bande coûte environ cinq fois plus. ')+
+    tr('Darkness adds 40% and rain or snow adds 25%.','La nuit ajoute 40 % et la pluie ou la neige 25 %.');
 }
-function unknownNote(u){
-  const test=VTUtility.missingData(u);
-  if(!test)return '';
-  const path=VTUtility.score(test.path),road=VTUtility.score(test.road);
-  if(path===road)return '';
+const levelName=level=>level?tr('level ','niveau ')+level:'';
+function unknownNote(u,meters){
+  const test=VTUtility.missingData(u,meters,preferences);
+  if(!test||test.path===test.road)return '';
   return '<p class="small missingNote">'+
-    tr('If the unknown ','Si les ')+distance(test.meters)+tr(' were all cycle path, the bike would score ',' sans données étaient entièrement sur piste, le vélo obtiendrait ')+path+
-    tr('/100, versus ','/100, contre ')+road+tr('/100 with no lane. Time and limits held fixed.','/100 sans bande. Durée et limites inchangées.')+'</p>';
+    tr('If the unknown ','Si les ')+distance(test.meters)+tr(' were all cycle path, this route would score ',' sans données étaient entièrement sur piste, ce trajet obtiendrait ')+test.path+
+    tr('/100, versus ','/100, contre ')+test.road+tr('/100 on a busy street with no lane.','/100 sur une rue achalandée sans bande.')+'</p>';
 }
-function costBreakdown(u){
-  if(u.unmapped)return '<p>'+tr('No mapped infrastructure to score.','Aucun aménagement connu à noter.')+'</p>';
-  const rows=u.parts.filter(p=>p.meters).sort((a,b)=>b.penalty-a.penalty).map(p=>{
-    const label=VTInfra.types[p.code][fr?'fr':'en'];
-    const value=p.quality==null?tr('provisional','provisoire'):p.quality+'/100';
-    return '<div><span>'+label+' · '+value+'<small>'+distance(p.meters)+' × '+smallCost(p.rate)+' min/km</small></span><b>'+smallCost(p.penalty)+' min</b></div>';
-  });
-  return '<div class="exposure"><strong>'+tr('Stress by type · comfort for 1 km','Stress par type · confort sur 1 km')+'</strong>'+rows.join('')+
-    '<div><span>'+tr('Total stress','Stress total')+'</span><b>'+smallCost(u.stress)+' min</b></div></div>'+
-    '<p>'+tr('Time ','Durée ')+amount(u.minutes)+tr(' + stress ',' + stress ')+amount(u.stress)+tr(' + effort ',' + effort ')+amount(u.effort)+
-' ≈ <b>'+amount(u.cost)+tr(' equivalent min',' min équiv.')+'</b></p>'+unknownNote(u);
+function costBreakdown(u,meters){
+  const rows=[];
+  for(const p of u.parts)for(const l of p.levels||[]){
+    const label=VTInfra.types[p.code][fr?'fr':'en']+(l.level?' · '+levelName(l.level):'');
+    const harm=VTUtility.injury(p.code,l.level,preferences),cost=(l.rate+harm)*l.meters/1000;
+    rows.push([cost,'<div><span>'+label+' · '+l.quality+'/100<small>'+distance(l.meters)+' × ('+smallCost(l.rate)+tr(' stress + ',' stress + ')+smallCost(harm)+tr(' injury) min/km',' blessures) min/km')+'</small></span><b>'+smallCost(cost)+' min</b></div>']);
+  }
+  rows.sort((a,b)=>b[0]-a[0]);
+  return '<div class="exposure"><strong>'+tr('Safety cost by type · comfort for 1 km','Coût de sécurité par type · confort sur 1 km')+'</strong>'+rows.map(r=>r[1]).join('')+
+    '<div><span>'+tr('Stress ','Stress ')+amount(u.stress)+tr(' + injury ',' + blessures ')+amount(u.risk)+'</span><b>'+smallCost(u.safety)+' min</b></div></div>'+
+    '<p>'+tr('Safety score ','Note de sécurité ')+'<b>'+(u.score??'—')+'/100</b>'+tr(' for the average km. Ranking: time ',' pour le km moyen. Classement : durée ')+amount(u.minutes)+tr(' + safety ',' + sécurité ')+amount(u.safety)+tr(' + effort ',' + effort ')+amount(u.effort)+
+' ≈ <b>'+amount(u.cost)+tr(' equivalent min',' min équiv.')+'</b></p>'+unknownNote(u,meters);
 }
 // The folded explanation at the bottom of the planner. Its numbers follow
 // the current ride settings, so the Conditions panel changes them at once.
 function renderScoring(){
   const body=document.getElementById('scoringBody');
   if(!body)return;
-  const p=preferences,U=VTUtility,types=VTInfra.types;
+  const p=preferences,U=VTUtility,types=VTInfra.types,S=U.safety;
   const n=(x,d=1)=>x.toLocaleString(fr?'fr-CA':'en-CA',{minimumFractionDigits:d,maximumFractionDigits:d});
-  const rate=q=>U.density(q,p).rate,comfort=q=>U.density(q,p).quality;
   const name=code=>tr(types[code].en,types[code].fr);
-  const rows=[1,2,3,4,5,6].map(code=>[name(code),comfort(U.base[code]),rate(U.base[code])]);
-  rows.push([tr('Unknown','Inconnu'),null,rate(null)]);
+  // One row per surface and street level, in the current conditions.
+  const row=(label,code,level=0)=>{
+    const d=U.density(U.comfortFor(code,level),p),harm=U.injury(code,level,p);
+    return '<tr><td>'+label+'</td><td>'+d.quality+'/100</td><td>'+n(d.rate,2)+'</td><td>'+n(harm,2)+'</td><td><b>'+U.safetyScore(d.rate+harm,1000)+'</b></td></tr>';
+  };
+  const rows=[row(name(1),1),row(name(2),2),
+    ...[1,2,3,4].map(l=>row(name(4)+' · '+levelName(l),4,l)),
+    ...[2,3,4].map(l=>row(name(3)+' · '+levelName(l),3,l)),
+    row(name(5),5),row(name(6),6),row(tr('Unknown (counted as level 3)','Inconnu (compté comme niveau 3)'),0)];
   const table='<div class="tablewrap"><table class="scoringTable"><thead><tr><th>'+tr('What you ride on','Aménagement')+'</th><th>'+
-    tr('Comfort for 1 km','Confort sur 1 km')+'</th><th>'+tr('Stress per km','Stress par km')+'</th></tr></thead><tbody>'+
-    rows.map(([label,q,r])=>'<tr><td>'+label+'</td><td>'+(q==null?'—':q+'/100')+'</td><td>'+n(r,2)+' min</td></tr>').join('')+'</tbody></table></div>';
-  const path=rate(U.base[1]),road=rate(U.base[4]),unknown=rate(null);
+    tr('Comfort for 1 km','Confort sur 1 km')+'</th><th>'+tr('Stress','Stress')+'</th><th>'+tr('Injury','Blessures')+'</th><th>'+
+    tr('Score','Note')+'</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+
+    '<p class="fine">'+tr('Stress and injury in equivalent minutes per km. A painted lane already lowers a street’s level. Score: the safety score of a route made only of that kilometre.',
+      'Stress et blessures en minutes équivalentes par km. Une bande peinte abaisse déjà le niveau de la rue. Note : la note de sécurité d’un trajet fait seulement de ce kilomètre.')+'</p>';
+  const perKm=(code,level)=>U.perKm(code,level,p);
+  const minute=S.hourValue/60,millionth=1e-6*S.vsl/minute;
   const ride=['bike','season','weather','light'].map(key=>fieldLabel(key,p[key])).join(' · ');
   body.innerHTML=
-    '<p>'+tr('Each route gets a cost in equivalent minutes: riding time, plus stress, plus effort. The score turns that cost into a number out of 100:',
-      'Chaque trajet reçoit un coût en minutes équivalentes : la durée, plus le stress, plus l’effort. La note convertit ce coût sur 100 :')+
-    ' <b>'+tr('score','note')+' = 100 × 2<sup>−'+tr('cost','coût')+' / 25</sup></b>. '+
-    tr('A route that costs 25 equivalent minutes scores 50; at 50 minutes it scores 25. A higher score means a better fit with your settings. It does not measure safety.',
-      'Un trajet de 25 minutes équivalentes obtient 50; à 50 minutes, il obtient 25. Une note plus haute correspond mieux à vos réglages. Elle ne mesure pas la sécurité.')+'</p>'+
+    '<p>'+tr('Each route gets two numbers. The <b>safety score</b> rates its average kilometre out of 100: 100 is a separated cycle path in dry daylight, 20 is a busy arterial with no bike lane. It does not depend on the length of the trip. The <b>ranking</b> adds riding time, the safety cost and effort, all in equivalent minutes, so a longer and calmer route can still come first.',
+      'Chaque trajet reçoit deux valeurs. La <b>note de sécurité</b> évalue son kilomètre moyen sur 100 : 100 pour une piste cyclable séparée, de jour et au sec, 20 pour une artère achalandée sans bande cyclable. Elle ne dépend pas de la longueur du trajet. Le <b>classement</b> additionne la durée, le coût de sécurité et l’effort, en minutes équivalentes : un trajet plus long mais plus calme peut donc passer en tête.')+'</p>'+
+    '<p>'+tr('VéloTempo sets the price of safety, the same for everyone. It is the stress of riding beside traffic plus the expected cost of injury.',
+      'VéloTempo fixe le prix de la sécurité, le même pour tout le monde. C’est le stress de rouler près de la circulation, plus le coût attendu des blessures.')+'</p>'+
     '<p class="scoringNow">'+tr('Numbers below use your current settings: ','Les valeurs ci-dessous suivent vos réglages : ')+'<b>'+esc(ride)+'</b>. '+
-    tr('Change them in Conditions on the map.','Changez-les dans Conditions sur la carte.')+'</p>'+
-    '<h3>'+tr('Time','Durée')+'</h3><p>'+
+    tr('Change them in Conditions on the map.','Changez-les dans Conditions sur la carte.')+'</p>'+table+
+    '<h3>'+tr('Street levels','Niveaux de rue')+'</h3><p>'+
+    tr('Streets get a level of traffic stress from 1 (calm local street) to 4 (fast, busy arterial), from the speed limit, the number of lanes, traffic volume and parking in city and OpenStreetMap data. ',
+      'Chaque rue reçoit un niveau de stress de 1 (rue locale calme) à 4 (artère rapide et achalandée), selon la limite de vitesse, le nombre de voies, le débit et le stationnement dans les données des villes et d’OpenStreetMap. ')+
+    tr('For example, 1 km on Boulevard Gréber (no lane, level 4) costs ','Par exemple, 1 km sur le boulevard Gréber (sans bande, niveau 4) coûte ')+'<b>'+n(perKm(4,4),2)+' min</b>'+
+    tr(', 1 km on Rue Saint-Antoine (painted lane, level 2) ',', 1 km sur la rue Saint-Antoine (bande peinte, niveau 2) ')+'<b>'+n(perKm(3,2),2)+' min</b>'+
+    tr(' and 1 km on the Voyageurs Pathway ',' et 1 km sur le sentier des Voyageurs ')+'<b>'+n(perKm(1),2)+' min</b>.</p>'+
+    '<h3>'+tr('Expected cost of injury','Coût attendu des blessures')+'</h3><p>'+
+    tr('In Canada, about 74 people die each year while cycling, and about 622 riders are hospitalised per 100 million trips, about half of them in traffic. We value a statistical life at $8.2 million, as federal regulatory analyses do, and an hour of travel at $18.79. A one-in-a-million chance of death is therefore worth ',
+      'Au Canada, environ 74 cyclistes meurent chaque année, et environ 622 cyclistes sont hospitalisés par 100 millions de déplacements, dont environ la moitié dans la circulation. Nous fixons la valeur d’une vie statistique à 8,2 millions $, comme les analyses réglementaires fédérales, et une heure de déplacement à 18,79 $. Un risque de décès d’un sur un million vaut donc ')+
+    '<b>'+n(millionth,0)+' min</b>. '+
+    tr('Injury risk changes with the facility: a Vancouver and Toronto study found cycle tracks far safer than major streets, and calm local streets about half as risky. Deaths are weighted more on fast, busy streets. At night the cost rises by 40%, in rain or snow by 25%.',
+      'Le risque change avec l’aménagement : une étude de Vancouver et Toronto montre que les pistes séparées sont bien plus sûres que les grandes rues, et que les rues locales calmes présentent environ la moitié du risque. Les décès pèsent davantage sur les rues rapides et achalandées. La nuit, le coût augmente de 40 %; sous la pluie ou la neige, de 25 %.')+'</p>'+
+    '<h3>'+tr('Time and effort','Durée et effort')+'</h3><p>'+
     tr('Riding time comes from the OSRM bike route, adjusted to your bike and the conditions: ','La durée vient du trajet vélo d’OSRM, ajustée à votre vélo et aux conditions : ')+
-    '<b>'+n(U.speed(p))+' km/h</b> '+tr('right now. Busy summer paths can slow you down.','en ce moment. Les sentiers achalandés l’été peuvent vous ralentir.')+'</p>'+
-    '<h3>'+tr('Stress','Stress')+'</h3><p>'+
-    tr('Every kilometre adds stress, depending on what you ride on. A comfort rating for 1 km sets the rate.',
-      'Chaque kilomètre ajoute du stress selon l’aménagement. Un confort noté pour 1 km fixe le taux.')+'</p>'+table+
-    '<p>'+tr('For example, 1 km on the Voyageurs Pathway adds ','Par exemple, 1 km sur le sentier des Voyageurs ajoute ')+'<b>'+n(path,2)+' min</b>'+
-    tr(' of stress; 1 km on Boulevard Maloney Ouest, where there is no bike lane, adds ',' de stress; 1 km sur le boulevard Maloney Ouest, sans bande cyclable, ajoute ')+'<b>'+n(road,2)+' min</b>. '+
-    tr('In dry daylight the gap is set by your comfort preference: you would ride ','Par temps sec et de jour, l’écart découle de votre préférence de confort : vous feriez ')+
-    p.comfort+tr(' extra minutes to swap 10 km without a lane for a separated path.',' minutes de plus pour remplacer 10 km sans bande par une piste séparée.')+'</p>'+
-    '<p>'+tr('After dark adds 40% to stress and rain or snow adds 25%. In winter, a lane the city does not clear counts as no lane, and an uncleared path counts as walking.',
-      'La nuit ajoute 40 % au stress, la pluie ou la neige 25 %. L’hiver, une bande que la ville ne déneige pas compte comme sans bande, et un sentier non déneigé compte comme de la marche.')+'</p>'+
-    '<h3>'+tr('Effort','Effort')+'</h3><p><b>'+n(U.effortRate(p),2)+' min</b> '+
-    tr('per km. An e-bike takes much less; a heavy load takes more.','par km. Un vélo électrique en demande bien moins; une lourde charge, davantage.')+'</p>'+
+    '<b>'+n(U.speed(p))+' km/h</b> '+tr('right now. Busy summer paths can slow you down. Effort adds ','en ce moment. Les sentiers achalandés l’été peuvent vous ralentir. L’effort ajoute ')+
+    '<b>'+n(U.effortRate(p),2)+' min</b> '+tr('per km; an e-bike takes much less. In winter, a lane the city does not clear counts as no lane, and an uncleared path counts as walking.',
+      'par km; un vélo électrique en demande bien moins. L’hiver, une bande que la ville ne déneige pas compte comme sans bande, et un sentier non déneigé compte comme de la marche.')+'</p>'+
     '<h3>'+tr('Unknown streets','Rues inconnues')+'</h3><p>'+
-    tr('Where no data says what is there, the model uses ','Là où aucune donnée ne décrit la rue, le modèle utilise ')+'<b>'+n(unknown,2)+' min</b>'+
-    tr(' per km, whatever the light or weather. That is less than a street with no lane, so a route with many unknown stretches can look better than it is. Each card shows its unknown share.',
-      ' par km, peu importe la lumière ou la météo. C’est moins qu’une rue sans bande : un trajet avec beaucoup de portions inconnues peut donc paraître meilleur qu’il ne l’est. Chaque carte indique sa part inconnue.')+'</p>'+
+    tr('Where no data says what is there, the street counts as a level-3 street with no lane, so missing data never makes a route look safer. Each card shows its unknown share.',
+      'Là où aucune donnée ne décrit la rue, elle compte comme une rue de niveau 3 sans bande : une donnée manquante ne rend jamais un trajet plus sûr. Chaque carte indique sa part inconnue.')+'</p>'+
     '<h3>💀 '+tr('Daredevil','Casse-cou')+' · 🫧 '+tr('Bubble wrap','Papier bulle')+'</h3><p>'+
-    tr('Daredevil is the quickest line found, including walking and driving lines, with no thought for risk or rules. It is for fun, not advice. Bubble wrap is the route with the least riding beside traffic, up to three times the shortest distance.',
-      'Casse-cou est le trajet le plus rapide trouvé, y compris à pied ou en voiture, sans égard au risque ni aux règles. C’est pour s’amuser, pas un conseil. Papier bulle est le trajet qui roule le moins à côté de la circulation, jusqu’à trois fois la distance la plus courte.')+'</p>'+
-    '<p class="fine">'+tr('Street types come from OpenStreetMap, the cities of Gatineau and Ottawa, and the NCC. The comfort ratings are working assumptions.',
-      'Les types de rue viennent d’OpenStreetMap, des villes de Gatineau et d’Ottawa, et de la CCN. Les notes de confort sont des hypothèses de travail.')+
+    tr('Daredevil is the quickest line found, including walking and driving lines, with no thought for risk or rules. It is for fun, not advice. Bubble wrap is the bike route with the best safety score, up to three times the shortest distance.',
+      'Casse-cou est le trajet le plus rapide trouvé, y compris à pied ou en voiture, sans égard au risque ni aux règles. C’est pour s’amuser, pas un conseil. Papier bulle est le trajet à vélo avec la meilleure note de sécurité, jusqu’à trois fois la distance la plus courte.')+'</p>'+
+    '<p class="fine">'+tr('Sources: Teschke et al. 2012 (American Journal of Public Health) and 2015 (BMJ Open), Statistics Canada, federal regulatory analyses and Metrolinx. The average trip length, the cost of a hospital stay, the extra weight on fast streets and the comfort ratings are VéloTempo’s working assumptions. Street types come from OpenStreetMap, the cities of Gatineau and Ottawa, and the NCC.',
+      'Sources : Teschke et coll. 2012 (American Journal of Public Health) et 2015 (BMJ Open), Statistique Canada, analyses réglementaires fédérales et Metrolinx. La longueur moyenne d’un trajet, le coût d’une hospitalisation, le poids accru des rues rapides et les notes de confort sont des hypothèses de travail de VéloTempo. Les types de rue viennent d’OpenStreetMap, des villes de Gatineau et d’Ottawa, et de la CCN.')+
     ' <button id="weights">'+tr('More ride settings','Autres réglages')+'</button></p>';
   document.getElementById('weights').onclick=editPreferences;
 }

@@ -1,4 +1,5 @@
-/* Rider preference scenarios. No local collision probabilities are assumed. */
+/* Route cost: time, a fixed price of safety (stress plus expected injury,
+   docs/safety-price.md) and effort. No local collision counts are used. */
 const VTUtility = (()=>{
   const defaults = Object.freeze({bike:'town',pace:0,season:'summer',weather:'dry',day:'weekday',period:'midday',light:'day',load:'none',crowd:'auto',gapLimit:'any',comfort:15,device:'no',mode:'normal',content:'podcast',volume:'low',caution:false});
   // Per-km comfort under dry daylight, in the seven VTInfra.types slots.
@@ -11,29 +12,97 @@ const VTUtility = (()=>{
   function density(q,s=defaults){
     const caution=s.device!=='no'&&(s.caution||s.mode==='cancel'||s.volume==='high')?1.25:1;
     const conditions=(s.light==='dark' ? .4 : 0)+(s.weather==='rain'||s.weather==='snow' ? .25 : 0);
-    // The slider is minutes traded for replacing 10 km of no lane by cycle path.
-    // The log ratio makes that difference exact before weather and caution.
-    const scale=s.comfort/10*caution;
+    // defaults.comfort is the minutes traded for replacing 10 km of no lane
+    // by cycle path. The log ratio makes that difference exact before weather
+    // and caution. The weight is fixed for everyone (Fred, 20 December 2026):
+    // riders no longer set their own price for stress.
+    const scale=defaults.comfort/10*caution;
     if(q==null)return {quality:null,rate:.6*scale,weather:0};
     const burden=-Math.log(q/100);
     const dry=burden*scale/Math.log(base[1]/base[4]);
     return {quality:Math.round(100*Math.exp(-burden*(1+conditions))),
       rate:dry*(1+conditions),weather:dry*conditions};
   }
+  // Comfort for 1 km on a street, by its level of traffic stress (1 calm to
+  // 4 high, docs/street-scores.md). A road edge with no city record is
+  // treated as a level-3 street, never as something calmer than no lane.
+  const levelComfort=Object.freeze([35,75,55,35,20]);
+  function comfortFor(code,level=0){
+    if(code===3)return levelComfort[level||2];
+    if(code===4||code===0)return levelComfort[level||3];
+    return base[code];
+  }
+  // Expected cost of injury, priced the same for every rider and converted
+  // to minutes. Sources and choices: docs/safety-price.md.
+  const safety=Object.freeze({
+    vsl:8.2e6,              // value of a statistical life, 2021 CAD (federal regulatory analyses)
+    hourValue:18.79,        // value of travel time, 2021 CAD per hour (Metrolinx)
+    deathsPerTrip:74/593e6, // 74 cyclist deaths a year (Statistics Canada, 2006–2017) over 593 M trips a year
+    hospitalPerTrip:622e-8, // 622 hospitalisations per 100 M trips (Teschke et al. 2015)
+    trafficShare:.53,       // adult hospitalisations that were traffic-related (same study)
+    tripKm:5,               // assumed average bike trip (proposal)
+    hospitalShare:.07,      // cost of a hospital stay as a share of a statistical life (proposal, MAIS 2–3)
+    average:.68,            // mean odds ratio over the control sites of Teschke et al. 2012
+    // Injury odds by facility (Teschke et al. 2012, adjusted), and by street
+    // level for lanes and no lane: calm local streets 0.51, bike lanes and
+    // designated routes about 0.55, major streets without parking 0.63, the
+    // busiest streets the reference 1.0.
+    odds:Object.freeze([null,.59,.79,null,null,1,.87]),
+    levelOdds:Object.freeze([.65,.51,.55,.65,1]),
+    // Deaths follow exposure to motor vehicles and their speed (proposal):
+    // paths meet cars only at crossings, like cycle tracks (0.11 of the
+    // reference); fatal risk climbs steeply with traffic speed and volume.
+    motor:Object.freeze([null,.16,.16,null,null,2,.2]),
+    levelMotor:Object.freeze([1.5,.4,.8,1.5,3]),
+    precaution:1            // weight above expected value (proposal: 1)
+  });
+  const conditionsOf=s=>(s.light==='dark'?.4:0)+(s.weather==='rain'||s.weather==='snow'?.25:0);
+  function injury(code,level=0,s=defaults){
+    const roadLike=code===0||code===3||code===4;
+    const lvl=roadLike?(level||(code===3?2:3)):0;
+    const odds=roadLike?safety.levelOdds[lvl]:safety.odds[code];
+    const motor=roadLike?safety.levelMotor[lvl]:safety.motor[code];
+    const minutes=rate=>rate/safety.tripKm*safety.vsl/(safety.hourValue/60);
+    const death=minutes(safety.deathsPerTrip)*motor;
+    const hospital=minutes(safety.hospitalPerTrip*safety.trafficShare)*safety.hospitalShare*odds/safety.average;
+    return (death+hospital)*(1+conditionsOf(s))*safety.precaution;
+  }
+  // Safety cost per km (stress + expected injury) for one code and level.
+  function perKm(code,level=0,s=defaults){
+    return density(comfortFor(code,level),s).rate+injury(code,level,s);
+  }
+  // The safety score rates each km, not the trip length: 100 is separated
+  // path in dry daylight, 20 a level-4 arterial with no lane. Time is ranked
+  // separately, so a longer, calmer route can score higher.
+  const bestKm=perKm(1),worstKm=perKm(4,4);
+  const safetyHalf=(worstKm-bestKm)/Math.log2(5);
+  const safetyScore=(cost,meters)=>meters>0?Math.min(100,Math.round(100*2**(-(cost/(meters/1000)-bestKm)/safetyHalf))):null;
   function exposure(r,s){
     // Older callers may supply only the five aggregate facility distances.
     const totals=r.infra?.totals||[0,0,0,0,r.meters];
     const shared=Math.min(totals[0],Math.max(0,r.infra?.shared||0));
     const metres=r.infra?.byCode||[totals[4],totals[0]-shared,shared,totals[1],totals[2],totals[3],0];
-    let stress=0,conditions=0;
+    const byLevel=r.infra?.byLevel||metres.map(m=>[m,0,0,0,0]);
+    let stress=0,conditions=0,risk=0;
+    // A walking or driving line may use sidewalks, ramps or highways the bike
+    // data never describes: its unknown edges count as a level-4 street.
+    const offBike=r.router==='foot'||r.router==='car';
     const parts=metres.map((meters,code)=>{
-      const {quality,rate,weather}=density(base[code],s);
-      const penalty=rate*meters/1000;
-      stress+=penalty;
-      conditions+=weather*meters/1000;
-      return {code,meters,quality,rate,penalty};
+      let penalty=0,harm=0,weather=0;
+      const levels=byLevel[code].map((m,raw)=>{
+        if(!m)return null;
+        const level=!code&&!raw&&offBike?4:raw;
+        const d=density(comfortFor(code,level),s),hurt=injury(code,level,s)*m/1000;
+        penalty+=d.rate*m/1000;weather+=d.weather*m/1000;harm+=hurt;
+        return {level,meters:m,quality:d.quality,rate:d.rate,riskRate:hurt*1000/m};
+      }).filter(Boolean);
+      // A code's rate is its metre-weighted average over street levels.
+      const km=meters/1000,d=density(comfortFor(code),s);
+      const rate=km?penalty/km:d.rate,riskRate=km?harm/km:injury(code,0,s);
+      stress+=penalty;risk+=harm;conditions+=weather;
+      return {code,meters,quality:km&&levels.length>1?levels.reduce((a,l)=>a+l.quality*l.meters,0)/meters|0:levels[0]?.quality??d.quality,rate,penalty,riskRate,risk:harm,levels};
     });
-    return {parts,stress,conditions,unmapped:metres[0]>=r.meters-.01};
+    return {parts,stress,risk,conditions,unmapped:metres[0]>=r.meters-.01};
   }
   // k is the number of minutes the rider would trade to remove a 10 min
   // standard deviation. Use the same variance price for either travel mode.
@@ -103,28 +172,30 @@ const VTUtility = (()=>{
       const minutes=r.seconds/60*(.15+.85*factor);
       const longestGap=r.profile?.longest[2]?.meters||0;
       const overLimit=s.gapLimit!=='any' && longestGap>Number(s.gapLimit)+1e-6;
-      const {unmapped,conditions,stress,parts}=exposure(r,s);
+      const {unmapped,conditions,stress,risk,parts}=exposure(r,s);
       const effort=r.meters/1000*effortRate(s);
-      const cost=minutes+stress+effort+reliability;
+      const cost=minutes+stress+risk+effort+reliability;
       return {minutes,unmapped,excluded:overLimit,reason:overLimit?'gap':null,
-        mix,stress,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,
-        score:overLimit||unmapped?null:score(cost)};
+        mix,stress,risk,safety:stress+risk,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,
+        score:overLimit?null:safetyScore(stress+risk,r.meters)};
     });
   }
   // Sensitivity examples, holding time and eligibility fixed. These are
   // neither confidence bounds nor a claim about the unknown streets.
-  function missingData(u){
+  // Scores if the unknown distance were all cycle path or all a busy street
+  // with no lane (level 4). Returns safety scores, not costs.
+  function missingData(u,meters,s=defaults){
     const unknown=u.parts[0];
-    if(u.score==null||!unknown.meters||!u.parts[4].rate)return null;
-    const costAs=code=>u.cost-unknown.penalty+unknown.meters/1000*u.parts[code].rate;
-    return {meters:unknown.meters,path:costAs(1),road:costAs(4)};
+    if(u.score==null||!unknown.meters||!meters)return null;
+    const as=(code,level)=>safetyScore(u.safety-unknown.penalty-unknown.risk+unknown.meters/1000*perKm(code,level,s),meters);
+    return {meters:unknown.meters,path:as(1,0),road:as(4,4)};
   }
   // Reclassify only matched painted metres for a hypothetical preview.
   function separation(ride,meters){
     const u=ride.utility;
     const saved=Math.min(u.parts[3].meters,Math.max(0,meters))/1000*
-      (u.parts[3].rate-u.parts[1].rate);
-    return {saved,score:u.score==null?null:score(u.cost-saved)};
+      (u.parts[3].rate+u.parts[3].riskRate-u.parts[1].rate-u.parts[1].riskRate);
+    return {saved,score:u.score==null?null:safetyScore(u.safety-saved,ride.meters)};
   }
   // Same unrounded cost as the score, including when displayed scores tie.
   // Keep unclassified routes and limit violations inspectable, below scored rides.
@@ -135,6 +206,6 @@ const VTUtility = (()=>{
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,base,halfLife,score,thickness,density,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,safetyScore,levelComfort,comfortFor,perKm,thickness,density,safety,injury,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

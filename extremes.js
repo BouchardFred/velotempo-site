@@ -2,8 +2,9 @@
    💀 Daredevil · the quickest line found, ignoring risk, one-way streets and
       bike bans. The bicycle, foot and car routers all propose a line and
       each is timed at the rider's own pace. Not advice.
-   🫧 Bubble wrap · the bicycle route with the least riding beside traffic,
-      whatever the detour. Only the bicycle router proposes these lines.
+   🫧 Bubble wrap · the bicycle route with the best safety score (the
+      safest km on average), whatever the detour. Only the bicycle router
+      proposes these lines.
    Both are chosen again whenever the conditions change. */
 const VTExtremes=(()=>{
   'use strict';
@@ -12,8 +13,8 @@ const VTExtremes=(()=>{
       noteEn:'Quickest line found, ignoring risk, one-way streets and bike bans. For fun, not advice.',
       noteFr:'Le tracé le plus rapide trouvé, sans égard au risque, aux sens uniques ni aux interdictions. Pour rire, pas un conseil.'},
     safe:{emoji:'🫧',en:'Bubble wrap',fr:'Papier bulle',color:'#2f86c9',
-      noteEn:'Least riding beside traffic, whatever the detour.',
-      noteFr:'Le moins de route possible près des voitures, peu importe le détour.'}
+      noteEn:'The best safety score found, whatever the detour.',
+      noteFr:'La meilleure note de sécurité trouvée, peu importe le détour.'}
   };
   // Metres of each facility code (VTInfra.types) that count as exposure to
   // traffic. Unknown counts in full: the pick must not reward missing data.
@@ -85,18 +86,16 @@ const VTExtremes=(()=>{
     const shortest=Math.min(...ranked.map(r=>r.meters));
     const fast=all.slice().sort((a,b)=>a.utility.minutes-b.utility.minutes)[0];
     const safe=all.filter(r=>r.router!=='foot'&&r.router!=='car'&&r.meters<=3*shortest)
-      .sort((a,b)=>exposure(a)-exposure(b)||a.utility.stress-b.utility.stress||a.utility.minutes-b.utility.minutes)[0];
+      .sort((a,b)=>(b.utility.score??-1)-(a.utility.score??-1)||exposure(a)-exposure(b)||a.utility.minutes-b.utility.minutes)[0];
     const out=[];
     for(const [kind,r] of [['fast',fast],['safe',safe]]){
       if(!r)continue;
       const twin=ranked.find(x=>x===r||same(x,r));
       if(twin){(twin.also??=[]).push(kind);continue}
       if(out.some(x=>same(x,r))){out.find(x=>same(x,r)).also=[kind];continue}
-      // The model cannot rate sidewalks, wrong-way riding or roads closed
-      // to bikes, so a foot or car line keeps its time but gets no score.
-      const unrated=r.router==='foot'||r.router==='car';
-      out.push({...r,special:kind,color:kinds[kind].color,also:undefined,
-        utility:unrated?{...r.utility,score:null,unrated:true}:r.utility});
+      // A foot or car line is scored like any other, except that its edges
+      // without bike data count as a busy level-4 street (utility.exposure).
+      out.push({...r,special:kind,color:kinds[kind].color,also:undefined});
     }
     return out;
   }

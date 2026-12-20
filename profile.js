@@ -71,7 +71,82 @@ const VTProfile=(()=>{
   ];
   const tachePath=[[-75.755636,45.419818],[-75.754701,45.419999]];
   const tacheStreet='Boulevard Alexandre-Taché';
+  // Rue Nobert, way 40750308. Split at the footpath to des Dunes
+  // (node 1749122247) so a turn there never inherits the dead end.
+  const nobert=[
+    [-75.684501,45.497264],[-75.684476,45.497245],[-75.684429,45.497208],
+    [-75.684199,45.497058],[-75.684120,45.497015],[-75.684017,45.496976],
+    [-75.683891,45.496940],[-75.683751,45.496912],[-75.683509,45.496868],
+    [-75.683428,45.496856],[-75.683347,45.496853],[-75.683267,45.496856],
+    [-75.683167,45.496866],[-75.683056,45.496888],[-75.682964,45.496916],
+    [-75.682878,45.496954],[-75.682782,45.497010],[-75.682601,45.497133],
+    [-75.682186,45.497526],[-75.682114,45.497609],[-75.682024,45.497717],
+    [-75.681931,45.497836],[-75.681147,45.499117]
+  ];
+  function nobertBlock(start,end,outbound,returning){
+    const points=nobert.slice(start,end+1);
+    return [outbound,returning].map(([id,en,fr],i)=>({
+      id:'nobert-'+id,street:'Rue Nobert',en,fr,
+      points:i?points.slice().reverse():points
+    }));
+  }
+  // Rue de Vernon, OSM way 26320481, Pink to the exit of the first bend.
+  // Stop at the driveway at node 12569810603. The path across Pink has its own geometry.
+  const vernon=[
+    [-75.799990,45.443029],[-75.800038,45.443345],[-75.800194,45.444357],
+    [-75.800252,45.444737],[-75.800345,45.445343],[-75.800351,45.445382],
+    [-75.800628,45.447181],[-75.800965,45.449375],[-75.801046,45.449898],
+    [-75.801159,45.450637],[-75.801288,45.451476],[-75.801332,45.451726],
+    [-75.801395,45.452171],[-75.801431,45.452322],[-75.801485,45.452445],
+    [-75.801501,45.452468],[-75.801555,45.452548],[-75.801662,45.452659],
+    [-75.801707,45.452695],[-75.801772,45.452745],[-75.801874,45.452809],
+    [-75.801918,45.452837],[-75.802064,45.452903],[-75.802149,45.452929],
+    [-75.802221,45.452951],[-75.802397,45.452984],[-75.802574,45.453000],
+    [-75.802804,45.453006],[-75.802831,45.453004]
+  ];
+  function vernonBlock(start,end,outbound,returning){
+    const points=vernon.slice(start,end+1);
+    return [outbound,returning].map(([id,en,fr],i)=>({
+      id:'vernon-'+id,street:'Rue de Vernon',en,fr,
+      points:i?points.slice().reverse():points
+    }));
+  }
   const streetsReviewed=[
+    ...vernonBlock(0,6,
+      ['from-pink',['Leaving Chemin Pink','The first driveway is on the left, about 35 m past Chemin Pink. Entrances to businesses follow on both sides of the road.'],
+       ['Depuis le chemin Pink','La première entrée est à gauche, environ 35 m après le chemin Pink. D’autres entrées commerciales se trouvent ensuite des deux côtés de la rue.']],
+      ['to-pink',['Approaching Chemin Pink','Rue de Vernon ends at a T-junction. The shared path runs along the far side of Chemin Pink. Its access is slightly to your left.'],
+       ['Vers le chemin Pink','La rue de Vernon se termine à une intersection en T. Le sentier polyvalent longe le côté opposé du chemin Pink. Son accès est légèrement à gauche.']]),
+    ...vernonBlock(6,10,
+      ['north',['Before the bend','Two driveways on the right are about 60 m apart. Just past them, the road crosses a stream.'],
+       ['Avant la courbe','Deux entrées à droite sont espacées d’environ 60 m. Juste après, la rue franchit un ruisseau.']],
+      ['south',['After the bend','Just past the stream, two driveways on the left are about 60 m apart.'],
+       ['Après la courbe','Juste après le ruisseau, deux entrées à gauche sont espacées d’environ 60 m.']]),
+    ...vernonBlock(10,28,
+      ['west',['Left bend toward Chemin Vanier','Several entrances to businesses open onto the outside of the bend, on your right.'],
+       ['Courbe à gauche vers le chemin Vanier','Plusieurs entrées commerciales donnent sur l’extérieur de la courbe, à droite.']],
+      ['east',['Right bend toward Chemin Pink','Several entrances to businesses line the left side of the bend. A parking lot entrance is on your right as the road straightens.'],
+       ['Courbe à droite vers le chemin Pink','Plusieurs entrées commerciales longent la courbe à gauche. Une entrée de stationnement se trouve à droite à la sortie de la courbe.']]),
+    ...nobertBlock(0,7,
+      ['from-end',['From the dead end · 40 km/h limit','The sidewalk is on the left. The footpath on the right leads to Rue des Dunes. OpenStreetMap shows steps about 64 m along it.'],
+       ['Depuis l’impasse · Limite de 40 km/h','Le trottoir est à gauche. Le passage piétonnier à droite mène à la rue des Dunes. OpenStreetMap y indique un escalier après environ 64 m.']],
+      ['to-end',['To the dead end · 40 km/h limit','Past the footpath to Rue des Dunes, Rue Nobert ends at the edge of a field. The sidewalk is on the right.'],
+       ['Vers l’impasse · Limite de 40 km/h','Après le passage piétonnier vers la rue des Dunes, la rue Nobert se termine au bord d’un champ. Le trottoir est à droite.']]),
+    ...nobertBlock(7,17,
+      ['to-brosseau',['To Rue Brosseau · 40 km/h limit','The road bends left past residential driveways. On the left, the sidewalk crosses Rue Brosseau without painted lines.'],
+       ['Vers la rue Brosseau · Limite de 40 km/h','La rue tourne à gauche devant plusieurs entrées résidentielles. À gauche, le trottoir traverse la rue Brosseau sans marquage au sol.']],
+      ['to-footpath',['From Rue Brosseau · 40 km/h limit','The footpath on the left leads to Rue des Dunes. OpenStreetMap shows steps about 64 m along it. Rue Nobert curves right toward a dead end.'],
+       ['Depuis la rue Brosseau · Limite de 40 km/h','Le passage piétonnier à gauche mène à la rue des Dunes. OpenStreetMap y indique un escalier après environ 64 m. La rue Nobert tourne à droite vers une impasse.']]),
+    ...nobertBlock(17,20,
+      ['to-sanctuaire',['To Rue Sanctuaire · 40 km/h limit','Rue Sanctuaire joins from the left about 80 m after Rue Brosseau. The sidewalk crosses that side street without painted lines.'],
+       ['Vers la rue Sanctuaire · Limite de 40 km/h','La rue Sanctuaire débouche à gauche environ 80 m après la rue Brosseau. Le trottoir traverse la rue Sanctuaire sans marquage au sol.']],
+      ['from-sanctuaire',['From Rue Sanctuaire · 40 km/h limit','About 80 m ahead, Rue Brosseau crosses Rue Nobert. The sidewalk runs along your right and crosses the side street.'],
+       ['Depuis la rue Sanctuaire · Limite de 40 km/h','Environ 80 m plus loin, la rue Brosseau coupe la rue Nobert. Le trottoir à droite traverse la rue Brosseau.']]),
+    ...nobertBlock(20,22,
+      ['to-lacombe',['To Rue Lacombe · 40 km/h limit','The sidewalk on the left crosses Rue Lacombe at a marked crosswalk alongside Rue Nobert.'],
+       ['Vers la rue Lacombe · Limite de 40 km/h','Le trottoir à gauche mène à un passage marqué au sol qui traverse la rue Lacombe le long de la rue Nobert.']],
+      ['from-lacombe',['From Rue Lacombe · 40 km/h limit','The sidewalk continues on the right past driveways to Rue Sanctuaire. Its crossing there has no painted lines.'],
+       ['Depuis la rue Lacombe · Limite de 40 km/h','Le trottoir continue à droite devant les entrées résidentielles jusqu’à la rue Sanctuaire. Aucune ligne ne marque cette traversée.']]),
     {id:'tache-from-raymond',street:tacheStreet,
      en:['East from Saint-Raymond · 50 km/h limit','Past the lights, the road narrows from three eastbound lanes to two near the bus stop on the right.'],
      fr:['Vers l’est depuis Saint-Raymond · Limite de 50 km/h','Après les feux, la chaussée passe de trois voies à deux vers l’est près de l’arrêt d’autobus à droite.'],
@@ -346,10 +421,15 @@ const VTProfile=(()=>{
   }
   // A continuous, directionally classified section can cover several street
   // names. Never rank the placeholder for an unknown section as evidence.
+  // The stretch with the largest stress-plus-injury cost, and the one with
+  // the highest cost per km. Unknown streets are a data gap, not a finding.
   function stressPoints(route){
     let total,worst;
     for(const section of route.infra.sections){
-      const {rate,quality}=route.utility.parts[section.code];
+      if(!section.code)continue;
+      const part=route.utility.parts[section.code];
+      const here=part.levels?.find(l=>l.level===(section.level||0))||part;
+      const {quality}=here,rate=here.rate+(here.riskRate||0);
       if(quality==null||!rate)continue;
       const penalty=rate*section.meters/1000;
       const item={section,quality,rate,penalty};
@@ -362,15 +442,16 @@ const VTProfile=(()=>{
       return {...item,at,street:locate(route,at).street};
     });
   }
+  // Routes made only of unknown streets show an assumed score but never win.
   function scored(routes){
-    return routes.filter(r=>r.utility.score!=null).sort((a,b)=>a.utility.cost-b.utility.cost);
+    return routes.filter(r=>r.utility.score!=null&&!r.utility.unmapped).sort((a,b)=>a.utility.cost-b.utility.cost);
   }
   // Compare with the least extra riding time for a shorter continuous mapped gap.
   // Never present missing evidence as a zero-length gap.
   function shorterGap(routes,fastest){
-    if(!fastest||fastest.utility.score==null)return null;
+    if(!fastest||fastest.utility.score==null||fastest.utility.unmapped)return null;
     const gap=r=>r.profile.longest[2]?.meters??(r.infra.totals[4]===0?0:null);
-    const alternatives=routes.filter(r=>r.utility.score!=null&&gap(r)!=null&&gap(r)<gap(fastest));
+    const alternatives=routes.filter(r=>r.utility.score!=null&&!r.utility.unmapped&&gap(r)!=null&&gap(r)<gap(fastest));
     return alternatives.sort((a,b)=>a.utility.minutes-b.utility.minutes||gap(a)-gap(b))[0]||null;
   }
   function comparison(routes){

@@ -18,7 +18,9 @@ const VTInfra=(()=>{
   ].map(([en,fr],code)=>({en,fr,kind:group[code]}));
   const id=(x,y)=>x*1000000+(y-45000000);
   const position=p=>id(Math.round(p[0]*1e6),Math.round(p[1]*1e6));
-  function decode(data){
+  // A wide table (VTStreetFills) carries a second flags byte per record:
+  // street levels, returned above the facility code (code + 8 × level).
+  function decode(data,wide=false){
     const index=new Map();
     const bytes=atob(data);
     let at=0,x=-75700000,y=45450000;
@@ -39,12 +41,13 @@ const VTInfra=(()=>{
       index.set(a,{end:b,code:c,next:head});
     }
     while(at<bytes.length){
-      const flags=bytes.charCodeAt(at++),n=unsigned();
+      const flags=bytes.charCodeAt(at++),more=wide?bytes.charCodeAt(at++):0,n=unsigned();
+      const ahead=(flags>>3)|(more>>3)<<3,back=(flags&7)|(more&7)<<3;
       let last;
       for(let j=0;j<n;j++){
         x+=signed();y+=signed();
         const cur=id(x,y);
-        if(j){add(last,cur,flags>>3);add(cur,last,flags&7)}
+        if(j){add(last,cur,ahead);add(cur,last,back)}
         last=cur;
       }
     }
@@ -64,7 +67,11 @@ const VTInfra=(()=>{
   // unknown, and winter clearing. It is optional: without it, those edges
   // stay unknown and winter keeps the summer facilities.
   const loaded=()=>typeof VTFacilities==='string';
-  const filled=()=>typeof VTFacilityFills==='string';
+  const filled=()=>typeof VTStreetFills==='string';
+  // Street levels of traffic stress, packed by tools/fill_facilities.py:
+  // code → [in traffic, with a painted lane]. 0 means no city record.
+  const levelPairs=Object.freeze([null,[1,2],[2,2],[3,2],[3,3],[4,2],[4,3],[4,4]]);
+  let street=()=>0;
   function script(src){
     return new Promise((resolve,reject)=>{
       const el=document.createElement('script');
@@ -92,7 +99,11 @@ const VTInfra=(()=>{
     try{base=decode(VTFacilities)}catch{base=()=>0}
     winter=()=>0;
     if(filled()){
-      try{fill=decode(VTFacilityFills);winter=decode(VTWinterCodes)}catch{fill=winter=()=>0}
+      try{
+        const both=decode(VTStreetFills,true);
+        fill=(a,b)=>both(a,b)&7;street=(a,b)=>both(a,b)>>3;
+        winter=decode(VTWinterCodes);
+      }catch{fill=winter=street=()=>0}
     }
     lookup=(a,b)=>base(a,b)||fill(a,b);
   }
@@ -102,9 +113,19 @@ const VTInfra=(()=>{
     tables();
     return season==='winter'?(a,b)=>winter(a,b)||lookup(a,b):lookup;
   }
+  // The street's level for the way a code rides it: a painted lane uses the
+  // lane level; no lane and unknown use the level in traffic.
+  function levelFor(a,b,code){
+    if(code!==0&&code!==3&&code!==4)return 0;
+    if(!lookup)return 0;
+    const pair=levelPairs[street(a,b)];
+    return pair?pair[code===3?1:0]:0;
+  }
   function analyze(r,getCode,season='summer'){
     getCode??=codeFor(season);
     const pts=r.coordinates, spans=[], sections=[], offsets=[0], totals=kinds.map(()=>0), byCode=types.map(()=>0);
+    // Metres by code and street level (0 = no city record), for codes 0, 3, 4.
+    const byLevel=types.map(()=>[0,0,0,0,0]);
     let length=0,shared=0;
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i];
@@ -112,10 +133,11 @@ const VTInfra=(()=>{
       offsets.push(length+m);
       if(!m)continue;
       const raw=getCode(a,b),code=group[raw]===undefined?0:raw,kind=group[code];
-      byCode[code]+=m;
+      const level=levelFor(a,b,code);
+      byCode[code]+=m;byLevel[code][level]+=m;
       const section=sections.at(-1);
-      if(section&&section.code===code){section.to=i;section.meters+=m}
-      else sections.push({from:i-1,to:i,code,kind,meters:m});
+      if(section&&section.code===code&&section.level===level){section.to=i;section.meters+=m}
+      else sections.push({from:i-1,to:i,code,kind,level,meters:m});
       length+=m;totals[kind]+=m;
       if(code===2)shared+=m;
       const last=spans.at(-1);
@@ -123,11 +145,11 @@ const VTInfra=(()=>{
       else spans.push({from:i-1,to:i,kind,meters:m});
     }
     const scale=length?r.meters/length:1;
-    if(!length)byCode[0]=totals[4]=r.meters;
+    if(!length)byCode[0]=byLevel[0][0]=totals[4]=r.meters;
     for(const section of sections)section.meters*=scale;
     for(const s of spans)s.meters*=scale;
-    return {spans,sections,byCode:byCode.map(n=>n*scale),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
+    return {spans,sections,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
   }
-  return {kinds,types,analyze,decode,load,loaded,codeFor};
+  return {kinds,types,levelPairs,analyze,decode,load,loaded,codeFor,levelFor};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;

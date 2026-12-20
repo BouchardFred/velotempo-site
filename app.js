@@ -135,9 +135,9 @@ function cardCaption(r,comparison,count){
   if(preferences.gapLimit!=='any'&&r.utility.unmapped)return tr('Limit unverified','Limite non vérifiée');
   if(count===1)return tr('Route details','Détails du trajet');
   const lead=r===comparison.top,fast=r===comparison.quickest;
-  if(fast&&lead)return tr('Quickest · Top score','Le plus rapide · Meilleure note');
+  if(fast&&lead)return tr('Quickest · Best balance','Le plus rapide · Meilleur compromis');
   if(fast)return tr('Quickest','Le plus rapide');
-  if(lead)return tr('Top score','Meilleure note');
+  if(lead)return tr('Best balance','Meilleur compromis');
   return tr('Alternative','Autre trajet');
 }
 function gapSummary(r){
@@ -174,7 +174,7 @@ function reviewOnMap(i,point){
   $('map').scrollIntoView({block:'center'});
 }
 function scoreHelp(){
-  return tr('Trip scores fall as time, effort and stress add up. Each kilometre counts. Unknown stretches use an estimate. These preference scores do not measure safety.','La note baisse à mesure que la durée, l’effort et le stress s’accumulent. Chaque kilomètre compte. Les portions inconnues ont un poids provisoire. La note exprime vos préférences et ne mesure pas la sécurité.');
+  return tr('The safety score rates the average km of a route, from 100 (separated path) to 20 (busy arterial with no lane). Routes are ranked by time plus the price of safety, which is the same for everyone. Streets without data count as an average busy street.','La note de sécurité évalue le km moyen d’un trajet, de 100 (piste séparée) à 20 (artère achalandée sans bande). Les trajets sont classés selon la durée et le prix de la sécurité, le même pour tous. Les rues sans données comptent comme une rue moyennement achalandée.');
 }
 function breakdown(r,highlight){
   const data=r.infra, label=fr?'fr':'en';
@@ -217,7 +217,7 @@ function render(keep=false,{keepChoice=false}={}){
     count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
   $('note').textContent=state.demo?tr('3 saved routes · Use Find routes for a live search.','3 trajets enregistrés · Lancez une recherche pour en voir plus.'):
     count<VTAlternatives.limit?tr('Fewer than 5 distinct routes found. Try a point on another street.','Moins de 5 trajets distincts trouvés. Essayez un point sur une autre rue.'):
-    tr('Ranked by your preferences · Estimated times','Selon vos préférences · Durées estimées');
+    tr('Ranked by time and safety · Estimated times','Classés selon la durée et la sécurité · Durées estimées');
   $('results').hidden=!count;
   $('tradeoff').innerHTML=tradeoff(comparison.quickest);
   $('tradeoff').hidden=!$('tradeoff').textContent;
@@ -277,19 +277,19 @@ function markRoute(i){
 function stressComparison(r,points,expanded){
   if(!points.length)return '';
   let html='<details id="stressPoints" class="explainer"'+(expanded?' open':'')+'><summary>'+
-    tr('Where does stress add up?','Où le stress s’accumule-t-il ?')+'</summary>';
+    tr('Where does the safety cost add up?','Où le coût de sécurité s’accumule-t-il ?')+'</summary>';
   points.forEach(({section,quality,rate,penalty,street,at},i)=>{
-    const title=points.length===1?tr('Highest stress per km and in total','Stress maximal par km et au total'):
-      i?tr('Most stress per km','Stress maximal par km'):tr('Most stress over one stretch','Stress maximal sur une portion');
+    const title=points.length===1?tr('Highest cost per km and in total','Coût maximal par km et au total'):
+      i?tr('Highest cost per km','Coût maximal par km'):tr('Highest cost over one stretch','Coût maximal sur une portion');
     const part=VTInfra.types[section.code],color=VTInfra.kinds[part.kind].color;
     const location=street?tr('Near ','À proximité · ')+esc(street):distance(at)+tr(' from start',' du départ');
     html+='<button data-stress="'+i+'" style="--tone:'+color+'"><strong>'+title+'</strong>'+
-      '<span>'+location+' ›</span><span>'+part[fr?'fr':'en']+' · '+quality+tr('/100 for 1 km','/100 sur 1 km')+'</span>'+
+      '<span>'+location+' ›</span><span>'+part[fr?'fr':'en']+(section.level&&[0,3,4].includes(section.code)?' · '+levelName(section.level):'')+' · '+quality+tr('/100 for 1 km','/100 sur 1 km')+'</span>'+
       '<i aria-hidden="true"><i style="width:'+100*penalty/points[0].penalty+'%"></i></i>'+
       '<small>'+distance(section.meters)+' × '+smallCost(rate)+' min/km ≈ <b>'+smallCost(penalty)+' min</b></small></button>';
   });
-  return html+'<p class="small">'+tr('Equivalent minutes of stress on continuous stretches of one type. Tap to inspect the midpoint. ',
-    'Minutes équivalentes de stress sur chaque portion continue du même type. Touchez pour voir le milieu sur la carte. ')+
+  return html+'<p class="small">'+tr('Equivalent minutes of stress plus expected injury cost, on continuous stretches of one type and street level. Tap to inspect the midpoint. ',
+    'Minutes équivalentes de stress et de coût attendu des blessures, sur chaque portion continue du même type et du même niveau de rue. Touchez pour voir le milieu sur la carte. ')+
     (r.infra.totals[4]?tr('Unknown distance omitted here · ','Distance inconnue exclue ici · ')+distance(r.infra.totals[4]):'')+'</p></details>';
 }
 function exploreStreet(i,note){
@@ -337,7 +337,7 @@ function showRoute(i,highlight,tapped,expanded=false){
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
   const effect=conditionNote(r.utility);
   if(effect)content+='<p class="tip">'+effect+'</p>';
-  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary>'+costBreakdown(r.utility)+'<p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
+  content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary>'+costBreakdown(r.utility,r.meters)+'<p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
   if(!state.demo){
     content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
   }

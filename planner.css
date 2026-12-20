@@ -57,6 +57,7 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 .scoringTable th,.scoringTable td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right}
 .scoringTable th:first-child,.scoringTable td:first-child{text-align:left}
 .scoringTable td{font-variant-numeric:tabular-nums}
+@media(max-width:520px){.scoringTable th:nth-child(2),.scoringTable td:nth-child(2){display:none}.scoringTable th,.scoringTable td{padding:7px 6px}}
 #body .values{color:var(--ink)}#body h3{font-size:1.04rem;margin:16px 0 9px}
 #body .score{font-size:.94rem}
 .breakdown{margin:10px 0}
