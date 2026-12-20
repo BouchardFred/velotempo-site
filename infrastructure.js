@@ -20,7 +20,8 @@ const VTInfra=(()=>{
   // third byte of VTStreetFills (tools/fill_facilities.py): 1 residential
   // street, 2 shoulder, 3 lane in the door zone, 4 street with a separate path
   // beside it, 5 path beside a street, 6 path beside a street crossed by
-  // driveways. 0 on a path means away from streets.
+  // driveways, 7 residential street with no parking mapped on the rider's
+  // side. 0 on a path means away from streets.
   // Kinds of riding, best to worst, with short names for the map key.
   const rides=[
     ['unknown','❓','#637287','Unknown','Inconnu','Unknown','Inconnu'],
@@ -38,7 +39,7 @@ const VTInfra=(()=>{
   function rideOf(code,sub){
     if(code===1||code===2)return sub===5?2:sub===6?3:1;
     if(code===3)return sub===3?5:4;
-    if(code===4)return sub===1?6:sub===2?7:8;
+    if(code===4)return sub===1||sub===7?6:sub===2?7:8;
     if(code===5)return 9;
     if(code===6)return 10;
     return 0;
@@ -156,7 +157,7 @@ const VTInfra=(()=>{
     const k=sort(a,b);
     if(code===1||code===2)return k===5||k===6?k:0;
     if(code===3)return k===3||k===4?k:0;
-    if(code===4)return k>=1&&k<=4?k:0;
+    if(code===4)return k>=1&&k<=4||k===7?k:0;
     return 0;
   }
   function analyze(r,getCode,season='summer'){

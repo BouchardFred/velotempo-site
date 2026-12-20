@@ -67,6 +67,9 @@ const VTUtility = (()=>{
     // streets in the same study.
     kindOdds:Object.freeze({5:.59,6:.87}),
     kindMotor:Object.freeze({5:.5,6:1}),
+    // Door zone: a lane beside parked cars, and a residential street where
+    // parked cars are mapped or not mapped either way (Fred: usually there).
+    // A residential street that OSM maps without parking (kind 7) is spared.
     doorZone:1.28,
     precaution:1            // weight above expected value (proposal: 1)
   });
@@ -75,7 +78,7 @@ const VTUtility = (()=>{
     const roadLike=code===0||code===3||code===4;
     const lvl=roadLike?(level||(code===3||sub===2?2:3)):0;
     const path=(code===1||code===2)&&safety.kindOdds[sub]!=null;
-    const odds=(roadLike?safety.levelOdds[lvl]:path?Math.max(safety.odds[code],safety.kindOdds[sub]):safety.odds[code])*(code===3&&sub===3?safety.doorZone:1);
+    const odds=(roadLike?safety.levelOdds[lvl]:path?Math.max(safety.odds[code],safety.kindOdds[sub]):safety.odds[code])*(code===3&&sub===3||code===4&&sub===1?safety.doorZone:1);
     const motor=roadLike?safety.levelMotor[lvl]:path?Math.max(safety.motor[code],safety.kindMotor[sub]):safety.motor[code];
     const minutes=rate=>rate/safety.tripKm*safety.vsl/(safety.hourValue/60);
     const death=minutes(safety.deathsPerTrip)*motor;
