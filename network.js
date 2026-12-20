@@ -54,8 +54,8 @@ const VTNetwork=(()=>{
   function cycling(){
     return network??=read('bike-network.json').then(data=>({records:data.lines.length,source:data.source,lines:data.lines.map(row=>{
       let x=0,y=0;const coordinates=[];
-      for(let j=2;j<row.length;j+=2)coordinates.push([(x+=row[j])/1e5,(y+=row[j+1])/1e5]);
-      return {type:data.types[row[0]],winter:data.winter[row[1]],width_m:0,coordinates};
+      for(let j=4;j<row.length;j+=2)coordinates.push([(x+=row[j])/1e5,(y+=row[j+1])/1e5]);
+      return {type:data.types[row[0]],winter:data.winter[row[1]],sub:row[2],level:row[3],width_m:0,coordinates};
     })})).catch(error=>{network=null;throw error});
   }
   async function roads(){
@@ -84,7 +84,7 @@ const VTNetwork=(()=>{
     if(!records||!lines.length)throw Error('Missing cycling data');
     let total=0;
     const bounds=[Infinity,Infinity,-Infinity,-Infinity];
-    const paths=lines.map(({type,width_m,coordinates,winter},id)=>{
+    const paths=lines.map(({type,width_m,coordinates,winter,sub=0,level=0},id)=>{
       const kind=kinds.findIndex(item=>item.fr===type);
       if(kind<0||coordinates.length<2)throw Error('Invalid cycling feature');
       const points=coordinates.map(metres);
@@ -95,7 +95,7 @@ const VTNetwork=(()=>{
         if(i)length+=distance(points[i-1],points[i]);
       });
       total+=length;
-      const path={id,kind,group:kinds[kind].group,width:width_m>0?width_m:null,length,coordinates,points,winter:winter??null};
+      const path={id,kind,group:kinds[kind].group,sub,level,width:width_m>0?width_m:null,length,coordinates,points,winter:winter??null};
       if(kind===1&&width_m===0&&reviewedWaterfront(coordinates)){
         path.width=3;
         path.widthSource='https://www.gatineau.ca/portail/default.aspx?c=fr-CA&p=guichet_municipal/participation_citoyenne/consultations_publiques/consultations_publiques_2022/reduction_circulation_transit_rue_jacques_cartier';

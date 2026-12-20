@@ -1,7 +1,7 @@
-/* The official cycling network on the planner map, by type or by comfort.
-   Comfort is the route model's own rating for 1 km under the current
-   conditions (VTUtility.density), so the map and the route scores agree.
-   It describes preference, not measured safety. */
+/* The official cycling network on the planner map, by kind of riding or by
+   score. The kinds and the score are the route model's own (VTInfra.rides,
+   VTUtility.perKm and safetyScore for 1 km under the current conditions), so
+   the map and the route scores agree. */
 const VTNetView=(()=>{
   // Planner facility codes (VTInfra.types slots) for each inventory type.
   const codes={'Sentier polyvalent':2,'Piste polyvalente':2,'Piste cyclable':1,'Sentier divisé':1,
@@ -9,9 +9,10 @@ const VTNetView=(()=>{
   const bands=[
     [80,'#0a7a55','80–100'],[60,'#4d9a3c','60–79'],[40,'#d58a0b','40–59'],[0,'#c43d4b','0–39']
   ];
-  const band=q=>bands.find(([min])=>q>=min);
-  const winterGrey='#7d8c94';
+  const band=q=>q==null?[null,'#7d8c94','—']:bands.find(([min])=>q>=min);
+  const winterGrey='#7d8c94',connector='#596e82';
   let paths=[],visible=[];
+  const isConnector=path=>VTNetwork.kinds[path.kind].fr==='Jointure';
   // A line the city does not clear in winter loses its facility: an
   // on-street lane becomes mixed traffic, an off-street path a walk.
   function code(path,season){
@@ -19,7 +20,17 @@ const VTNetView=(()=>{
     if(season!=='winter'||path.winter!=='not cleared')return c;
     return path.group>=1&&path.group<=4?4:6;
   }
-  function comfort(c,settings){return VTUtility.density(VTUtility.base[c],settings).quality}
+  // The planner's kind of riding (VTInfra.rides) for this line, or null for
+  // a connector. tools/bike_network.py sets the kind and the street level.
+  function ride(path,season){
+    if(isConnector(path))return null;
+    return VTInfra.rideOf(code(path,season),path.sub||0);
+  }
+  // The route model's safety score for 1 km of this line.
+  function comfort(path,settings){
+    if(isConnector(path))return null;
+    return VTUtility.safetyScore(VTUtility.perKm(code(path,settings.season),path.level||0,settings,path.sub||0),1000);
+  }
   function set(list){
     paths=list.map(p=>{
       let w=Infinity,s=Infinity,e=-Infinity,n=-Infinity;
@@ -30,11 +41,13 @@ const VTNetView=(()=>{
   function style(path,mode,settings){
     const c=code(path,settings.season),lost=c!==code(path,'summer');
     if(mode==='scores'){
-      const q=comfort(c,settings);
-      return {key:'s'+q+(lost?'w':''),color:band(q)[1],dash:lost?'3 4':'',q,c};
+      const q=comfort(path,settings);
+      return {key:'s'+q+(lost?'w':''),color:band(q)[1],dash:lost||q==null?'3 4':'',q,c};
     }
     if(lost)return {key:'w',color:winterGrey,dash:'3 4',c};
-    return {key:'g'+path.group,color:VTNetwork.groups[path.group].color,dash:path.group===5?'2 3':'',c};
+    const r=ride(path,settings.season);
+    if(r==null)return {key:'j',color:connector,dash:'2 3',c};
+    return {key:'r'+r,color:VTInfra.rides[r].color,dash:'',c};
   }
   // One SVG path per style keeps tens of thousands of segments cheap.
   function draw(svg,pix,view,mode,settings,zoom){
@@ -77,25 +90,28 @@ const VTNetView=(()=>{
   const winterText={cleared:['Cleared in winter','Déneigé l’hiver'],'cleared with the street':['Cleared with the street','Déneigé avec la rue'],
     groomed:['Groomed in winter','Damé l’hiver'],'not cleared':['Not cleared in winter','Non déneigé l’hiver'],unknown:['Winter clearing unknown','Déneigement inconnu']};
   function describe(v,settings,fr){
-    const t=(en,f)=>fr?f:en,k=VTNetwork.kinds[v.p.kind];
-    const c=code(v.p,settings.season),q=comfort(c,settings);
-    const lost=c!==code(v.p,'summer');
-    return (fr?k.fr:k.en)+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
-      ' · '+t('Comfort ','Confort ')+q+'/100'+(lost?t(' (as '+VTInfra.types[c].en.toLowerCase()+')',' ('+VTInfra.types[c].fr.toLowerCase()+')'):'');
+    const t=(en,f)=>fr?f:en,k=VTNetwork.kinds[v.p.kind],r=ride(v.p,settings.season),q=comfort(v.p,settings);
+    const what=r==null?(fr?k.fr:k.en):VTInfra.rides[r].emoji+' '+VTInfra.rides[r][fr?'fr':'en'];
+    return what+(v.p.level?' · '+t('level ','niveau ')+v.p.level:'')+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
+      (q==null?'':' · '+t('Score ','Note ')+q+'/100')+' · '+(fr?k.fr:k.en);
   }
-  // Legend: types, or comfort bands with the current rating of each type.
+  // Legend: kinds of riding, or score bands with a few kinds for scale.
   function legend(mode,settings,fr){
     const t=(en,f)=>fr?f:en,swatch=(color,dash)=>'<i style="--tone:'+color+(dash?';background:repeating-linear-gradient(90deg,'+color+' 0 4px,transparent 4px 7px)':'')+'"></i>';
+    const R=VTInfra.rides,lang=fr?'fr':'en';
     if(mode==='scores'){
-      const rate=c=>comfort(c,settings);
+      const at=(code,level,sub)=>VTUtility.safetyScore(VTUtility.perKm(code,level,settings,sub),1000);
       return bands.map(([,color,label])=>'<span>'+swatch(color)+label+'</span>').join('')+
-        '<small>'+t('Comfort for 1 km','Confort sur 1 km')+' · '+t('path ','piste ')+rate(1)+' · '+t('lane ','bande ')+rate(3)+' · '+t('no lane ','sans bande ')+rate(4)+
-        (settings.season==='winter'?' · '+t('uncleared path ','sentier non déneigé ')+rate(6):'')+'</small>';
+        '<small>'+t('Safety score for 1 km','Note de sécurité sur 1 km')+' · '+R[1].emoji+' '+at(2,0,0)+' · '+R[2].emoji+' '+at(2,0,5)+
+        ' · '+R[4].emoji+' '+at(3,2,0)+' · '+R[8].emoji+' '+at(4,3,0)+
+        (settings.season==='winter'?' · '+R[10].emoji+' '+at(6,0,0):'')+'</small>';
     }
-    const used=new Set(paths.map(p=>p.group));
-    return VTNetwork.groups.map((g,i)=>used.has(i)?'<span>'+swatch(g.color,i===5)+(fr?g.fr:g.en)+'</span>':'').join('')+
+    const used=new Set(paths.map(p=>ride(p,'summer')));
+    return R.map((d,j)=>[d,j]).filter(([,j])=>used.has(j)).sort((a,b)=>(a[1]||99)-(b[1]||99))
+      .map(([d])=>'<span title="'+d[lang]+'">'+swatch(d.color)+d.emoji+' '+d.short[lang]+'</span>').join('')+
+      (used.has(null)?'<span>'+swatch(connector,true)+'🔗 '+t('Connector','Jointure')+'</span>':'')+
       (settings.season==='winter'?'<span>'+swatch(winterGrey,true)+t('Not cleared in winter','Non déneigé l’hiver')+'</span>':'');
   }
-  return {set,draw,nearest,describe,legend,code,comfort,ready:()=>paths.length>0};
+  return {set,draw,nearest,describe,legend,code,ride,comfort,ready:()=>paths.length>0};
 })();
 if(typeof module!=='undefined')module.exports=VTNetView;
