@@ -321,7 +321,9 @@ function showRoute(i,highlight,tapped,expanded=false){
   }
   let inspectAt;
   const points=VTProfile.stressPoints(r);
-  let content=(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
+  const mapLabel=tr('Map of this route only','Carte de ce trajet seulement');
+  let content='<div id="routeMap" class="routeMap" role="img" aria-label="'+mapLabel+'"></div>'+
+    '<p class="routeKey">'+VTRouteMap.legend(r,!fr)+'</p>'+(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
     values(r)+compareRide(r,VTProfile.comparison(ranked()).quickest);
   if(r.infra.spans.length){
     const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
@@ -342,6 +344,7 @@ function showRoute(i,highlight,tapped,expanded=false){
   content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
   content+='</div>';
   open(name(r,i),content);
+  VTRouteMap.draw($('routeMap'),r,{en:!fr});
   function explore(at,sectionOnly=false){
     $('drawer').close();
     VTMap.inspect(i,at,{frameSpan:sectionOnly,sectionOnly});

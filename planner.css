@@ -756,3 +756,12 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 .card.special{border-style:dashed}
 .specialNote{display:block;font-size:.8rem;line-height:1.35;color:var(--soft);margin-top:8px}
 p.specialNote{margin:0 0 12px}
+
+/* The route window's own map: only the selected route. */
+.routeMap{position:relative;height:250px;margin:0 0 6px;border-radius:12px;overflow:hidden;background:#eef0e9;border:1px solid var(--rule)}
+.routeMap .routeTiles img{position:absolute;max-width:none;user-select:none}
+.routeMap svg{position:absolute;inset:0}
+.routeCredit{position:absolute;right:0;bottom:0;padding:2px 6px;background:rgba(255,255,255,.85);font-size:.68rem;color:var(--soft)}
+.routeKey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 14px;font-size:.8rem;color:var(--soft)}
+.routeKey span{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:760px){.routeMap{height:210px}}
