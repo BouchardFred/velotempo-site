@@ -56,15 +56,54 @@ const VTInfra=(()=>{
       return 0;
     };
   }
-  let lookup;
-  function analyze(r,getCode){
-    if(!getCode){
-      if(!lookup){
-        try{lookup=decode(typeof VTFacilities==='string'?VTFacilities:'')}
-        catch{lookup=()=>0}
-      }
-      getCode=lookup;
+  let lookup,winter,pending;
+  // The directed facility table is most of the planner's download. Pages
+  // fetch it only when a route needs classifying, so a blank planner opens
+  // without it. A missing table must never read as "all unknown".
+  // facility-fills.js adds the cities' inventories for edges OSM leaves
+  // unknown, and winter clearing. It is optional: without it, those edges
+  // stay unknown and winter keeps the summer facilities.
+  const loaded=()=>typeof VTFacilities==='string';
+  const filled=()=>typeof VTFacilityFills==='string';
+  function script(src){
+    return new Promise((resolve,reject)=>{
+      const el=document.createElement('script');
+      el.src=src;el.onload=resolve;
+      el.onerror=()=>{el.remove();reject(Error('Facility data unavailable'))};
+      document.head.append(el);
+    });
+  }
+  function load(){
+    // Both files load together. A table already present (tests, a saved
+    // page) is used as it is.
+    if(loaded())return Promise.resolve();
+    if(pending)return pending;
+    if(typeof document==='undefined')return Promise.reject(Error('Facility data unavailable'));
+    const tag=document.querySelector('script[data-facilities]')?.dataset;
+    const fills=filled()?Promise.resolve():script(tag?.fills||'facility-fills.js').catch(()=>{});
+    pending=Promise.all([script(tag?.facilities||'facilities.js'),fills]).then(()=>{if(!loaded())throw Error('Facility data unavailable');lookup=null})
+      .catch(error=>{pending=null;throw error});
+    return pending;
+  }
+  function tables(){
+    if(lookup)return;
+    if(!loaded())throw Error('Facility data not loaded');
+    let base,fill=()=>0;
+    try{base=decode(VTFacilities)}catch{base=()=>0}
+    winter=()=>0;
+    if(filled()){
+      try{fill=decode(VTFacilityFills);winter=decode(VTWinterCodes)}catch{fill=winter=()=>0}
     }
+    lookup=(a,b)=>base(a,b)||fill(a,b);
+  }
+  // Winter codes replace a lane the street's clearing does not cover with
+  // mixed traffic, and an uncleared path with walking.
+  function codeFor(season){
+    tables();
+    return season==='winter'?(a,b)=>winter(a,b)||lookup(a,b):lookup;
+  }
+  function analyze(r,getCode,season='summer'){
+    getCode??=codeFor(season);
     const pts=r.coordinates, spans=[], sections=[], offsets=[0], totals=kinds.map(()=>0), byCode=types.map(()=>0);
     let length=0,shared=0;
     for(let i=1;i<pts.length;i++){
@@ -89,6 +128,6 @@ const VTInfra=(()=>{
     for(const s of spans)s.meters*=scale;
     return {spans,sections,byCode:byCode.map(n=>n*scale),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
   }
-  return {kinds,types,analyze,decode};
+  return {kinds,types,analyze,decode,load,loaded,codeFor};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;

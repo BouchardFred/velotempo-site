@@ -35,9 +35,9 @@ function examplePoints(){
   cancel();selection=0;selecting=null;confirmed=landmarks.slice();
   fields.forEach((f,i)=>f.value=example[i]);
 }
-function reset(drive){
+function reset(){
   examplePoints();
-  state={demo:true,drive,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
+  state={demo:true,routes:examples(),points:[VTExamples[0].coordinates[0],VTExamples[0].coordinates.at(-1)]};
   render();
 }
 function updateLanguage(){
@@ -45,7 +45,6 @@ function updateLanguage(){
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[fr?'fr':'en']);
   $('language').textContent=tr('FR','EN');$('language').lang=tr('fr','en');
   VTNav.sync(fr);
-  VTRideLayer.language(fr);
   const labels={language:['Français','English'],plus:['Zoom in','Agrandir'],minus:['Zoom out','Réduire'],fit:['Recenter routes','Recentrer'],map:['Route map','Carte des trajets'],swap:['Swap points','Inverser les points'],close:['Close','Fermer'],origin:['Starting address','Adresse de départ'],destination:['Destination address','Adresse d’arrivée']};
   Object.entries(labels).forEach(([id,words])=>{
     const el=$(id);el.setAttribute('aria-label',tr(...words));el.title=tr(...words);
@@ -60,6 +59,8 @@ function km(m){
   return new Intl.NumberFormat(fr?'fr-CA':'en-CA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(m/1000)+' km';
 }
 const minutes=r=>Math.max(1,Math.round(r.utility?.minutes??r.seconds/60));
+// The ranked routes, without the 💀 and 🫧 picks (extremes.js).
+const ranked=()=>state.routes.filter(r=>!r.special);
 const name=(r,i)=>(r.corridor||r.via) ? tr('Via ','Par ')+(r.corridor||r.via):tr('Route ','Trajet ')+(i+1);
 function values(r){
   return '<span class="values"><b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':r.utility.unmapped?' unmapped':'')+'">'+costText(r)+'</em></span>';
@@ -83,10 +84,11 @@ function infraSummary(r){
 }
 function timeDifference(r,fastest){
   const delta=r.utility.minutes-fastest.utility.minutes;
+  if(delta<=-.5)return '−'+Math.round(-delta)+' min';
   return delta<.5?tr('Similar time','Durée similaire'):'+'+Math.round(delta)+' min';
 }
 function tradeoff(fastest){
-  const other=VTProfile.shorterGap(state.routes,fastest);
+  const other=VTProfile.shorterGap(ranked(),fastest);
   if(!other)return '';
   const gap=r=>'<span>'+distance(r.profile.longest[2]?.meters??0)+'</span>';
   if(gap(fastest)===gap(other))return '';
@@ -185,20 +187,30 @@ function breakdown(r,highlight){
   return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
 }
 function render(keep=false,{keepChoice=false}={}){
-  state.routes.forEach(r=>{r.infra??=VTInfra.analyze(r);r.profile??=VTProfile.build(r)});
-  const all=VTUtility.evaluate(state.routes,preferences,VTUtility.driving(state.drive));
+  // Winter clearing changes which facilities a route keeps. Cache both seasons.
+  const season=preferences.season==='winter'?'winter':'summer';
+  state.routes=ranked();
+  state.routes.forEach(r=>{
+    const s=(r.seasons??={})[season]??=(()=>{const infra=VTInfra.analyze(r,undefined,season);return {infra,profile:VTProfile.build({...r,infra})}})();
+    r.infra=s.infra;r.profile=s.profile;
+  });
+  const all=VTUtility.evaluate(state.routes,preferences);
   state.routes.forEach((r,i)=>{r.utility=all[i]});
   // Public example numbers are stable deep links. Searches follow the
   // current scores. Keep an inspected route selected when it changes rank.
   if(!state.demo){
     const chosen=state.followRank?null:state.routes[selection];
     state.routes.sort(VTUtility.rank);
-    selection=chosen?state.routes.indexOf(chosen):0;
+    selection=chosen?state.routes.indexOf(chosen):selection>=state.routes.length?selection:0;
   }
   const comparison=VTProfile.comparison(state.routes);
+  // The picks follow the ranked routes and are chosen again for the current conditions.
+  const rankedCount=state.routes.length;
+  if(!state.demo&&state.pool)state.routes.push(...VTExtremes.pick(state.routes,state.pool,preferences));
+  if(selection>=state.routes.length)selection=0;
   if(!keepChoice&&state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
-  setMap(keep);updateSummary();renderComparison(comparison);renderDrive();
-  const count=state.routes.length;
+  setMap(keep);updateSummary();renderComparison(comparison);
+  const count=rankedCount;
   $('compare').hidden=state.demo||!count;
   $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
   $('title').textContent=state.demo?tr('Three ways to Ottawa','Trois trajets vers Ottawa'):
@@ -218,7 +230,7 @@ function render(keep=false,{keepChoice=false}={}){
   // The map deliberately omits overlapping labels. Keep every option within
   // reach without adding markers over the streets or hiding lower-ranked rides.
   const strip=$('routeStrip');
-  strip.replaceChildren();strip.hidden=count<4;
+  strip.replaceChildren();strip.hidden=state.routes.length<4;
   strip.setAttribute('aria-label',tr('Compare time and route score','Comparer les durées et les notes'));
   $('cards').replaceChildren();
   state.routes.forEach((r,i)=>{
@@ -238,7 +250,12 @@ function render(keep=false,{keepChoice=false}={}){
     card.className='card'+(i===selection?' on':'');
     card.style.setProperty('--route',r.color);card.style.setProperty('--wash',r.color+'08');
     details.setAttribute('aria-haspopup','dialog');
-    details.innerHTML='<span class="cardTop"><strong>'+cardCaption(r,comparison,count)+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r);
+    const pick=r.special&&VTExtremes.kinds[r.special];
+    if(pick)card.classList.add('special');
+    const caption=pick?pick.emoji+' '+tr(pick.en,pick.fr):cardCaption(r,comparison,count)+
+      (r.also||[]).map(k=>' · '+VTExtremes.kinds[k].emoji+' '+tr(VTExtremes.kinds[k].en,VTExtremes.kinds[k].fr)).join('');
+    details.innerHTML='<span class="cardTop"><strong>'+caption+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r)+
+      (pick?'<span class="specialNote">'+tr(pick.noteEn,pick.noteFr)+'</span>':'');
     details.onclick=()=>showRoute(i);
     card.append(details);
     const point=VTProfile.reviewPoint(r);
@@ -252,8 +269,8 @@ function open(title,html){
   $('drawer').showModal();$('drawer').scrollTop=0;
 }
 function markRoute(i){
-  VTMap.chooseTrial(i);
-  selection=i;state.followRank=false;renderDrive();
+  VTMap.choose(i);
+  selection=i;state.followRank=false;
   [...$('routeStrip').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
   [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
 }
@@ -294,17 +311,18 @@ function streetNotes(r){
 function showRoute(i,highlight,tapped,expanded=false){
   const r=state.routes[i];
   if(!r)return;
-  VTMap.routes();markRoute(i);
+  markRoute(i);
   VTMap.highlight(i);$('body').style.setProperty('--route',r.color);
   if(tapped!==undefined){
-    const here=VTProfile.locate(r,tapped);
+    // A tap on a route line follows it street by street on the map.
     VTMap.inline();
-    VTSegment.route(i,here,fr,here.span.kind===1?VTMap.trialAt(r,tapped):null,r.utility.parts[here.section.code]);
+    VTMap.inspect(i,tapped);
     return;
   }
   let inspectAt;
   const points=VTProfile.stressPoints(r);
-  let content=values(r)+compareRide(r,VTProfile.comparison(state.routes).quickest);
+  let content=(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
+    values(r)+compareRide(r,VTProfile.comparison(ranked()).quickest);
   if(r.infra.spans.length){
     const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
     inspectAt=point.distance;
@@ -314,7 +332,6 @@ function showRoute(i,highlight,tapped,expanded=false){
     const chip=VTInfra.kinds[point.span.kind];
     content+='<button id="explore" type="button"><span><strong>'+caption+'</strong><small><i class="key '+chip.key+'" style="--c:'+chip.color+'"></i>'+distance(point.span.meters)+' · '+(esc(point.street)||chip[fr?'fr':'en'])+'</small></span><span>'+tr('Explore','Explorer')+'</span></button>';
     content+=streetNotes(r)+stressComparison(r,points,expanded)+breakdown(r,highlight);
-    if(r.infra.totals[1]>0)content+='<section id="routeTrials" aria-live="polite"></section>';
   }else content+='<p>'+tr('Infrastructure unknown','Aménagements inconnus')+'</p>';
   const effect=conditionNote(r.utility);
   if(effect)content+='<p class="tip">'+effect+'</p>';
@@ -325,7 +342,6 @@ function showRoute(i,highlight,tapped,expanded=false){
   content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
   content+='</div>';
   open(name(r,i),content);
-  VTMap.trialChoices();
   function explore(at,sectionOnly=false){
     $('drawer').close();
     VTMap.inspect(i,at,{frameSpan:sectionOnly,sectionOnly});
@@ -361,11 +377,13 @@ function privacy(){
   open(tr('Data & privacy','Données et confidentialité'),
     '<p>'+tr('Try example searches between public landmarks. Three saved OSRM routes are available offline with the loaded page. Map colours use local OpenStreetMap data from 13 December 2026. Street names along the distance slider are approximate. A separated path can include pedestrians. Road conditions and access may have changed.','L’exemple lance une recherche entre deux lieux publics. Trois trajets OSRM enregistrés restent accessibles une fois la page chargée. Les couleurs reposent sur les données locales d’OpenStreetMap du 13 décembre 2026. Les noms de rue le long du parcours sont approximatifs. Une piste séparée peut accueillir des piétons. Les conditions et les accès peuvent changer.')+'</p><p>'+
     tr('Matching runs on your device. Unmarked or unmatched roads appear as unknown, including outside the Ottawa extract.','La comparaison a lieu sur votre appareil. Les tronçons sans données ou sans correspondance apparaissent comme inconnus, y compris hors de la région couverte.')+'</p><p class="segments"><a href="https://download.bbbike.org/osm/bbbike/Ottawa/">BBBike Ottawa</a><a href="./facilities.js" download>'+tr('Map data','Données cartographiques')+'</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a></p><p>'+
+    tr('The path from Rue du Vison toward Chemin Klock uses the city’s shared path classification. The Voyageurs Pathway crossing at Rue Pine is mapped separately from the path on either side. We used the city’s bike lane inventory to fill a short gap on northbound Boulevard de la Cité-des-Jeunes near Saint-Raymond. On Rue de Cannes, the northbound lane between Céline and Stéphane is distinct from the shared path alongside it.','Le sentier qui relie la rue du Vison au chemin Klock reprend la classification de piste polyvalente de la Ville. La traversée de la rue Pine sur le sentier des Voyageurs est distincte des tronçons du sentier de chaque côté. Les données de la Ville ont permis de compléter le tracé de la bande cyclable vers le nord sur une courte section du boulevard de la Cité-des-Jeunes, près de Saint-Raymond. Sur la rue de Cannes, la bande cyclable vers le nord entre les rues Céline et Stéphane est distincte de la piste polyvalente qui la longe.')+
+    ' <a href="https://www.gatineau.ca/portail/default.aspx?id=906945613&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
     tr('Street and path details were cross-checked against aerial imagery from 9 November 2024.','Les détails sur les rues et les pistes ont été vérifiés à l’aide de photos aériennes du 9 novembre 2024.')+
     ' © Gouvernement du Québec · Orthomosaïque Outaouais (20 cm)'+'</p><p>'+
     tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
-    tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
-    tr('These services may log requests. My rides reads GPX files locally in this tab. Opening a ride can request street tiles for the area in view. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. Mes trajets lit les fichiers GPX dans cet onglet. L’affichage peut demander des tuiles pour la zone visible. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
+    tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. Its walking and driving services receive the same two points for the 💀 pick. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Ses services piéton et auto reçoivent les deux mêmes points pour le choix 💀. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
+    tr('These services may log requests. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
 }
 function pending(){
   const valid=confirmed.filter(Boolean);
@@ -402,6 +420,7 @@ async function viaPoint(point){
       return extra.coordinates.filter(p=>reference.has(p.map(n=>n.toFixed(4)).join(','))).length>.95*extra.coordinates.length;
     });
     if(isSame){status(tr('That follows a route already shown. Pick a point farther away.','Ce trajet est déjà affiché. Choisissez un point plus éloigné.'));return}
+    state.routes=ranked();
     if(state.routes.length>=VTAlternatives.limit)state.routes.pop();
     selection=state.routes.length;state.followRank=false;
     extra.color=colors.find(color=>!state.routes.some(r=>r.color===color));extra.waypoint=[point.lon,point.lat];
@@ -414,14 +433,25 @@ async function viaPoint(point){
   }
 }
 function savedFallback(){
-  reset();VTMap.routes();
-  status(tr('Live search unavailable. Showing 3 saved routes.','Recherche en direct indisponible. Voici 3 trajets enregistrés.'));
+  const show=()=>{
+    reset();
+    status(tr('Live search unavailable. Showing 3 saved routes.','Recherche en direct indisponible. Voici 3 trajets enregistrés.'));
+  };
+  if(VTInfra.loaded())show();
+  else VTInfra.load().then(show,infraUnavailable);
+}
+// A rider who starts entering a trip will need the facility table soon.
+function warmInfra(){VTInfra.load().catch(()=>{})}
+function infraUnavailable(){
+  status(tr('Bike infrastructure data could not load. Check the connection and try again.','Les données des aménagements cyclables n’ont pas pu être chargées. Vérifiez la connexion et réessayez.'));
 }
 async function find(exampleSearch=false){
   cancel(true);selection=0;selecting=null;
   const controller=new AbortController(), signal=controller.signal;
   work=controller;$('submit').disabled=true;
   let geocoding=true;
+  // Fetch the facility table alongside the address and route lookups.
+  const infra=VTInfra.load();infra.catch(()=>{});
   try{
     state=pending();render();
     for(let i=0;i<2;i++){
@@ -446,14 +476,26 @@ async function find(exampleSearch=false){
     const base=await VTRouter.routes(...confirmed,tr('en','fr'),signal);
     if(signal.aborted)return;
     const progress=count=>status(tr('Checking more routes… ','Recherche en cours… ')+count+' / '+VTAlternatives.limit);
-    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths(),progress);
+    const pool=[];
+    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths(),progress,pool);
     if(signal.aborted)return;
     if(!routes.length&&exampleSearch){savedFallback();return}
     if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
     routes.forEach((r,i)=>r.color=colors[i]);
-    state={demo:false,points:state.points,routes,followRank:true};
-    status(routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'');render();
+    try{await infra}catch{infraUnavailable();return}
+    if(signal.aborted)return;
+    state={demo:false,points:state.points,routes,followRank:true,pool};
+    const note=routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'';
+    status(note);render();
     if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
+    // The 💀 and 🫧 picks need a few more router calls. Show the ranked
+    // routes first; a new search or another action cancels this part.
+    $('submit').disabled=false;
+    status(tr('Looking for the 💀 and 🫧 picks…','Recherche des choix 💀 et 🫧…'));
+    try{await VTExtremes.search(...confirmed,tr('en','fr'),signal,{network:VTMap.cyclingPaths(),routes,pool})}
+    catch(error){if(signal.aborted)return}
+    if(signal.aborted||state.pool!==pool)return;
+    status(note);render(true);
   }catch(error){
     if(signal.aborted)return;
     if(exampleSearch){savedFallback();return}
@@ -473,6 +515,7 @@ fields.forEach((el,i)=>{
   };
   el.oncompositionend=()=>suggestions.start(i);
   el.onfocus=()=>{
+    warmInfra();
     if(el.value===example[i])el.select();
     if(!work&&!confirmed[i]&&el.value)suggestions.start(i);
   };
@@ -483,6 +526,7 @@ $('swap').onclick=()=>{
   state=pending();render();status(tr('Find routes to calculate the reverse trip.','Lancez la recherche pour calculer le retour.'));
 };
 $('pick').onclick=()=>{
+  warmInfra();
   cancel();selecting=null;
   const panel=$('choice');panel.textContent=tr('Which point?','Quel point ?');panel.hidden=false;
   [tr('A · Start','A · Départ'),tr('B · Destination','B · Arrivée'),tr('Both points','Les deux points')].forEach((s,i)=>{
@@ -518,46 +562,32 @@ $('drawer').onclick=e=>{if(e.target===$('drawer')){
 }};
 updateLanguage();
 
-// A link from the model always opens a public example, never a user's search.
+// A shared link can open the saved example, never a user's search.
 {
   const params=new URLSearchParams(location.search);
   const scene=params.get('scene');
-  const streetScene=VTProfile.hasStreetNote(scene);
-  const targets={
-    aberdeen:[params.get('route')==='2'?1:0,-75.700449,45.457728,.5],
-    antoine:[0,-75.70018,45.47333,0],
-    quay:[1,-75.700079,45.457608,1]
-  };
-  if(scene==='traffic')reset(driveExample);
-  else if(streetScene||Object.hasOwn(targets,scene)||['example','separation','gap','density'].includes(scene)||location.hash==='#results'){
+  const route=/^[1-3]$/.test(params.get('route'))?Number(params.get('route'))-1:null;
+  const saved=['example','gap','density'].includes(scene)||location.hash==='#results';
+  const open=()=>{
+    if(!saved){
+      fields.forEach(f=>f.value='');
+      state=pending();render();
+      return;
+    }
     reset();
-  }else{
+    if(scene==='density')showRoute(route??2,undefined,undefined,true);
+    else if(scene==='gap'&&route!=null){
+      const point=state.routes[route]&&VTProfile.reviewPoint(state.routes[route]);
+      if(point?.span.kind===2)reviewOnMap(route,point);
+    }
+  };
+  if(!saved||VTInfra.loaded())open();
+  else{
+    // Saved examples need the facility table. Show the blank planner while
+    // it loads and leave it alone if the rider has already started a search.
     fields.forEach(f=>f.value='');
     state=pending();render();
-  }
-  if(scene==='rides')VTRideLayer.examples();
-  else if(streetScene){
-    const notes=state.routes.map(r=>r.profile.notes.find(n=>n.id===scene));
-    const requested=Number(params.get('route'))-1;
-    const i=notes[requested]?requested:notes.findIndex(Boolean);
-    if(i>=0)exploreStreet(i,notes[i]);
-  }
-  else if(scene==='density')showRoute(/^[1-3]$/.test(params.get('route'))?Number(params.get('route'))-1:2,undefined,undefined,true);
-  else if(scene==='separation'&&/^[1-3]$/.test(params.get('route'))){
-    markRoute(Number(params.get('route'))-1);
-  }else if(scene==='gap'&&/^[1-3]$/.test(params.get('route'))){
-    const i=Number(params.get('route'))-1;
-    const point=state.routes[i]&&VTProfile.reviewPoint(state.routes[i]);
-    if(point?.span.kind===2)reviewOnMap(i,point);
-  }else if(Object.hasOwn(targets,scene)){
-    const [i,x,y,fraction]=targets[scene];
-    selection=i;
-    const r=state.routes[i],index=r.coordinates.findIndex(p=>p[0]===x&&p[1]===y);
-    if(index>=0&&index+1<r.coordinates.length){
-      render();
-      const offsets=r.infra.offsets;
-      VTMap.inspect(i,offsets[index]+fraction*(offsets[index+1]-offsets[index]));
-      $('map').scrollIntoView({block:'center'});
-    }
+    status(tr('Loading the saved example…','Chargement de l’exemple…'));
+    VTInfra.load().then(()=>{if(!work&&!confirmed.some(Boolean)){status();open()}},infraUnavailable);
   }
 }

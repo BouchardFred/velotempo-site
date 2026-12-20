@@ -1,5 +1,6 @@
-/* Gatineau's cycling inventory. Width 0 means unreported. The comfort
-   scale is a VéloTempo design trial, independent of trip cost and risk. */
+/* The official cycling network: Gatineau, City of Ottawa and NCC inventories,
+   with winter clearing (bike-network.json, from tools/bike_network.py).
+   Width 0 means unreported. */
 const VTNetwork=(()=>{
   const kinds=[
     ['Sentier polyvalent','Multi-use trail',0,85],
@@ -9,7 +10,8 @@ const VTNetwork=(()=>{
     ['Piste cyclable sur rue','On-street cycle track',1,75],
     ['Accotement asphalté','Paved shoulder',3,40],
     ['Chaussée désignée','Signed shared street',4,30],
-    ['Jointure','Connector',5,null]
+    ['Jointure','Connector',5,null],
+    ['Sentier divisé','Divided path',0,90]
   ].map(([fr,en,group,base])=>({fr,en,group,base}));
   const groups=[
     ['#008464','Separated path','Piste séparée'],
@@ -46,11 +48,18 @@ const VTNetwork=(()=>{
     if(!r.ok)throw Error(file);
     return file.endsWith('.bin')?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():r.json();
   }
-  async function cycling(){
-    return VTLayerConfig.tiles?read('cycling.json'):unpack(await read('city-2.bin'),true);
+  // The parked 3D pages read their own layers (city-layers.js, city-*.bin).
+  const open=()=>typeof VTLayerConfig==='undefined'||VTLayerConfig.public||VTLayerConfig.tiles;
+  let network;
+  function cycling(){
+    return network??=read('bike-network.json').then(data=>({records:data.lines.length,source:data.source,lines:data.lines.map(row=>{
+      let x=0,y=0;const coordinates=[];
+      for(let j=2;j<row.length;j+=2)coordinates.push([(x+=row[j])/1e5,(y+=row[j+1])/1e5]);
+      return {type:data.types[row[0]],winter:data.winter[row[1]],width_m:0,coordinates};
+    })})).catch(error=>{network=null;throw error});
   }
   async function roads(){
-    if(!VTLayerConfig.tiles)return unpack(await read('city-0.bin'),false).lines;
+    if(!open())return unpack(await read('city-0.bin'),false).lines;
     const zones=await Promise.all(['west','central','east'].map(zone=>read('roads-'+zone+'.json')));
     return zones.flatMap(z=>z.lines);
   }
@@ -75,7 +84,7 @@ const VTNetwork=(()=>{
     if(!records||!lines.length)throw Error('Missing cycling data');
     let total=0;
     const bounds=[Infinity,Infinity,-Infinity,-Infinity];
-    const paths=lines.map(({type,width_m,coordinates},id)=>{
+    const paths=lines.map(({type,width_m,coordinates,winter},id)=>{
       const kind=kinds.findIndex(item=>item.fr===type);
       if(kind<0||coordinates.length<2)throw Error('Invalid cycling feature');
       const points=coordinates.map(metres);
@@ -86,7 +95,7 @@ const VTNetwork=(()=>{
         if(i)length+=distance(points[i-1],points[i]);
       });
       total+=length;
-      const path={id,kind,group:kinds[kind].group,width:width_m>0?width_m:null,length,coordinates,points};
+      const path={id,kind,group:kinds[kind].group,width:width_m>0?width_m:null,length,coordinates,points,winter:winter??null};
       if(kind===1&&width_m===0&&reviewedWaterfront(coordinates)){
         path.width=3;
         path.widthSource='https://www.gatineau.ca/portail/default.aspx?c=fr-CA&p=guichet_municipal/participation_citoyenne/consultations_publiques/consultations_publiques_2022/reduction_circulation_transit_rue_jacques_cartier';

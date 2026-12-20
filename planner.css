@@ -722,3 +722,29 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 #countVariance{margin:0;width:19px;height:19px;accent-color:var(--green)}
 #driveRoute:focus-visible{outline:3px solid #2781cf;outline-offset:2px}
 @media(max-width:680px){#driveControls:not([hidden]){margin:0 11px 3px}}
+
+/* Official network legend: types, or comfort bands with each type's rating. */
+#netKey span{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;white-space:nowrap;font-weight:600}
+#netKey small{flex-basis:100%;text-align:center;color:var(--soft);font-size:.75rem;padding:0 8px 4px}
+#netTip{white-space:normal;max-width:min(320px,80%);text-align:center}
+
+/* Quick conditions under the map controls. */
+#conditions{position:absolute;right:16px;top:224px;display:grid;justify-items:end;gap:6px;user-select:none;z-index:4}
+#condToggle{display:inline-flex;align-items:center;gap:7px;background:white;border:1px solid #1932351a;border-radius:13px;box-shadow:0 2px 8px #152e3421,0 1px 2px #152e3412;padding:8px 12px;font-weight:650;font-size:.84rem;color:var(--ink);touch-action:manipulation}
+#condToggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#condToggle[aria-expanded=true]{background:#eaf5f2}
+#condPanel{background:white;border:1px solid #1932351a;border-radius:14px;box-shadow:0 3px 14px #163d3c22;padding:7px;display:grid;gap:5px}
+#condPanel[hidden]{display:none}
+.condRow{display:grid;grid-template-columns:5rem auto;align-items:center;gap:4px}
+.condRow>span{font-size:.66rem;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;padding-left:3px}
+.condRow>div{display:flex;background:#eef3f2;border-radius:10px;padding:2px;gap:2px}
+.condRow button{flex:1;padding:5px 8px;min-height:29px;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--soft);white-space:nowrap;touch-action:manipulation}
+.condRow button[aria-pressed=true]{background:var(--ink);color:white}
+.condRow button[aria-pressed=false]:hover{background:#dfeae7;color:var(--ink)}
+#map.placing #conditions{display:none}
+@media(max-width:760px),(max-height:500px) and (orientation:landscape){#conditions{top:auto;bottom:122px;right:10px}.condRow button{padding:5px 7px}}
+
+/* The 💀 and 🫧 picks sit after the ranked routes. */
+.card.special{border-style:dashed}
+.specialNote{display:block;font-size:.8rem;line-height:1.35;color:var(--soft);margin-top:8px}
+p.specialNote{margin:0 0 12px}

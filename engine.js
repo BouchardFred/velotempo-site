@@ -170,7 +170,9 @@ const VTRouter = (() => {
     return kept;
   }
 
-  async function routes(start, end, lang = 'en', signal, viaPoint = null) {
+  // The foot and car profiles exist only for the Daredevil pick (extremes.js).
+  // Every profile shares the bicycle server's rate limit.
+  async function routes(start, end, lang = 'en', signal, viaPoint = null, profile = 'bike') {
     if (signal?.aborted) throw abortError();
     const requested = viaPoint ? [start,viaPoint,end] : [start,end];
     if (!requested.every(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && local(p.lat,p.lon))) return [];
@@ -180,7 +182,9 @@ const VTRouter = (() => {
     // Keep the existing two native alternatives request. Additional candidates
     // come from rate-limited via requests, even on hosts with a low native cap.
     const alternatives = viaPoint ? 'false' : '2';
-    const url = osrm + points.join(';') + '?alternatives=' + alternatives +
+    if (!['bike','foot','car'].includes(profile)) throw new Error('Unknown profile');
+    const base = profile === 'bike' ? osrm : osrm.replace('routed-bike', 'routed-' + profile);
+    const url = base + points.join(';') + '?alternatives=' + alternatives +
       '&overview=full&geometries=geojson&steps=true&radiuses=' + points.map(() => '250').join(';');
     const data = await request(osrm, url, signal);
     if (['NoRoute', 'NoSegment'].includes(data?.code)) return [];

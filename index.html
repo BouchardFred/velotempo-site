@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa. Explore route choices, major crossings and travel time.">
+<meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa: travel time, bike lanes and a comfort score for each option.">
 <title>VéloTempo · Gatineau &amp; Ottawa</title>
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=20261219a">
-<script defer src="engine.js?v=20261218g"></script><script defer src="examples.js"></script><script defer src="facilities.js"></script><script defer src="infrastructure.js?v=20261218i"></script><script defer src="profile.js?v=20261219g"></script><script defer src="map-input.js?v=20261217h"></script><script defer src="city-layers.js"></script><script defer src="network.js?v=20261219a"></script><script defer src="bridge.js"></script><script defer src="street-axes.js"></script><script defer src="corridors.js"></script><script defer src="renderer.js"></script><script defer src="city-data.js"></script><script defer src="city-scene.js?v=20261217g"></script><script defer src="playback.js"></script>
-<script defer src="trial.js?v=20261218e"></script><script defer src="segment.js?v=20261219a"></script><script defer src="gpx.js?v=20261218d"></script><script defer src="ride-layer.js?v=20261218d"></script><script defer src="path-view.js?v=20261220a"></script><script defer src="map.js?v=20261219a"></script><script defer src="alternatives.js?v=20261218h"></script><script defer src="utility.js?v=20261218k"></script><script defer src="preferences.js?v=20261218k"></script><script defer src="suggestions.js?v=20261217i"></script><script defer src="app.js?v=20261220a"></script>
-<link rel="stylesheet" href="navigation.css"></head><body>
-<header id="vtHeader" data-page="planner"></header><script src="navigation.js?v=20261217f"></script>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=94c903bdb1"><link rel="stylesheet" href="planner.css?v=c5e81ea874">
+<script defer src="engine.js?v=752a23103e"></script><script defer src="examples.js?v=4aaacbbbcd"></script><script defer src="infrastructure.js?v=b85733e86e" data-facilities="facilities.js?v=66cc31a373" data-fills="facility-fills.js?v=27847a2ad9"></script><script defer src="profile.js?v=b1e660f47a"></script><script defer src="map-input.js?v=0c83cd10d8"></script><script defer src="network.js?v=1f0880788a"></script>
+<script defer src="network-view.js?v=8ba58d72df"></script><script defer src="map.js?v=cd133b4588"></script><script defer src="alternatives.js?v=d4713873e7"></script><script defer src="utility.js?v=da926f110e"></script><script defer src="preferences.js?v=e135e5ae32"></script><script defer src="extremes.js?v=72f4d9a6b7"></script><script defer src="suggestions.js?v=98936ace15"></script><script defer src="app.js?v=1adf846070"></script>
+<script>if(/[?&]scene=|#results/.test(location.search+location.hash))document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'script',href:document.querySelector('script[data-facilities]').dataset.facilities}))</script>
+<link rel="stylesheet" href="navigation.css?v=ed64cc36bc"></head><body>
+<header id="vtHeader" data-page="planner"></header><script src="navigation.js?v=c7cc11d20c"></script>
 <main>
 <div id="workspace">
 <form id="plan" autocomplete="off">
@@ -35,13 +36,12 @@
 <svg id="art" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
 <div id="tags"></div>
 <div id="viewMode" role="group">
+<button id="routeView" aria-pressed="false" data-en="Routes" data-fr="Trajets">Routes</button>
 <button id="pathsView" aria-pressed="true" data-en="Bike paths" data-fr="Pistes">Bike paths</button>
 <button id="scoresView" aria-pressed="false" data-en="Scores" data-fr="Notes">Scores</button>
-<button id="routeView" aria-pressed="false" data-en="Routes" data-fr="Trajets">Routes</button>
 </div>
-<div id="netKey" role="group" hidden></div>
-<div id="netTip" hidden></div>
-<div id="netStatus" role="status" hidden></div>
+<div id="netKey" hidden></div>
+<div id="netTip" role="status" hidden></div>
 <div id="routeLayer" hidden><div id="legend"></div><div id="routeKey"><button type="button" id="infraView" aria-pressed="true" data-en="Infrastructure" data-fr="Aménagements">Infrastructure</button><button type="button" id="colorView" aria-pressed="false" data-en="Route colours" data-fr="Couleurs">Route colours</button></div>
 </div>
 <div id="inspector" hidden>
@@ -61,55 +61,20 @@
 </div>
 <button id="fit" aria-label="Recenter routes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
 </div>
+<div id="conditions">
+<button type="button" id="condToggle" aria-expanded="true" aria-controls="condPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span data-en="Conditions" data-fr="Conditions">Conditions</span></button>
+<div id="condPanel"></div>
+</div>
 <div id="mapScale" aria-hidden="true"></div>
-<div id="caption"><span id="netCredit"><a href="https://www.gatineau.ca/portail/default.aspx?id=906945613&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details" target="_blank" rel="noopener">Gatineau</a> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span id="routeCredit"> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a></span></div>
+<div id="caption"><span id="netCredit"><a href="https://www.gatineau.ca/portail/default.aspx?id=906945613&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details" target="_blank" rel="noopener">Gatineau</a> · <a href="https://open.ottawa.ca/" target="_blank" rel="noopener">Ottawa</a> · <a href="https://ncc-ccn.gc.ca/" target="_blank" rel="noopener">NCC</a> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span id="routeCredit"> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM / FOSSGIS</a></span></div>
 <div id="hint" role="status" hidden></div>
 </div>
 </div>
-<section id="segment" aria-labelledby="segmentTitle" hidden>
-<div class="segmentHead"><h2 id="segmentTitle" tabindex="-1"></h2><button id="endSegment" data-en="Back to map" data-fr="Retour à la carte">Back to map</button></div>
-<div id="trialSwitch" hidden>
-<div role="group" id="laneOptions"><button id="asMapped" data-en="As mapped" data-fr="Sur la carte">As mapped</button><button id="separate" data-en="With curb and posts" data-fr="Bordure et balises">With curb and posts</button></div>
-</div>
-<div id="segmentGrid">
-<div id="segmentModel">
-<div id="stage"><canvas id="segmentCanvas" tabindex="0"></canvas>
-<div id="modelAngles"><button id="streetLevel" data-en="Street level" data-fr="Au sol">Street level</button><button id="bird" data-en="Overview" data-fr="Vue aérienne">Overview</button></div>
-<div id="modelNotice" hidden>
-<p id="modelStatus" role="status" tabindex="-1"></p>
-<button type="button" id="retryModel" aria-describedby="modelStatus" hidden></button>
-</div></div>
-<div id="modelBar"><button id="modelPlay" type="button">▶ Play</button><input id="modelAt" type="range" min="0" step="1" value="0"><output id="modelProgress" for="modelAt"></output></div>
-<p class="modelNote" data-en="Approximate 3D view from mapped lines. Buildings, widths and surroundings are illustrative." data-fr="Aperçu 3D approximatif selon les tracés. Bâtiments, largeurs et décor sont illustratifs."></p>
-</div>
-<div><div id="trialResult" aria-live="polite" hidden></div><div id="segmentDetails"></div></div>
-</div></section>
-<section id="onMapRides" hidden></section>
-<section id="networkInfo" hidden>
-<div class="networkText">
-<div class="netHeading"><h2 data-en="Gatineau’s bike network" data-fr="Réseau cyclable de Gatineau">Gatineau’s bike network</h2><span id="netTotal"></span></div>
-<div id="sectors"><button data-area="all" data-en="All Gatineau" data-fr="Toute la ville">All Gatineau</button><button data-area="aylmer">Aylmer</button><button data-area="hull">Hull</button><button data-area="gatineau">Gatineau</button><button data-area="masson">Masson-Angers</button><button data-area="buckingham">Buckingham</button></div>
-<p><span data-en="Thicker lines mean higher comfort for 1 km. Tap a line or score for details and 3D. Filter with the legend." data-fr="Un trait plus épais indique plus de confort sur 1 km. Touchez un tracé ou une note pour les détails et la 3D. Filtrez avec la légende.">Thicker lines mean higher comfort for 1 km. Tap a line or score for details and 3D. Filter with the legend.</span> <button id="netGuide" data-en="How scores work" data-fr="Calcul des notes">How scores work</button>
-<span id="zoomTip" data-en="Double-tap and hold, then slide down to zoom in or up to zoom out." data-fr="Touchez deux fois sans lever le doigt au second contact. Glissez vers le bas pour agrandir ou vers le haut pour réduire.">Double-tap and hold, then slide down to zoom in or up to zoom out.</span></p>
-</div>
-<button id="trialPick" hidden>
-<svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#d0e9dd" stroke="none"/><path d="M7 56 24 0h20L29 56" fill="#687f81" stroke="none"/><path d="M30 56 45 0h8L47 56" fill="#00846b" stroke="none"/><path d="M18 56 34 0" stroke="white" stroke-dasharray="6 6"/><path d="M30 56 45 0" stroke="#f4efce" stroke-width="4"/><path d="M33 45V28m6 0V15" stroke="#fff" stroke-width="4"/><path d="M33 32v3m6-17v2" stroke="#e66c12" stroke-width="4" stroke-linecap="butt"/></svg>
-<span><strong data-en="What if we separated a bike lane?" data-fr="Et si on séparait une bande cyclable ?">What if we separated a bike lane?</strong><small id="trialStreet"></small></span>
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></button>
-</section>
 <section id="results" aria-live="polite">
 <div class="heading"><h2 id="title"></h2><div id="note"></div></div>
 <div id="routeStrip" role="group" hidden></div>
 <p id="tradeoff" hidden></p>
 <div id="cards"></div><p id="limits" hidden></p>
-<section id="drive" hidden>
-<button id="driveEdit" type="button" aria-haspopup="dialog"></button>
-<div id="driveControls" hidden>
-<select id="driveRoute" aria-controls="driveResult"></select>
-<label id="varianceControl"><input id="countVariance" type="checkbox" aria-controls="driveResult cards comparison"><span data-en="Include time variability" data-fr="Tenir compte de la variabilité">Include time variability</span></label>
-</div>
-<div id="driveResult" hidden></div>
-</section>
 <p id="scoreHelp"></p><section id="comparison" hidden></section>
 </section>
 </main>

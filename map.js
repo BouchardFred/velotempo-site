@@ -11,23 +11,18 @@ const VTMap = (() => {
   let drawn,previewFrame=0,backdropTimer,revision=0,restoreScroll=0;
   const local=geo, scale=()=>256*2**zoom;
   let infrastructure=true,branches=[],inspection=null;
-  let tracks=[];
-  let view='paths',cityExtent=false;
-  const paths=VTPathView({by,geo,svg,repaint:schedule,go(point,level){
-    gestures.cancel();
-    if(!point){fitCity();return}
-    if(view==='routes')view='paths';
-    focus=geo(point);zoom=level;manual=true;paint();
-  }});
-  function fitCity(){
-    VTSegment.close();cityExtent=true;paths.reset();fit();
-  }
+  // The official network guides where alternative routes are probed, and
+  // draws the Bike paths and Scores views.
+  let cycling=null,view='paths';
+  VTNetwork.cycling().then(data=>{
+    cycling=VTNetwork.build(data).paths;VTNetView.set(cycling);
+    if(view!=='routes')schedule();
+  }).catch(()=>{});
+  const prefs=()=>({...VTUtility.defaults,...state?.preferences});
   function setView(next){
     if(next===view)return;
-    gestures.cancel();VTSegment.close();
-    const resize=view==='routes'||next==='routes';
-    view=next;
-    if(resize&&!manual){paths.selectArea();fit()}else paint();
+    gestures.cancel();by('netTip').hidden=true;view=next;
+    if(manual)paint();else fit();
   }
   function uniqueBranches(routes){
     const owners=new Map();
@@ -55,7 +50,7 @@ const VTMap = (() => {
     const cx=(left+w-(left?22:0))/2;
     root.style.setProperty('--mid',cx+'px');
     root.style.setProperty('--available',Math.max(220,w-left-28)+'px');
-    const top=view!=='routes'||state?.routes.length?(h<400?73:78):34;
+    const top=!inspection&&!state?.pick?(h<400?73:78):34;
     const bottom=inspection?by('inspector').querySelector('.inspectDock').offsetHeight+48:
       view!=='routes'?(w-left<550?117:100):
       state?.routes.length&&infrastructure?(w-left<670?120:97):state?.routes.length?75:49;
@@ -67,20 +62,6 @@ const VTMap = (() => {
     if(!state) return;
     gestures.cancel();manual=false;
     const {w,h,left,top,bottom}=bounds();
-    if(view!=='routes'&&(localOverview()||cityExtent)){
-      if(cityExtent){
-        const [west,south,east,north]=paths.bounds()||[-75.88,45.379,-75.347,45.596];
-        const [x,y]=geo([west,north]),[X,Y]=geo([east,south]);
-        // Leave the control rail and legend clear even on a small phone.
-        const k=Math.min((w-left-98)/(X-x),Math.max(100,h-top-bottom)/(Y-y));
-        focus=[(x+X)/2+23/k,(y+Y)/2];zoom=Math.log2(k/256);
-      }else{
-        // Start close enough to distinguish individual paths around Hull.
-        focus=geo([-75.707,45.46]);
-        zoom=Math.max(w-left<550?12.55:12.4,Math.log2(Math.max(w*360/.46,h*360/.183)/256)+.015);
-      }
-      paint();return;
-    }
     const a = inspection ? state.routes[active].coordinates : state.routes.length ? state.routes.flatMap(r=>r.coordinates) : state.points.length ? state.points : [origin];
     let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
     for (const point of a) {
@@ -185,7 +166,7 @@ const VTMap = (() => {
     if(!state || !focus)return;
     const {w,h,left,cx,cy}=bounds(), k=scale();
     if(inspection?.follow)focus=geo(inspection.point);
-    if(localOverview()&&!manual&&!inspection&&(view==='routes'||!cityExtent)){
+    if(localOverview()&&!manual&&!inspection){
       const [west,north]=geo([-75.94,45.525]),[east,south]=geo([-75.48,45.395]);
       focus=[(east-west)*k<w?focus[0]:Math.max(west+cx/k,Math.min(east-(w-cx)/k,focus[0])),
         Math.max(north+cy/k,Math.min(south-(h-cy)/k,focus[1]))];
@@ -202,7 +183,7 @@ const VTMap = (() => {
     hint.hidden=!state.pick;hint.textContent=state.pick||'';
     root.classList.toggle('placing',!!state.pick);
     const [x,y]=pix([-75.94,45.525]),[right,bottom]=pix([-75.48,45.395]);
-    const overview=localOverview()&&!inspection&&((!manual&&view==='routes')||
+    const overview=localOverview()&&!inspection&&(!manual||
       (zoom<13.8&&x<=.1&&y<=.1&&right>=w-.1&&bottom>=h-.1));
     if(overview){
       clearBackdrop();tiles.style.transform='';tiles.replaceChildren();
@@ -224,49 +205,37 @@ const VTMap = (() => {
       (state.fr?'Fermer le plein écran':'Exit full screen'):(state.fr?'Agrandir la carte':'Expand map');
     expand.setAttribute('aria-label',expand.title);
     for(const id of ['plus','minus','fit'])by(id).title=by(id).getAttribute('aria-label');
-    const network=view!=='routes',hasRoutes=state.routes.length>0;
+    const hasRoutes=state.routes.length>0,network=view!=='routes'&&!inspection;
+    by('netTip').hidden=true;
     by('viewMode').hidden=!!inspection||!!state.pick;
     by('routeView').hidden=!hasRoutes;
-    by('routeLayer').hidden=network||!!inspection||!hasRoutes;
-    by('fit').title=inspection?(state.fr?'Revenir au tronçon sélectionné':'Recenter on selected segment'):
-      network?(state.fr?'Toute la ville':'Show all Gatineau'):(state.fr?'Recentrer':'Recenter routes');
-    by('fit').setAttribute('aria-label',by('fit').title);
-    root.setAttribute('aria-label',network?(state.fr?'Réseau cyclable':'Bike network'):(state.fr?'Carte des trajets':'Route map'));
-    for(const mode of ['paths','scores','routes']){
-      by(mode==='routes'?'routeView':mode+'View').setAttribute('aria-pressed',String(mode===view));
-    }
+    for(const [mode,id] of [['routes','routeView'],['paths','pathsView'],['scores','scoresView']])by(id).setAttribute('aria-pressed',String(mode===view));
     by('viewMode').setAttribute('aria-label',state.fr?'Mode de carte':'Map view');
+    const key=by('netKey');
+    key.hidden=!network||!VTNetView.ready();
+    if(!key.hidden){key.classList.toggle('scores',view==='scores');key.innerHTML=VTNetView.legend(view,prefs(),state.fr)}
+    by('routeLayer').hidden=network||!!inspection||!hasRoutes;
+    by('fit').title=inspection?(state.fr?'Revenir au tronçon sélectionné':'Recenter on selected segment'):(state.fr?'Recentrer':'Recenter routes');
+    by('fit').setAttribute('aria-label',by('fit').title);
+    root.setAttribute('aria-label',state.fr?'Carte des trajets':'Route map');
     by('infraView').setAttribute('aria-pressed',String(infrastructure));
     by('colorView').setAttribute('aria-pressed',String(!infrastructure));
     const legend=by('legend');
     legend.hidden=network||!!inspection||!infrastructure||!hasRoutes;
-    paths.paint(view,{w,h,left,cx,cy,k,dx,dy,zoom},state.fr);
     distanceBar(k);
-    // Draw both casings first. Offset the dashes so a repeated trip can
-    // show both colours without shifting either line off its recorded path.
-    const overlays=[];
-    if(!inspection)for(const [i,track] of tracks.entries()){
-      const d=track.lines.map(line=>'M'+line.map(p=>pix(p).map(x=>x.toFixed(1)).join(' ')).join('L')).join('');
-      const pen={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-      const pair=tracks.length===2;
-      const width=pair&&i===0?6:4;
-      svg('path',{...pen,stroke:'white','stroke-width':width+3});
-      overlays.push({...pen,stroke:track.color,'stroke-width':width,'stroke-dasharray':pair?'8 16':'10 5',
-        'stroke-dashoffset':pair&&i===1?12:0,'data-ride':track.id});
-    }
-    for(const line of overlays)svg('path',line);
-    if(network){
-      if(!state.demo)state.points.forEach((pt,i)=>{
-        const l=state.letters?.[i]||'AB'[i];
-        marker(l,'pin'+(l==='B'?' end':''),...pix(pt));
-      });
-      return;
-    }
     if(!legend.hidden && legend.lang!==(state.fr?'fr':'en')){
       legend.lang=state.fr?'fr':'en';
       legend.innerHTML=VTInfra.kinds.map((d,j)=>'<span data-kind="'+j+'"><i class="key '+d.key+'" style="--c:'+d.color+'"></i>'+d[legend.lang]+'</span>').join('');
     }
     legend.querySelector('.over')?.classList.remove('over');
+    if(network){
+      if(VTNetView.ready())VTNetView.draw(svg,pix,{w,h,degrees:([u,v])=>degrees([focus[0]+(u-cx)/k,focus[1]+(v-cy)/k])},view,prefs(),zoom);
+      state.points.forEach((pt,i)=>{
+        const l=state.letters?.[i]||'AB'[i];
+        marker(l,'pin'+(l==='B'?' end':''),...pix(pt));
+      });
+      return;
+    }
     const lines=state.routes.map((r,i)=>({r,i,pts:r.coordinates.map(pix)}))
       .sort((a,b)=>Number(a.i===active)-Number(b.i===active));
     for(const {r,i,pts} of lines){
@@ -334,7 +303,7 @@ const VTMap = (() => {
       }
       if(!pos)continue;
       reserved.push(pos);
-      marker(r.utility?.excluded?(state.fr?'Exclu':'Excluded'):Math.max(1,Math.round(r.utility?.minutes??r.seconds/60))+' min','tag'+(active===i?' sel':''),...pos,i);
+      marker((r.special?VTExtremes.kinds[r.special].emoji+' ':'')+(r.utility?.excluded?(state.fr?'Exclu':'Excluded'):Math.max(1,Math.round(r.utility?.minutes??r.seconds/60))+' min'),'tag'+(active===i?' sel':''),...pos,i);
     }
     pins.forEach(([x,y],i)=>marker(state.letters?.[i]||'AB'[i],'pin'+((state.letters?.[i]||'AB'[i])==='B'?' end':''),x,y));
   }
@@ -344,7 +313,7 @@ const VTMap = (() => {
   // Reuse the painted layers during a gesture. Commit street tiles and
   // constant-width route lines when the gesture settles.
   function preview(){
-    previewFrame=0;paths.hideTip();
+    previewFrame=0;by('netTip').hidden=true;
     const {k,cx,cy,dx,dy}=drawn;
     const ratio=scale()/k,x=cx-focus[0]*scale(),y=cy-focus[1]*scale();
     if(ratio===1&&Math.hypot(x-dx,y-dy)>175){paint();return}
@@ -368,7 +337,15 @@ const VTMap = (() => {
     const {cx,cy}=bounds();
     const point=degrees([focus[0]+(x-cx)/scale(),focus[1]+(y-cy)/scale()]);
     if(state.pick){place(point);return}
-    if(view!=='routes'){paths.tap(x,y,target);return}
+    if(view!=='routes'&&!inspection){
+      const tip=by('netTip'),hit=VTNetView.nearest(x,y);
+      tip.hidden=!hit;
+      if(hit){
+        tip.textContent=VTNetView.describe(hit,prefs(),state.fr);
+        Object.assign(tip.style,{left:x+'px',top:(y-14)+'px',transform:'translate(-50%,-100%)'});
+      }
+      return;
+    }
     const label=target.closest('.tag');
     if(label){select(+label.dataset.route);return}
     const {idx,kind,from}=target.dataset;
@@ -380,14 +357,14 @@ const VTMap = (() => {
     else select(+idx,span?.kind,distance);
   }
   const gestures=VTMapInput.bind(root,{
-    ignore:target=>target.closest('#controls,#viewMode,a,#inspector,#netKey,#netStatus,#routeLayer'),move,end:paint,tap
+    ignore:target=>target.closest('#controls,#viewMode,a,#inspector,#routeLayer,#netKey,#conditions'),move,end:paint,tap
   });
   function toggleMap(full){
     gestures.cancel();
     if(full)restoreScroll=window.scrollY;
     workspace.classList.toggle('mapLarge',full);
     expand.setAttribute('aria-pressed',String(full));
-    for(const el of [by('vtHeader'),by('segment'),by('onMapRides'),by('networkInfo'),by('results'),document.querySelector('footer')])el.inert=full;
+    for(const el of [by('vtHeader'),by('results'),document.querySelector('footer')])el.inert=full;
     if(manual||inspection)paint();else fit();
     expand.focus({preventScroll:true});
     if(!full)window.scrollTo({top:restoreScroll,behavior:'instant'});
@@ -400,7 +377,7 @@ const VTMap = (() => {
   });
   by('infraView').onclick=()=>{infrastructure=true;manual?paint():fit()};
   by('colorView').onclick=()=>{infrastructure=false;manual?paint():fit()};
-  by('routeView').onclick=()=>{if(view!=='routes'){manual=false;setView('routes')}};
+  by('routeView').onclick=()=>{manual=false;setView('routes')};
   by('pathsView').onclick=()=>setView('paths');
   by('scoresView').onclick=()=>setView('scores');
   function recenter(){
@@ -409,7 +386,7 @@ const VTMap = (() => {
       manual=true;zoom=Math.max(15,zoom);inspection.follow=true;
       paint();return;
     }
-    if(view==='routes')fit();else fitCity();
+    fit();
   }
   by('plus').onclick=()=>gestures.zoom(1);by('minus').onclick=()=>gestures.zoom(-1);by('fit').onclick=recenter;
   root.onkeydown=e=>{
@@ -418,7 +395,6 @@ const VTMap = (() => {
     else if(e.key==='-')gestures.zoom(-1);
     else if(e.key==='Home')recenter();
     else if(e.key==='Enter'&&state.pick)place(degrees(focus));
-    else if(e.key==='Enter'&&view!=='routes')paths.tap(drawn.cx,drawn.cy,root);
     else if(e.key.startsWith('Arrow')){
       manual=true;if(inspection)inspection.follow=false;
       const d=60/scale();
@@ -482,7 +458,7 @@ const VTMap = (() => {
   function inspect(i,metres,{frameSpan=false,sectionOnly=false,frameNote=false}={}){
     const r=state.routes[i];
     if(!r?.infra.spans.length)return;
-    VTSegment.close();view='routes';active=i;dock.hidden=false;
+    active=i;view='routes';dock.hidden=false;
     dock.classList.toggle('hasNotes',r.profile.notes.length>0);
     by('inspectRoute').textContent=name(r,i);
     slider.max=r.meters;
@@ -534,47 +510,19 @@ const VTMap = (() => {
     inspect,
     inspectedStreet:()=>inspection?.note?{index:active,at:inspection.distance}:null,
     inline(){if(workspace.classList.contains('mapLarge'))toggleMap(false)},
-    showRides(items,frame){
-      tracks=items;gestures.cancel();
-      if(frame&&items.length){
-        VTSegment.close();
-        if(inspection){inspection=null;dock.hidden=true}
-        view='paths';paths.reset();
-        const {w,h,left,top,bottom}=bounds();
-        let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
-        for(const ride of tracks)for(const line of ride.lines)for(const p of line){
-          const [u,v]=geo(p);x=Math.min(x,u);y=Math.min(y,v);X=Math.max(X,u);Y=Math.max(Y,v);
-        }
-        const k=Math.min((w-left-122)/Math.max(1e-8,X-x),Math.max(100,h-top-bottom)/Math.max(1e-8,Y-y));
-        zoom=Math.max(8,Math.min(17,Math.log2(k/256)));manual=true;
-        focus=[(x+X)/2,(y+Y)/2];
-        root.scrollIntoView({block:'center'});
-      }
-      paint();
-    },
     show(data,onSelect,onPlace,preserve=false){
-      gestures.cancel();VTSegment.close();
+      gestures.cancel();
       if(state?.pick&&!data.pick&&workspace.classList.contains('mapLarge'))toggleMap(false);
       if(inspection){inspection=null;draggingSlider=false;dock.hidden=true;preserve=false}
       const same=state?.demo===data.demo;
-      if(!preserve||!same){cityExtent=false;paths.selectArea()}
-      if(!data.demo&&data.routes.length&&(!preserve||!state?.routes.length))view='routes';
+      if(data.routes.length&&(!preserve||!state?.routes.length||state.demo!==data.demo))view='routes';
       if(!data.routes.length&&view==='routes')view='paths';
       branches=uniqueBranches(data.routes);
       state=data;active=data.active||0;select=onSelect;place=onPlace;
-      paths.plan(data);
       if(preserve&&same)paint();else fit();
     },
-    cyclingPaths:paths.cyclingPaths,
-    trialAt:paths.trialAt,
-    trialChoices:paths.trialChoices,
-    chooseTrial(i){
-      if(inspection)overview();
-      if(!by('segment').hidden)VTSegment.close();
-      active=i;
-      paths.chooseTrial(i);
-    },
-    routes(){if(view!=='routes'){manual=false;setView('routes')}},
+    cyclingPaths:()=>cycling,
+    choose(i){if(inspection)overview();active=i;if(view!=='routes')setView('routes')},
     highlight(i){if(!inspection&&view==='routes'){active=i;paint()}}
   };
 })();

@@ -116,7 +116,9 @@ const VTAlternatives = (() => {
     }
   }
 
-  async function expand(start,end,baseline,lang='en',signal,network=[],progress) {
+  // pool, when given, receives every valid candidate the router returned,
+  // including those too similar or too long to rank (see extremes.js).
+  async function expand(start,end,baseline,lang='en',signal,network=[],progress,pool) {
     check(signal);
     if (!baseline.length) return [];
     const dy=111195, dx=dy*Math.cos((start.lat+end.lat)*Math.PI/360);
@@ -128,6 +130,7 @@ const VTAlternatives = (() => {
       if (!Array.isArray(route?.coordinates) || !(route.meters>0)) return;
       const line=shape(route,project);
       if (!line) return;
+      pool?.push({...route,steps:route.steps||[],router:'bike'});
       if (paths.length) {
         const ref=paths[0];
         if (route.meters>kept[0].meters*1.65 || line.length>ref.length*1.65 ||
