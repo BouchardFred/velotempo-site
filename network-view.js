@@ -10,9 +10,33 @@ const VTNetView=(()=>{
     [80,'#0a7a55','80–100'],[60,'#4d9a3c','60–79'],[40,'#d58a0b','40–59'],[0,'#c43d4b','0–39']
   ];
   const band=q=>q==null?[null,'#7d8c94','—']:bands.find(([min])=>q>=min);
-  const winterGrey='#7d8c94',connector='#596e82';
+  const connector='#596e82';
   let paths=[],visible=[];
   const isConnector=path=>VTNetwork.kinds[path.kind].fr==='Jointure';
+  // The Bike paths view keeps the map's own few categories, like the NCC
+  // cycling map. The detailed kinds of riding are for route breakdowns.
+  const categoryOf={'Sentier polyvalent':0,'Piste polyvalente':0,'Sentier divisé':0,'Piste cyclable':1,'Piste cyclable sur rue':1,
+    'Bande cyclable':2,'Accotement asphalté':3,'Chaussée désignée':4,'Jointure':5};
+  const categories=[
+    ['🌳','#0b6e4f','Multi-use path','Sentier polyvalent'],
+    ['🛤️','#2a9d8f','Separated bike lane','Piste cyclable séparée'],
+    ['🖌️','#e9a825','Painted bike lane','Bande cyclable peinte'],
+    ['🛣️','#b5577e','Paved shoulder','Accotement asphalté'],
+    ['🚲','#4f7cc4','Shared street','Rue partagée'],
+    ['🔗',connector,'Connector','Jointure']
+  ].map(([emoji,color,en,fr])=>({emoji,color,en,fr}));
+  const category=path=>categoryOf[VTNetwork.kinds[path.kind].fr]??5;
+  // In winter the same view shows what is cleared, from the cities' and the
+  // NCC's winter networks.
+  const winterKeys=['cleared','cleared with the street','groomed','not cleared','unknown'];
+  const winterStyles=[
+    ['❄️','#0a7a55','','Cleared','Déneigé'],
+    ['🚗','#2f7fc1','','Cleared with the street','Déneigé avec la rue'],
+    ['🎿','#7b4fc4','','Groomed: ski, fat bike, walking','Damé : ski, vélo d’hiver, marche'],
+    ['⛔','#8a979f','3 4','Not cleared','Non déneigé'],
+    ['❓','#b9c2c8','1 4','Unknown','Inconnu']
+  ].map(([emoji,color,dash,en,fr])=>({emoji,color,dash,en,fr}));
+  const winterOf=path=>Math.max(0,winterKeys.indexOf(path.winter||'unknown'));
   // A line the city does not clear in winter loses its facility: an
   // on-street lane becomes mixed traffic, an off-street path a walk.
   function code(path,season){
@@ -44,10 +68,12 @@ const VTNetView=(()=>{
       const q=comfort(path,settings);
       return {key:'s'+q+(lost?'w':''),color:band(q)[1],dash:lost||q==null?'3 4':'',q,c};
     }
-    if(lost)return {key:'w',color:winterGrey,dash:'3 4',c};
-    const r=ride(path,settings.season);
-    if(r==null)return {key:'j',color:connector,dash:'2 3',c};
-    return {key:'r'+r,color:VTInfra.rides[r].color,dash:'',c};
+    if(settings.season==='winter'){
+      const w=winterOf(path),st=winterStyles[w];
+      return {key:'w'+w,color:st.color,dash:st.dash,c};
+    }
+    const g=category(path);
+    return {key:'g'+g,color:categories[g].color,dash:g===5?'2 3':'',c};
   }
   // One SVG path per style keeps tens of thousands of segments cheap.
   function draw(svg,pix,view,mode,settings,zoom){
@@ -90,12 +116,13 @@ const VTNetView=(()=>{
   const winterText={cleared:['Cleared in winter','Déneigé l’hiver'],'cleared with the street':['Cleared with the street','Déneigé avec la rue'],
     groomed:['Groomed in winter','Damé l’hiver'],'not cleared':['Not cleared in winter','Non déneigé l’hiver'],unknown:['Winter clearing unknown','Déneigement inconnu']};
   function describe(v,settings,fr){
-    const t=(en,f)=>fr?f:en,k=VTNetwork.kinds[v.p.kind],r=ride(v.p,settings.season),q=comfort(v.p,settings);
-    const what=r==null?(fr?k.fr:k.en):VTInfra.rides[r].emoji+' '+VTInfra.rides[r][fr?'fr':'en'];
-    return what+(v.p.level?' · '+t('level ','niveau ')+v.p.level:'')+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
-      (q==null?'':' · '+t('Score ','Note ')+q+'/100')+' · '+(fr?k.fr:k.en);
+    const t=(en,f)=>fr?f:en,g=categories[category(v.p)],r=ride(v.p,settings.season),q=comfort(v.p,settings);
+    const detail=r==null?'':' · '+VTInfra.rides[r].emoji+' '+VTInfra.rides[r][fr?'fr':'en'];
+    return g.emoji+' '+(fr?g.fr:g.en)+detail+(v.p.level?' · '+t('level ','niveau ')+v.p.level:'')+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
+      (q==null?'':' · '+t('Score ','Note ')+q+'/100');
   }
-  // Legend: kinds of riding, or score bands with a few kinds for scale.
+  // Legend: the map's categories (summer) or winter clearing, or score bands
+  // with a few kinds of riding for scale.
   function legend(mode,settings,fr){
     const t=(en,f)=>fr?f:en,swatch=(color,dash)=>'<i style="--tone:'+color+(dash?';background:repeating-linear-gradient(90deg,'+color+' 0 4px,transparent 4px 7px)':'')+'"></i>';
     const R=VTInfra.rides,lang=fr?'fr':'en';
@@ -106,12 +133,13 @@ const VTNetView=(()=>{
         ' · '+R[4].emoji+' '+at(3,2,0)+' · '+R[8].emoji+' '+at(4,3,0)+
         (settings.season==='winter'?' · '+R[10].emoji+' '+at(6,0,0):'')+'</small>';
     }
-    const used=new Set(paths.map(p=>ride(p,'summer')));
-    return R.map((d,j)=>[d,j]).filter(([,j])=>used.has(j)).sort((a,b)=>(a[1]||99)-(b[1]||99))
-      .map(([d])=>'<span title="'+d[lang]+'">'+swatch(d.color)+d.emoji+' '+d.short[lang]+'</span>').join('')+
-      (used.has(null)?'<span>'+swatch(connector,true)+'🔗 '+t('Connector','Jointure')+'</span>':'')+
-      (settings.season==='winter'?'<span>'+swatch(winterGrey,true)+t('Not cleared in winter','Non déneigé l’hiver')+'</span>':'');
+    if(settings.season==='winter'){
+      const used=new Set(paths.map(winterOf));
+      return winterStyles.map((w,i)=>used.has(i)?'<span>'+swatch(w.color,!!w.dash)+w.emoji+' '+w[lang]+'</span>':'').join('');
+    }
+    const used=new Set(paths.map(category));
+    return categories.map((g,i)=>used.has(i)?'<span>'+swatch(g.color,i===5)+g.emoji+' '+g[lang]+'</span>':'').join('');
   }
-  return {set,draw,nearest,describe,legend,code,ride,comfort,ready:()=>paths.length>0};
+  return {set,draw,nearest,describe,legend,code,ride,comfort,category,categories,winterStyles,ready:()=>paths.length>0};
 })();
 if(typeof module!=='undefined')module.exports=VTNetView;

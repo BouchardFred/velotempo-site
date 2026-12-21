@@ -95,7 +95,13 @@ const VTRouter = (() => {
         const province = typeof item.province === 'string' ? item.province.trim() : '';
         const label = province && !name.toLowerCase().includes(province.toLowerCase())
           ? name + ', ' + province : name;
-        hits.push({label, lat, lon});
+        // At Cook and Boisvert the intersection result falls on Cook just
+        // before the junction. Route to the shared OSM node 413756166 so
+        // OSRM returns the whole edge. Only match the reviewed location.
+        const cookBoisvert = item.key === 'locate' && item.category === 'Intersection' &&
+          /^Chemin Cook & Rue Boisvert, Gatineau, Qu[eé]bec$/.test(name) &&
+          lat.toFixed(6) === '45.452775' && lon.toFixed(6) === '-75.877610';
+        hits.push(cookBoisvert ? {label, lat:45.452796, lon:-75.877565} : {label, lat, lon});
       }
       // Let the rider choose while the other city is still being checked.
       if (!signal?.aborted && hits.length) onGroup?.(hits);

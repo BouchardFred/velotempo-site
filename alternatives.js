@@ -16,6 +16,39 @@ const VTAlternatives = (() => {
     {lat:45.480237,lon:-75.673762},
     {lat:45.423127,lon:-75.713769}
   ];
+  // For these exact pairs of route endpoints, try existing OSM vertices
+  // before lateral offsets. An offset can split an otherwise known edge.
+  // Each entry is [first endpoint, last endpoint, ...vias] in lon/lat order.
+  const localOptions=[
+    // Rue des Écureuils from Perry to either park entrance. The northwest
+    // bend (618491496) keeps the west leg intact in both directions.
+    [[-75.883386,45.454139],[-75.878748,45.458282],[-75.881335,45.458884]],
+    [[-75.883386,45.454139],[-75.878802,45.458754],[-75.881335,45.458884]],
+    // Chauret bend, node 562911968, between Maloney and Mineault.
+    [[-75.541052,45.510044],[-75.528729,45.518506],[-75.541341,45.516317]],
+    // Southern Bourdon–Beauchastel junction, node 563280843.
+    [[-75.733183,45.509421],[-75.732926,45.514723],[-75.735002,45.508521]],
+    // Stay on Auvergne at Touraine (485197310) instead of turning onto Flandres.
+    [[-75.727252,45.472937],[-75.714185,45.474646],[-75.720597,45.478832]],
+    // Between the ends of Grande Allée, keep the des Saisons option on
+    // node 618491468 at des Chevreuils to avoid splitting the return leg.
+    [[-75.888707,45.451913],[-75.887254,45.465030],[-75.886151,45.455598]],
+    // The same trip via Perry and du Ravin, node 618491471.
+    [[-75.888707,45.451913],[-75.887254,45.465030],[-75.884369,45.462338]],
+    // Rue des Saisons from Grande Allée to Baillie. The western option
+    // stays on Grande Allée at 1038710495. On Perry a single via can
+    // double back, so request both ends from des Chevreuils to Baillie.
+    [[-75.888915,45.453760],[-75.887452,45.466832],[-75.889392,45.457911]],
+    [[-75.888915,45.453760],[-75.887452,45.466832],[-75.883575,45.455719],[-75.884879,45.467024]],
+    // Lafrance, Saint-René Ouest to the north side of La Vérendrye.
+    // Keep the four alternatives on existing vertices in either direction.
+    // Guimond at Sylvestre (495840517) and the Hébert bend (495840585).
+    [[-75.666729,45.491154],[-75.667820,45.497164],[-75.668174,45.492759]],
+    [[-75.666729,45.491154],[-75.667820,45.497164],[-75.665916,45.494775]],
+    // Antoine (1751865362) and Mercier (1751870320).
+    [[-75.666729,45.491154],[-75.667820,45.497164],[-75.669454,45.494574]],
+    [[-75.666729,45.491154],[-75.667820,45.497164],[-75.664898,45.494855]]
+  ];
   const east = p => p.lon > -75.71 && p.lat > 45.474;
   const south = p => p.lat < 45.452;
   const check = signal => {
@@ -116,8 +149,23 @@ const VTAlternatives = (() => {
     }
   }
 
-  // pool, when given, receives every valid candidate the router returned,
-  // including those too similar or too long to rank (see extremes.js).
+  const samePoint=(a,b)=>a[0]===b[0] && a[1]===b[1];
+  // A via snapped onto an existing edge can split one exact infrastructure
+  // lookup into two unknowns. Discard only the duplicate, never splice a route.
+  function splitsEdge(original,probe,project) {
+    const a=original.coordinates,b=probe.coordinates;
+    if (b.length!==a.length+1 || Math.abs(original.meters-probe.meters)>.2) return false;
+    const i=a.findIndex((p,j)=>!samePoint(p,b[j]));
+    if (i<1) return false;
+    for (let j=i;j<a.length;j++) if (!samePoint(a[j],b[j+1])) return false;
+    const u=project(a[i-1]), v=project(a[i]), p=project(b[i]);
+    const x=v[0]-u[0], y=v[1]-u[1];
+    const t=((p[0]-u[0])*x+(p[1]-u[1])*y)/(x*x+y*y);
+    // Allow for six-decimal rounding of the inserted coordinate only.
+    return t>0 && t<1 && dist(p,mix(u,v,t))<=.15;
+  }
+
+  // The pool also gets nearby and long through routes for the special picks.
   async function expand(start,end,baseline,lang='en',signal,network=[],progress,pool) {
     check(signal);
     if (!baseline.length) return [];
@@ -128,6 +176,9 @@ const VTAlternatives = (() => {
     const kept=[], paths=[];
     function add(route,via) {
       if (!Array.isArray(route?.coordinates) || !(route.meters>0)) return;
+      // Automatic probes can also force a trip down a driveway and straight back.
+      if (via && (kept.some(r=>splitsEdge(r,route,project)) ||
+          route.coordinates.some((p,i,c)=>i>=2 && samePoint(p,c[i-2]) && !samePoint(p,c[i-1])))) return;
       const line=shape(route,project);
       if (!line) return;
       pool?.push({...route,steps:route.steps||[],router:'bike'});
@@ -159,20 +210,33 @@ const VTAlternatives = (() => {
       function* probes(){
         yield* specials;
         if(specials.length)yield* crossings;
+        const coords=kept[0].coordinates,first=coords[0],last=coords[coords.length-1];
+        for(const [u,v,...vertices] of localOptions){
+          if(samePoint(first,v)&&samePoint(last,u))vertices.reverse();
+          else if(!samePoint(first,u)||!samePoint(last,v))continue;
+          yield vertices.map(([lon,lat])=>({lat,lon,radius:15}));
+        }
         yield* general(paths[0],inverse,network,project);
       }
       const tried=[];
+      let attempts=0;
       const [a,b]=[paths[0].at(0),paths[0].at(1)];
       const budget=paths[0].length<3000?5:maxProbes;
       for(const via of probes()) {
-        const p=project([via.lon,via.lat]);
-        if(dist(a,p)+dist(p,b)>paths[0].length*1.65||
-           tried.some(q=>dist(p,q)<75)||paths.some(line=>near(line,p,65)))continue;
+        const points=Array.isArray(via)?via:[via];
+        const projected=points.map(p=>project([p.lon,p.lat]));
+        const chain=[a,...projected,b];
+        const length=chain.slice(1).reduce((m,p,i)=>m+dist(chain[i],p),0);
+        if(length>paths[0].length*1.65||
+           projected.some(p=>tried.some(q=>dist(p,q)<75))||
+           paths.some(line=>projected.every(p=>near(line,p,65))))continue;
         check(signal);
-        tried.push(p);
+        tried.push(...projected);
+        attempts++;
         progress?.(kept.length);
         try {
-          const candidates=await VTRouter.routes(start,end,lang,signal,{lat:via.lat,lon:via.lon});
+          const request=points.map(({lat,lon,radius})=>radius?{lat,lon,radius}:{lat,lon});
+          const candidates=await VTRouter.routes(start,end,lang,signal,request.length===1?request[0]:request);
           check(signal);
           for(const route of candidates) {
             add(route,via);
@@ -184,7 +248,7 @@ const VTAlternatives = (() => {
           // A service outage should not trigger repeated requests or erase the first route.
           break;
         }
-        if(tried.length===budget || kept.length===limit)break;
+        if(attempts===budget || kept.length===limit)break;
       }
     }
     check(signal);
