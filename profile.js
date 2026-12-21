@@ -186,7 +186,389 @@ const VTProfile=(()=>{
     [-75.825532,45.399123],[-75.825577,45.399301],[-75.825620,45.399782],
     [-75.825642,45.399943],[-75.825656,45.400041]
   ];
+  // Queen's Park, OSM 92903820 from the island to du Corail. Split at
+  // 969470976 before the bends. Only 44453628 runs east around the island.
+  const queensPark=[
+    [-75.876283,45.406098],[-75.876402,45.406160],[-75.876714,45.406289],
+    [-75.876992,45.406398],[-75.879593,45.407417],[-75.879970,45.407539],
+    [-75.880239,45.407612],[-75.880526,45.407661],[-75.880831,45.407681],
+    [-75.881161,45.407679],[-75.881489,45.407664],[-75.882647,45.407594],
+    [-75.882943,45.407585],[-75.883106,45.407594],[-75.883231,45.407623],
+    [-75.883327,45.407672],[-75.883379,45.407754],[-75.883409,45.407852],
+    [-75.883426,45.408046],[-75.883465,45.408344],[-75.883512,45.408444],
+    [-75.883590,45.408509],[-75.883691,45.408552],[-75.883841,45.408580],
+    [-75.884155,45.408645],[-75.884328,45.408699],[-75.884490,45.408762],
+    [-75.884826,45.408933]
+  ];
+  const queensIsland=[
+    [-75.876283,45.406098],[-75.876145,45.406008],[-75.876054,45.405978],
+    [-75.875856,45.405951],[-75.875647,45.405943],[-75.875365,45.405918]
+  ];
+  const queensShore=queensPark.slice(0,12),queensBends=queensPark.slice(11);
+  // Rue Notre-Dame, OSM 973129873 and 1536867930. Split at de Vimy.
+  const notreDame=[
+    [-75.639671,45.481381],[-75.639580,45.481375],[-75.638732,45.481313],
+    [-75.638054,45.481239],[-75.637165,45.481144],[-75.636476,45.481060],
+    [-75.636406,45.481052],[-75.635539,45.480962]
+  ];
+  const labrosseVimy=notreDame.slice(0,7),vimyGroulx=notreDame.slice(6);
+  // Chemin Dufresne. Keep the bridge (OSM 498807584) separate from
+  // its approaches and require both legs of the bend at Myre.
+  const dufresneBridge=[
+    [-75.606551,45.522438],[-75.606425,45.522580]
+  ];
+  const dufresneBend=[
+    [-75.604008,45.526881],[-75.603943,45.526948],[-75.603833,45.527030]
+  ];
+  // Boulevard du Plateau. The two one-way roads and the two-way path
+  // have distinct node chains, even where the same driveway crosses them.
+  const plateauEast=[
+    [-75.807858,45.421747],[-75.807702,45.421813],[-75.807554,45.421883],
+    [-75.807496,45.421919]
+  ];
+  const plateauNorth=[
+    [-75.806959,45.422300],[-75.806861,45.422396],[-75.806757,45.422511],
+    [-75.806672,45.422611],[-75.806609,45.422708],[-75.806559,45.422795]
+  ];
+  const plateauSouth=[
+    [-75.806802,45.422649],[-75.806879,45.422557],[-75.806961,45.422468]
+  ];
+  const plateauWest=[
+    [-75.808112,45.421781],[-75.808282,45.421733],[-75.808426,45.421697]
+  ];
+  const plateauPath=[
+    [-75.808824,45.421445],[-75.808725,45.421461],[-75.808148,45.421595]
+  ];
+  // Promenade Crescent. Require the complete crossing, bend or pair of junctions.
+  const crescentVanier=[
+    [-75.806086,45.396513],[-75.805974,45.396504],[-75.805899,45.39651],
+    [-75.805859,45.396513],[-75.80562,45.396555]
+  ];
+  const crescentBend=[
+    [-75.803257,45.397151],[-75.803028,45.397143],[-75.802909,45.39714],
+    [-75.802533,45.397104]
+  ];
+  const crescentAspen=[
+    [-75.801098,45.396593],[-75.800919,45.396473],[-75.80066,45.396225],
+    [-75.800437,45.395986]
+  ];
+  // Davidson Est. Two crossings on the north path and a separate one on the road.
+  const davidsonMingan=[
+    [-75.64912,45.507837],[-75.649,45.507847],[-75.648883,45.507856]
+  ];
+  const davidsonRichmond=[
+    [-75.645493,45.508164],[-75.645406,45.508172],[-75.645303,45.508181]
+  ];
+  const davidsonLarcher=[
+    [-75.647565,45.507901],[-75.646711,45.507973],[-75.646611,45.507983]
+  ];
+  // Laurier. The south path crosses Eddy's slip lane separately from Eddy.
+  const laurierSlip=[
+    [-75.719536,45.424503],[-75.719519,45.424468],[-75.7195,45.424424]
+  ];
+  const laurierJos=[
+    [-75.716688,45.424583],[-75.716599,45.424587],[-75.716505,45.424586]
+  ];
+  // Kelly, OSM 90042822. Keep the western access=private way out of these chains.
+  const kellyDaly=[
+    [-75.882641,45.482561],[-75.880926,45.482686],[-75.875683,45.483076]
+  ];
+  const kellyStream=[
+    [-75.870692,45.483358],[-75.870509,45.483409],[-75.870252,45.483458],
+    [-75.869967,45.483503],[-75.869715,45.483526]
+  ];
+  const kellyMontagne=[
+    [-75.867654,45.483882],[-75.867584,45.483987],[-75.867435,45.484608],[-75.867426,45.484678]
+  ];
+  // Davidson Ouest. Separate the path on the north side from both road approaches.
+  const davidsonOuestSignal=[
+    [-75.677023,45.504842],[-75.677028,45.504869],[-75.677037,45.504946],[-75.677038,45.505001]
+  ];
+  const davidsonOuestShops=[
+    [-75.676995,45.505015],[-75.6765,45.505039],[-75.676482,45.50504],[-75.67607,45.505069],
+    [-75.676037,45.505071],[-75.675813,45.505089],[-75.675706,45.505103]
+  ];
+  const davidsonOuestCrossing=[
+    [-75.674698,45.505453],[-75.674655,45.505471],[-75.674578,45.505504]
+  ];
+  // Boulevard des Affaires. Keep the turn lane and the two pedestrian crossings separate.
+  const affairesAccessEast=[
+    [-75.647651,45.514492],[-75.646882,45.514554],[-75.646465,45.514587],[-75.646379,45.514594]
+  ];
+  const affairesLabrosseEast=[
+    [-75.645443,45.51467],[-75.645197,45.51469],[-75.644918,45.514713],[-75.644838,45.514734],
+    [-75.644819,45.514736]
+  ];
+  const affairesLabrosseWest=[
+    [-75.643848,45.514913],[-75.644012,45.5149],[-75.644474,45.514866],[-75.644506,45.514864],
+    [-75.644656,45.514851]
+  ];
+  const affairesAccessWest=[
+    [-75.644804,45.514837],[-75.645575,45.514777],[-75.64568,45.514769],[-75.645971,45.514745],
+    [-75.646318,45.514716],[-75.6464,45.514709]
+  ];
+  const affairesTurnSouth=[
+    [-75.644918,45.514713],[-75.644847,45.514674],[-75.644805,45.51465],[-75.64476,45.514625],
+    [-75.644603,45.514536]
+  ];
+  const affairesIslandEast=[
+    [-75.644835,45.514626],[-75.644805,45.51465],[-75.644775,45.514676],[-75.644726,45.514679],
+    [-75.64471,45.514681],[-75.644628,45.514687],[-75.644509,45.514697],[-75.644488,45.5147]
+  ];
+  // Boulevard Fournier. City bylaw 300-2006, annex I. Keep the ramp and river path separate.
+  const fournierSouth=[
+    [-75.703159,45.455208],[-75.703218,45.455154],[-75.706034,45.452513],[-75.706667,45.452042]
+  ];
+  const fournierNorth=[
+    [-75.706526,45.451953],[-75.705862,45.452426],[-75.703028,45.455006],[-75.702987,45.455044],
+    [-75.702936,45.455091]
+  ];
+  const fournierParkOut=[
+    [-75.703206,45.45533],[-75.70322,45.455306],[-75.703249,45.455254],[-75.703285,45.455221],
+    [-75.703313,45.455196],[-75.703274,45.455178],[-75.703218,45.455154],[-75.702987,45.455044],
+    [-75.702951,45.455026],[-75.70293,45.455015]
+  ];
+  const fournierUnderWest=[
+    [-75.701439,45.455488],[-75.701468,45.455638],[-75.701515,45.455747],[-75.701534,45.455791],
+    [-75.701618,45.455939],[-75.701688,45.456036],[-75.701724,45.456075],[-75.701871,45.456164],
+    [-75.702018,45.456228],[-75.702169,45.456306],[-75.702224,45.456318],[-75.702272,45.456316],
+    [-75.702401,45.456289]
+  ];
+  const fournierRampUp=[
+    [-75.701439,45.455488],[-75.701493,45.455512],[-75.701586,45.455565],[-75.70165,45.455593],
+    [-75.701688,45.455607],[-75.701737,45.455624],[-75.701815,45.455641],[-75.701926,45.455656],
+    [-75.702031,45.455702],[-75.702058,45.455737],[-75.702066,45.455774],[-75.702045,45.455816],
+    [-75.701812,45.456028]
+  ];
+  // Montée Mineault. The railway crosses at grade. The A-50 passes underneath.
+  const mineaultMongeon=[
+    [-75.527642,45.515208],[-75.527451,45.51508],[-75.527349,45.515003],[-75.527258,45.514936]
+  ];
+  const mineaultChauret=[
+    [-75.528729,45.518506],[-75.5287,45.518322],[-75.528388,45.516121]
+  ];
+  const mineaultOverpass=[
+    [-75.529292,45.52216],[-75.529177,45.521409]
+  ];
   const streetsReviewed=[
+    {id:'mineault-mongeon-south',street:'Montée Mineault',points:mineaultMongeon,
+     en:['South to Chemin Mongeon','The stop at Chemin Mongeon is just beyond the bridge over the Petite rivière Blanche.'],
+     fr:['Vers le sud jusqu’au chemin Mongeon','L’arrêt au chemin Mongeon se trouve juste après le pont de la Petite rivière Blanche.']},
+    {id:'mineault-mongeon-north',street:'Montée Mineault',points:mineaultMongeon.slice().reverse(),
+     en:['North from Chemin Mongeon','Mineault crosses the Petite rivière Blanche just after the turn from Mongeon, then bends right.'],
+     fr:['Vers le nord depuis le chemin Mongeon','La montée Mineault franchit la Petite rivière Blanche dès la sortie du chemin Mongeon, puis tourne vers la droite.']},
+    {id:'mineault-chauret-south',street:'Montée Mineault',points:mineaultChauret,
+     en:['South past Montée Chauret','The railway crosses Mineault at an angle just past the junction with Chauret on the right.'],
+     fr:['Vers le sud après la montée Chauret','La voie ferrée traverse la montée Mineault en diagonale juste après la montée Chauret, à droite.']},
+    {id:'mineault-chauret-north',street:'Montée Mineault',points:mineaultChauret.slice().reverse(),
+     en:['North toward Montée Chauret','The tracks cross the road at an angle just before the left turn onto Montée Chauret.'],
+     fr:['Vers le nord à l’approche de la montée Chauret','Les rails traversent la chaussée en diagonale juste avant le virage à gauche vers la montée Chauret.']},
+    {id:'mineault-overpass-south',street:'Montée Mineault',points:mineaultOverpass,
+     en:['Over the A-50 toward Chauret','Mineault crosses both carriageways on one bridge. There are no ramps at this crossing.'],
+     fr:['Au-dessus de l’A-50 vers la montée Chauret','La montée Mineault franchit les deux chaussées sur un seul pont. Il n’y a pas de bretelles à cet endroit.']},
+    {id:'mineault-overpass-north',street:'Montée Mineault',points:mineaultOverpass.slice().reverse(),
+     en:['Over the A-50 toward Chemin Industriel','The bridge goes over both carriageways. The turn for Chemin Industriel is farther on, to the left.'],
+     fr:['Au-dessus de l’A-50 vers le chemin Industriel','Le pont enjambe les deux chaussées. Le virage vers le chemin Industriel se trouve plus loin, à gauche.']},
+    {id:'fournier-south',street:'Boulevard Fournier',points:fournierSouth,
+     en:['Southbound from Lac-Leamy · 70 km/h limit','The diamonds mark a reserved lane on the right. Weekday hours are 6 to 10 a.m. Check the signs for permitted users.'],
+     fr:['Vers le sud depuis le lac Leamy · Limite de 70 km/h','Les losanges indiquent une voie réservée à droite du lundi au vendredi de 6 h à 10 h. Vérifiez sur les panneaux qui peut l’emprunter.']},
+    {id:'fournier-north',street:'Boulevard Fournier',points:fournierNorth,
+     en:['Northbound toward Lac-Leamy · 70 km/h limit','The right lane is reserved on weekdays from 3 to 7 p.m. A left-turn lane opens near the lights. Check the signs for permitted users.'],
+     fr:['Vers le nord · Lac Leamy · Limite de 70 km/h','La voie de droite est réservée du lundi au vendredi de 15 h à 19 h. Une voie de virage à gauche s’ajoute près des feux. Vérifiez les panneaux.']},
+    {id:'fournier-park-out',street:'Boulevard Fournier',points:fournierParkOut,
+     en:['Leaving the park at the lights','Cross the entrance to Promenade du Lac-Leamy first. The next crossing takes you across both sides of Fournier. Watch for turning vehicles.'],
+     fr:['Sortie du parc aux feux','Traversez d’abord l’entrée de la promenade du Lac-Leamy, puis les deux chaussées de Fournier. Surveillez les véhicules qui tournent.']},
+    {id:'fournier-park-in',street:'Boulevard Fournier',points:fournierParkOut.slice().reverse(),
+     en:['Toward the park at the lights','After crossing both sides of Fournier, turn right to cross the entrance to Promenade du Lac-Leamy. Watch for turning vehicles.'],
+     fr:['Vers le parc aux feux','Après avoir traversé les deux chaussées de Fournier, tournez à droite pour franchir l’entrée de la promenade du Lac-Leamy. Surveillez les véhicules qui tournent.']},
+    {id:'fournier-under-west',street:'Boulevard Fournier',points:fournierUnderWest,
+     en:['Under Lady Aberdeen Bridge','The riverside branch passes under both spans. The ramp up to the bridge splits off before the underpass.'],
+     fr:['Sous le pont Lady-Aberdeen','Le sentier riverain passe sous les deux tabliers. La bretelle qui monte au pont se détache avant le passage inférieur.']},
+    {id:'fournier-under-east',street:'Boulevard Fournier',points:fournierUnderWest.slice().reverse(),
+     en:['Under Lady Aberdeen Bridge','The path stays by the river under both spans. The ramp from the bridge joins it after the underpass.'],
+     fr:['Sous le pont Lady-Aberdeen','Le sentier longe la rivière sous les deux tabliers. La bretelle qui descend du pont rejoint le sentier après le passage inférieur.']},
+    {id:'fournier-ramp-up',street:'Boulevard Fournier',points:fournierRampUp,
+     en:['Up to Lady Aberdeen Bridge','The curved ramp leads to the east side of the bridge. The other branch follows the river under the bridge.'],
+     fr:['Montée vers le pont Lady-Aberdeen','La bretelle en courbe mène au côté est du pont. L’autre branche longe la rivière sous le pont.']},
+    {id:'fournier-ramp-down',street:'Boulevard Fournier',points:fournierRampUp.slice().reverse(),
+     en:['Leaving Lady Aberdeen Bridge','The curved ramp meets the riverside path. Watch for people coming from under the bridge.'],
+     fr:['À la sortie du pont Lady-Aberdeen','La bretelle en courbe rejoint le sentier riverain. Surveillez les personnes qui arrivent de sous le pont.']},
+    {id:'affaires-access-east',street:'Boulevard des Affaires',points:affairesAccessEast,
+     en:['Driveways after des Entreprises','Watch for vehicles entering and leaving the lots on your right. Drivers can also turn across your lane through the gap in the median.'],
+     fr:['Entrées après l’avenue des Entreprises','Surveillez les véhicules qui entrent et sortent des stationnements à droite. Des véhicules peuvent aussi traverser votre voie par l’ouverture du terre-plein.']},
+    {id:'affaires-labrosse-east',street:'Boulevard des Affaires',points:affairesLabrosseEast,
+     en:['Approaching Labrosse','The right lane turns away before the lights. Drivers going straight and turning left share the other lane.'],
+     fr:['À l’approche de Labrosse','La voie de droite bifurque avant les feux. Les véhicules qui vont tout droit et ceux qui tournent à gauche partagent l’autre voie.']},
+    {id:'affaires-labrosse-west',street:'Boulevard des Affaires',points:affairesLabrosseWest,
+     en:['Approaching Labrosse','The left lane turns at Labrosse. Watch for turning traffic at the crosswalk by the lights.'],
+     fr:['À l’approche de Labrosse','La voie de gauche sert à tourner sur Labrosse. Aux feux, surveillez les véhicules qui tournent près du passage pour piétons.']},
+    {id:'affaires-access-west',street:'Boulevard des Affaires',points:affairesAccessWest,
+     en:['Driveways after Labrosse','Watch for drivers leaving the parking lots on your right and vehicles turning through the opening in the median.'],
+     fr:['Entrées après Labrosse','Surveillez les véhicules qui sortent des stationnements à droite et ceux qui tournent par l’ouverture du terre-plein.']},
+    {id:'affaires-turn-south',street:'Boulevard des Affaires',points:affairesTurnSouth,
+     en:['Turning onto Labrosse','A striped pedestrian crossing cuts across the right-turn lane before it joins Labrosse.'],
+     fr:['Virage sur Labrosse','Un passage pour piétons à bandes blanches traverse la voie de virage à droite avant la jonction avec Labrosse.']},
+    {id:'affaires-island-east',street:'Boulevard des Affaires',points:affairesIslandEast,
+     en:['Crossing Labrosse on foot','The striped crossing over the right-turn lane comes first. The island separates it from the signalized crossing of Labrosse.'],
+     fr:['Traversée de Labrosse à pied','Le passage à bandes blanches traverse d’abord la voie de virage à droite. Un îlot le sépare de la traversée de Labrosse aux feux.']},
+    {id:'affaires-island-west',street:'Boulevard des Affaires',points:affairesIslandEast.slice().reverse(),
+     en:['Crossing Labrosse on foot','After the lights, the island leads to a second crossing. Watch for drivers turning right onto Labrosse.'],
+     fr:['Traversée de Labrosse à pied','Après les feux, l’îlot mène à un deuxième passage. Surveillez les véhicules qui tournent à droite sur Labrosse.']},
+    {id:'davidson-ouest-signal-north',street:'Rue Davidson Ouest',points:davidsonOuestSignal,
+     en:['Crossing Davidson Ouest','At the lights, the path crosses both sides of Davidson Ouest. Beyond the crossing, the path toward de Sauternes turns right.'],
+     fr:['Traversée de Davidson Ouest','Aux feux, la piste traverse les deux chaussées de la rue Davidson Ouest. De l’autre côté, la piste vers la rue de Sauternes tourne à droite.']},
+    {id:'davidson-ouest-signal-south',street:'Rue Davidson Ouest',points:davidsonOuestSignal.slice().reverse(),
+     en:['Toward Montée Paiement','The path crosses both sides of Davidson Ouest at the lights. Watch for vehicles turning onto Davidson from Paiement.'],
+     fr:['Vers la montée Paiement','La piste traverse les deux chaussées de la rue Davidson Ouest aux feux. Surveillez les véhicules qui tournent sur Davidson depuis la montée Paiement.']},
+    {id:'davidson-ouest-shops-east',street:'Rue Davidson Ouest',points:davidsonOuestShops,
+     en:['Three driveway crossings','East of Paiement, three driveways cross the shared path. Watch for drivers coming out of the parking lots on your left.'],
+     fr:['Trois entrées à traverser','À l’est de la montée Paiement, trois entrées coupent la piste polyvalente. Surveillez les véhicules qui sortent des stationnements à gauche.']},
+    {id:'davidson-ouest-shops-west',street:'Rue Davidson Ouest',points:davidsonOuestShops.slice().reverse(),
+     en:['Three driveways before Paiement','Watch for drivers leaving the parking lots on your right and turning in across the path from your left.'],
+     fr:['Trois entrées avant la montée Paiement','À droite, surveillez les véhicules qui sortent des stationnements. À gauche, surveillez ceux qui tournent pour y entrer.']},
+    {id:'davidson-ouest-crossing-east',street:'Rue Davidson Ouest',points:davidsonOuestCrossing,
+     en:['Crossing de Sauternes','The path crosses the north arm of the roundabout. Look left for drivers approaching the circle and right for drivers leaving it.'],
+     fr:['Traversée de la rue de Sauternes','La piste traverse la branche nord du carrefour giratoire. À gauche, surveillez les véhicules qui arrivent au carrefour et à droite, ceux qui en sortent.']},
+    {id:'davidson-ouest-crossing-west',street:'Rue Davidson Ouest',points:davidsonOuestCrossing.slice().reverse(),
+     en:['Crossing de Sauternes','The path crosses the north arm of the roundabout. Look left for drivers leaving the circle and right for drivers approaching it.'],
+     fr:['Traversée de la rue de Sauternes','La piste traverse la branche nord du carrefour giratoire. À gauche, surveillez les véhicules qui sortent du carrefour et à droite, ceux qui y arrivent.']},
+    {id:'davidson-ouest-road-east',street:'Rue Davidson Ouest',points:[[-75.674771,45.505248],[-75.674729,45.505266],[-75.674607,45.505318]],
+     en:['Approaching the roundabout','Watch for people crossing just before the roundabout. The two-way path runs separately on your left.'],
+     fr:['À l’approche du carrefour giratoire','Surveillez le passage pour piétons juste avant le carrefour. La piste bidirectionnelle longe la rue à votre gauche.']},
+    {id:'davidson-ouest-road-west',street:'Rue Davidson Ouest',points:[[-75.67429,45.505467],[-75.674339,45.505445],[-75.674448,45.505396]],
+     en:['Approaching the roundabout','Watch for people crossing just before the roundabout. The two-way path runs separately on your right.'],
+     fr:['À l’approche du carrefour giratoire','Surveillez le passage pour piétons juste avant le carrefour. La piste bidirectionnelle longe la rue à votre droite.']},
+    {id:'kelly-daly-east',street:'Chemin Kelly',points:kellyDaly,
+     en:['Crossing Daly','Look both ways at Daly. Beyond the crossing, Chemin de la Paix joins Kelly from the left.'],
+     fr:['Traversée du chemin Daly','Regardez des deux côtés avant de traverser le chemin Daly. Plus loin, le chemin de la Paix débouche à gauche.']},
+    {id:'kelly-daly-west',street:'Chemin Kelly',points:kellyDaly.slice().reverse(),
+     en:['From de la Paix to Daly','Pass Chemin de la Paix on your right. At Daly, watch for traffic from both sides.'],
+     fr:['Du chemin de la Paix au chemin Daly','Laissez le chemin de la Paix à droite. Au chemin Daly, surveillez la circulation des deux côtés.']},
+    {id:'kelly-stream-east',street:'Chemin Kelly',points:kellyStream,
+     en:['Bend at the stream','There’s water on both sides of the bend. Watch for a driveway on your left just past the stream.'],
+     fr:['Courbe au ruisseau','Le chemin Kelly passe entre deux plans d’eau. Surveillez l’entrée à gauche juste après le ruisseau.']},
+    {id:'kelly-stream-west',street:'Chemin Kelly',points:kellyStream.slice().reverse(),
+     en:['Approaching the stream','Watch for a driveway on your right just before the stream. There’s water on both sides of the bend.'],
+     fr:['À l’approche du ruisseau','Surveillez l’entrée à droite avant la courbe entre les deux plans d’eau.']},
+    {id:'kelly-montagne-east',street:'Chemin Kelly',points:kellyMontagne,
+     en:['End of Kelly','Kelly bends left and ends at Chemin de la Montagne. Look both ways before turning.'],
+     fr:['Fin du chemin Kelly','Le chemin Kelly tourne à gauche et se termine au chemin de la Montagne. Regardez des deux côtés avant de tourner.']},
+    {id:'kelly-montagne-west',street:'Chemin Kelly',points:kellyMontagne.slice().reverse(),
+     en:['Entering Kelly','After you turn off Chemin de la Montagne, Kelly bends right toward the stream. Watch for driveways along the curve.'],
+     fr:['Arrivée sur le chemin Kelly','En quittant le chemin de la Montagne, vous abordez une courbe à droite vers le ruisseau. Surveillez les entrées dans la courbe.']},
+    {id:'laurier-slip-east',street:'Rue Laurier',points:laurierSlip,
+     en:['Second crossing at Eddy','After the lights, the path bends across a separate right-turn lane. Look right for drivers turning from Eddy onto Laurier.'],
+     fr:['Deuxième traversée à la rue Eddy','Après les feux, la piste traverse une bretelle de virage à droite. Regardez à droite pour voir les véhicules qui arrivent de la rue Eddy et tournent sur la rue Laurier.']},
+    {id:'laurier-slip-west',street:'Rue Laurier',points:laurierSlip.slice().reverse(),
+     en:['Before the lights at Eddy','The path crosses a right-turn lane before the island. Look left for traffic from Eddy. The signalized crossing is on the other side of the island.'],
+     fr:['Avant les feux de la rue Eddy','La piste traverse une bretelle de virage à droite avant l’îlot. Regardez à gauche du côté de la rue Eddy. La traversée avec feux se trouve de l’autre côté de l’îlot.']},
+    {id:'laurier-jos-east',street:'Rue Laurier',points:laurierJos,
+     en:['Path across Jos-Montferrand','At the lights, check for turning traffic and watch for vehicles approaching from your right on Jos-Montferrand.'],
+     fr:['Traversée de la rue Jos-Montferrand','Aux feux, surveillez les véhicules qui tournent et ceux qui arrivent de votre droite sur la rue Jos-Montferrand.']},
+    {id:'laurier-jos-west',street:'Rue Laurier',points:laurierJos.slice().reverse(),
+     en:['Path toward Eddy','At the lights, look left for traffic coming up Jos-Montferrand and right for vehicles turning across the path from Laurier.'],
+     fr:['Piste vers la rue Eddy','Aux feux, regardez à gauche du côté de la rue Jos-Montferrand et à droite pour voir les véhicules qui tournent depuis la rue Laurier et traversent la piste.']},
+    {id:'laurier-merge-east',street:'Rue Laurier',points:[
+       [-75.719302,45.424537],[-75.719127,45.424495],[-75.718907,45.424453]],
+     en:['Traffic joins from Eddy','A lane joins Laurier on your right as you round the bend. The shared path runs separately along the south side.'],
+     fr:['Arrivée de la circulation depuis la rue Eddy','Une voie s’ajoute à droite dans la courbe. La piste polyvalente longe la rue Laurier du côté sud, à l’écart de la chaussée.']},
+    {id:'laurier-eddy-west',street:'Rue Laurier',points:[
+       [-75.719584,45.424714],[-75.719665,45.424732],[-75.719792,45.424762]],
+     en:['Approaching Eddy on Laurier','Watch for people crossing both carriageways at the lights. The shared path is across the median, beyond the eastbound lanes.'],
+     fr:['À l’approche de la rue Eddy','Aux feux, surveillez les piétons qui traversent les deux chaussées. La piste polyvalente se trouve de l’autre côté du terre-plein, au-delà des voies vers l’est.']},
+    {id:'davidson-mingan-east',street:'Rue Davidson Est',points:davidsonMingan,
+     en:['Shared path at Rue de Mingan','After the driveways opposite Rue Cloutier, the path crosses Rue de Mingan. Watch for drivers turning left from Davidson.'],
+     fr:['Piste polyvalente à la rue de Mingan','Après les entrées privées en face de la rue Cloutier, la piste traverse la rue de Mingan. Surveillez les véhicules qui tournent à gauche depuis la rue Davidson.']},
+    {id:'davidson-mingan-west',street:'Rue Davidson Est',points:davidsonMingan.slice().reverse(),
+     en:['Shared path toward Rue de Sabrevois','Look left for drivers turning right across the path at Rue de Mingan. Several driveways cross the path before Rue de Sabrevois.'],
+     fr:['Piste polyvalente vers la rue de Sabrevois','À la rue de Mingan, regardez à gauche pour repérer les véhicules qui tournent à droite et coupent la piste. Plusieurs entrées privées traversent ensuite la piste avant la rue de Sabrevois.']},
+    {id:'davidson-richmond-east',street:'Rue Davidson Est',points:davidsonRichmond,
+     en:['Shared path toward Boulevard Labrosse','The path crosses Rue de Richmond before the lights at Labrosse. Watch for vehicles coming from the left.'],
+     fr:['Piste polyvalente vers le boulevard Labrosse','La piste traverse la rue de Richmond avant les feux du boulevard Labrosse. Surveillez les véhicules qui arrivent de la gauche.']},
+    {id:'davidson-richmond-west',street:'Rue Davidson Est',points:davidsonRichmond.slice().reverse(),
+     en:['Shared path from Boulevard Labrosse','At Rue de Richmond, watch for vehicles coming from the right and drivers turning across the path from Davidson.'],
+     fr:['Piste polyvalente depuis le boulevard Labrosse','À la rue de Richmond, surveillez les véhicules qui arrivent de la droite et ceux qui tournent depuis la rue Davidson et coupent la piste.']},
+    {id:'davidson-larcher-east',street:'Rue Davidson Est',points:davidsonLarcher,
+     en:['Eastbound near Rue Larcher','A zebra crossing spans Davidson just before Rue Larcher on your right. The shared path is across the road on your left.'],
+     fr:['Vers l’est près de la rue Larcher','Un passage pour piétons à larges bandes traverse la rue Davidson juste avant la rue Larcher, à droite. La piste polyvalente est de l’autre côté de la rue, à gauche.']},
+    {id:'davidson-larcher-west',street:'Rue Davidson Est',points:davidsonLarcher.slice().reverse(),
+     en:['Westbound near Rue Larcher','The shared path is on your right. Watch for people crossing Davidson at the zebra crossing just past Rue Larcher.'],
+     fr:['Vers l’ouest près de la rue Larcher','La piste polyvalente est à droite. Surveillez les personnes qui traversent la rue Davidson au passage pour piétons juste après la rue Larcher.']},
+    {id:'crescent-vanier-east',street:'Promenade Crescent',points:crescentVanier,
+     en:['Eastbound at Chemin Vanier','Look both ways at the stop. A marked pedestrian crossing spans Crescent on the far side of Vanier.'],
+     fr:['Vers l’est au chemin Vanier','À l’arrêt, regardez des deux côtés. Un passage pour piétons traverse la promenade Crescent de l’autre côté du chemin Vanier.']},
+    {id:'crescent-vanier-west',street:'Promenade Crescent',points:crescentVanier.slice().reverse(),
+     en:['Westbound at Chemin Vanier','The crosswalk is just past the stop line. On weekday mornings, check the signs before going straight.'],
+     fr:['Vers l’ouest au chemin Vanier','Le passage pour piétons se trouve juste après la ligne d’arrêt. En semaine, le matin, vérifiez la signalisation avant de continuer tout droit.']},
+    {id:'crescent-bend-east',street:'Promenade Crescent',points:crescentBend,
+     en:['Toward Rue North Arm','On the bend, look left for vehicles pulling out of the parking lot across the sidewalk.'],
+     fr:['Vers la rue North Arm','Dans la courbe, surveillez à gauche les véhicules qui traversent le trottoir en sortant du stationnement.']},
+    {id:'crescent-bend-west',street:'Promenade Crescent',points:crescentBend.slice().reverse(),
+     en:['Toward Allée des Frênes-Rouges','The parking lot entrance is on your right in the bend. Watch for drivers turning right across your path.'],
+     fr:['Vers l’allée des Frênes-Rouges','Dans la courbe, surveillez les véhicules qui tournent à droite devant vous pour entrer dans le stationnement.']},
+    {id:'crescent-aspen-south',street:'Promenade Crescent',points:crescentAspen,
+     en:['From Rue Howard to Allée Aspen','Rue Howard comes in from the left. A short distance ahead, watch for traffic from both sides on Allée Aspen.'],
+     fr:['De la rue Howard à l’allée Aspen','La rue Howard débouche à gauche. Un peu plus loin, surveillez la circulation des deux côtés à l’allée Aspen.']},
+    {id:'crescent-aspen-north',street:'Promenade Crescent',points:crescentAspen.slice().reverse(),
+     en:['From Allée Aspen to Rue Howard','Watch both sides at Allée Aspen, then look to your right for traffic coming from Rue Howard.'],
+     fr:['De l’allée Aspen à la rue Howard','Regardez des deux côtés à l’allée Aspen, puis à droite pour voir les véhicules qui arrivent de la rue Howard.']},
+    {id:'plateau-katimavik-east',street:'Boulevard du Plateau',points:plateauEast,
+     en:['Approaching Rue Katimavik','Watch for drivers turning right at the lights. The shared path runs separately along the south side of Boulevard du Plateau.'],
+     fr:['À l’approche de la rue Katimavik','Surveillez les véhicules qui tournent à droite au feu. Une piste polyvalente distincte longe le côté sud du boulevard du Plateau.']},
+    {id:'plateau-boussole-north',street:'Boulevard du Plateau',points:plateauNorth,
+     en:['Toward Rue de la Boussole','Two driveways on the right serve the same loop. Drivers entering and leaving the loop cross the painted bike lane.'],
+     fr:['Vers la rue de la Boussole','Deux entrées à droite desservent la même boucle. Les véhicules qui y entrent ou en sortent traversent la bande cyclable.']},
+    {id:'plateau-katimavik-south',street:'Boulevard du Plateau',points:plateauSouth,
+     en:['From Rue du Marigot','A driveway crosses the bike lane on the bend. Watch for vehicles pulling out from the right.'],
+     fr:['Depuis la rue du Marigot','Dans la courbe, les véhicules qui sortent de l’entrée à votre droite traversent la bande cyclable.']},
+    {id:'plateau-vanier-west',street:'Boulevard du Plateau',points:plateauWest,
+     en:['Toward Chemin Vanier','The painted bike lane runs beside the sidewalk. Drivers turning into the driveway on your right cross the lane.'],
+     fr:['Vers le chemin Vanier','La bande cyclable longe le trottoir. Les véhicules qui tournent dans l’entrée à droite traversent la bande.']},
+    {id:'plateau-path-east',street:'Boulevard du Plateau',points:plateauPath,
+     en:['Shared path toward Rue Katimavik','A driveway crosses the path. Watch for vehicles turning in from the left and pulling out from the right.'],
+     fr:['Piste polyvalente vers la rue Katimavik','Une entrée traverse la piste. Des véhicules peuvent y entrer par votre gauche ou en sortir par votre droite.']},
+    {id:'plateau-path-west',street:'Boulevard du Plateau',points:plateauPath.slice().reverse(),
+     en:['Shared path toward Chemin Vanier','A driveway crosses the path. Watch for vehicles turning in from the right and pulling out from the left.'],
+     fr:['Piste polyvalente vers le chemin Vanier','Une entrée traverse la piste. Des véhicules peuvent y entrer par votre droite ou en sortir par votre gauche.']},
+    {id:'dufresne-bridge-myre',street:'Chemin Dufresne',points:dufresneBridge,
+     en:['Toward Chemin Myre','The road narrows to one lane on the bridge over the Rivière Blanche. Watch for oncoming traffic from the direction of Chemin Myre.'],
+     fr:['Vers le chemin Myre','La chaussée se rétrécit à une seule voie sur le pont de la rivière Blanche. Surveillez les véhicules qui arrivent en sens inverse du côté du chemin Myre.']},
+    {id:'dufresne-bridge-lorrain',street:'Chemin Dufresne',points:dufresneBridge.slice().reverse(),
+     en:['Toward Boulevard Lorrain','The road narrows to one lane on the bridge over the Rivière Blanche. Watch for oncoming traffic from the bend on the far side.'],
+     fr:['Vers le boulevard Lorrain','La chaussée se rétrécit à une seule voie sur le pont de la rivière Blanche. Surveillez les véhicules qui arrivent en sens inverse dans la courbe de l’autre côté du pont.']},
+    {id:'dufresne-bend-dalton',street:'Chemin Dufresne',points:dufresneBend,
+     en:['Toward Montée Dalton','Chemin Dufresne curves right here. Traffic from Chemin Myre can join your lane from the left.'],
+     fr:['Vers la montée Dalton','Le chemin Dufresne tourne à droite. Des véhicules venant du chemin Myre peuvent rejoindre votre voie par la gauche.']},
+    {id:'dufresne-bend-bridge',street:'Chemin Dufresne',points:dufresneBend.slice().reverse(),
+     en:['Toward the bridge','Chemin Dufresne curves left toward the river. Watch for vehicles turning right onto Chemin Myre.'],
+     fr:['Vers le pont','Le chemin Dufresne tourne à gauche vers la rivière. Surveillez les véhicules qui tournent à droite sur le chemin Myre.']},
+    {id:'notre-dame-vimy-east',street:'Rue Notre-Dame',points:labrosseVimy,
+     en:['East from Boulevard Labrosse','The painted bike lane runs along the right side. Driveways cross it, including one just before Rue de Vimy.'],
+     fr:['Vers l’est depuis le boulevard Labrosse','La bande cyclable longe le côté droit de la rue. Des entrées privées la traversent, dont une juste avant la rue de Vimy.']},
+    {id:'notre-dame-labrosse-west',street:'Rue Notre-Dame',points:labrosseVimy.slice().reverse(),
+     en:['West toward Boulevard Labrosse','You share the traffic lane after Rue de Vimy. A short painted bike lane begins on the approach to Boulevard Labrosse.'],
+     fr:['Vers l’ouest à l’approche du boulevard Labrosse','Après la rue de Vimy, vous partagez la voie avec les voitures. Une courte bande cyclable commence à l’approche du boulevard Labrosse.']},
+    {id:'notre-dame-groulx-east',street:'Rue Notre-Dame',points:vimyGroulx,
+     en:['East to Rue Groulx','The bike lane continues past Rue de Vimy. Drivers turning right onto Rue Groulx cross the dashed bike lane markings.'],
+     fr:['Vers l’est jusqu’à la rue Groulx','La bande cyclable se poursuit après la rue de Vimy. À la rue Groulx, les véhicules qui tournent à droite traversent la ligne pointillée de la bande cyclable.']},
+    {id:'notre-dame-vimy-west',street:'Rue Notre-Dame',points:vimyGroulx.slice().reverse(),
+     en:['West from Rue Groulx','Bicycle symbols mark a shared traffic lane. On your right, a marked crosswalk spans the entrance to Rue de Vimy.'],
+     fr:['Vers l’ouest depuis la rue Groulx','Les pictogrammes de vélo indiquent une chaussée partagée. La rue de Vimy débouche à droite, avec un passage pour piétons marqué au sol.']},
+    {id:'queens-shore-west',street:"Chemin Queen's Park",points:queensShore,
+     en:['West from the Beaulac traffic island','Beyond the island, there’s one lane each way. The shoreline is on your left and driveways open onto the curve on your right.'],
+     fr:['Vers l’ouest depuis l’îlot de la rue Beaulac','Après l’îlot, il y a une voie par sens. La rive est à gauche et des entrées privées débouchent dans la courbe à droite.']},
+    {id:'queens-shore-east',street:"Chemin Queen's Park",points:queensShore.slice().reverse(),
+     en:['East along the shoreline','The water is on your right. Vehicles turning into driveways on your left cross the oncoming lane. The road splits at the island ahead.'],
+     fr:['Vers l’est le long de la rive','L’eau est à droite. Les véhicules qui tournent à gauche pour entrer dans les propriétés traversent la voie en sens inverse. La chaussée se divise à l’îlot.']},
+    {id:'queens-bends-west',street:"Chemin Queen's Park",points:queensBends,
+     en:['Toward Rue du Corail','The road bends sharply right away from the water, then left through the trees. Rue du Corail joins from the right.'],
+     fr:['Vers la rue du Corail','La route s’éloigne de la rive dans un virage serré à droite, puis tourne à gauche dans le boisé. La rue du Corail débouche à droite.']},
+    {id:'queens-bends-east',street:"Chemin Queen's Park",points:queensBends.slice().reverse(),
+     en:['From Rue du Corail to the water','The road curves right through the trees. A sharp left brings you alongside the water.'],
+     fr:['De la rue du Corail à la rive','La route tourne à droite dans le boisé. Un virage serré à gauche vous ramène au bord de l’eau.']},
+    {id:'queens-island-east',street:"Chemin Queen's Park",points:queensIsland,
+     en:['East to Rue Beaulac','This one-way stretch passes south of the island. Rue du Triathlon joins from the left where the two sides meet.'],
+     fr:['Vers l’est jusqu’à la rue Beaulac','Ce tronçon à sens unique passe au sud de l’îlot. La rue du Triathlon débouche à gauche là où les deux chaussées se rejoignent.']},
     {id:'fraser-south',street:'Chemin Fraser',points:fraserSouth,
      en:['South from Rue Diane-Aldred','Two driveways open on your right. The second, at the school, lines up with a gap in the median. Fraser becomes a two-way road at the parking lot entrances.'],
      fr:['Vers le sud depuis la rue Diane-Aldred','Deux entrées se succèdent à droite. La deuxième, à l’école, fait face à une ouverture dans le terre-plein. La chaussée redevient à double sens aux entrées des stationnements.']},
