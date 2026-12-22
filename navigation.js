@@ -4,6 +4,7 @@ const VTNav=(()=>{
   const pages=[
     ['planner','index','Route planner','Itinéraires'],
     ['choices','choices','Which would you ride?','Lequel prendriez-vous?'],
+    ['fun','fun','Ride for fun','Rouler pour le plaisir'],
     ['score','score','The score','La cote'],
   ];
   const planner=root.dataset.page==='planner';
