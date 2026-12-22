@@ -50,3 +50,16 @@
 }
 /* Four bikes need the width: the row names stay for screen readers. */
 @media(max-width:430px),(min-width:560px) and (max-height:500px) and (orientation:landscape){#setRows .condRow{grid-template-columns:minmax(0,1fr)}#setRows .condRow>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+/* Today's conditions (today.js) */
+.when select{max-width:100%}
+#today{align-items:start;padding:12px 0}#today u{padding-top:2px}
+#day{display:flex;gap:12px;align-items:start;min-width:0}#day b{display:block;font-size:1rem;font-weight:650;line-height:1.35}#day small{display:block;font-size:.88rem;line-height:1.4;color:var(--soft);margin-top:2px}
+.wx{flex:none;width:36px;height:36px;margin:-3px 0 0 -3px;fill:none;stroke:#2f6f8f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#better{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:14px;padding:7px 12px 7px 8px;border:1px solid var(--rule);border-radius:12px;text-align:left;font-size:.95rem}#better:hover{background:#edf5f3}#better[hidden],#strip[hidden],#stripTitle[hidden],#useForecast[hidden],#source[hidden]{display:none}
+#better .grade{width:32px;height:32px;border-radius:9px;font-size:1.1rem;font-style:normal}#better span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:9px;border:solid var(--soft);border-width:2px 2px 0 0;transform:translateY(-1px) rotate(45deg)}
+#stripTitle{margin:0 0 6px;font-size:.88rem;font-weight:600}
+#strip{position:relative;display:flex;gap:4px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 6px;scrollbar-width:thin}
+#strip button{flex:none;display:grid;justify-items:center;gap:3px;width:58px;padding:7px 0 8px;border-radius:11px;background:#f1f5f4;font-size:.82rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}#strip button[aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+#strip .wx{width:26px;height:26px;margin:0}#strip .grade{width:26px;height:26px;border-radius:7px;font-size:.92rem;font-style:normal}
+#source{margin:10px 0 4px;font-size:.8rem;color:var(--soft)}
+@media(max-width:760px){.wx{width:34px;height:34px}}

@@ -221,11 +221,13 @@ const VTUtility = (()=>{
     return r.meters>0?rules.nicer*Math.min(1,path/r.meters):0;
   }
   const longStretch=r=>rules.stretch*Math.min(1,Math.max(0,((r.infra?.busy||0)-rules.from)/(rules.to-rules.from)));
-  // Three things Fred would not ride, in metres. A route over one of them is
+  // Things Fred would not ride, in metres. A route over one of them is
   // graded D at best and comes after every route that avoids them: a long
   // stretch on a level-4 street with no lane, riding with traffic on level 3
   // or 4 streets after dark, and paths not cleared in winter. He chose the
-  // three; the lengths are proposals.
+  // three; the lengths are proposals. After fresh snow (s.uncleared, weather.js)
+  // every path and painted lane counts as not cleared. Likely ice (s.ice) is a
+  // fourth limit, on every route alike.
   const dealbreakers=Object.freeze({long:600,dark:1000,snow:1000});
   function limits(r,settings={}){
     const s={...defaults,...settings},out=[];
@@ -238,7 +240,10 @@ const VTUtility = (()=>{
       }
       if(m>dealbreakers.dark)out.push('dark');
     }
-    if(s.season==='winter'&&(r.infra?.byCode?.[6]||0)>dealbreakers.snow)out.push('snow');
+    const by=r.infra?.byCode||[],off=by[6]||0;
+    if(s.season==='winter'&&s.uncleared&&off+(by[1]||0)+(by[2]||0)+(by[3]||0)>dealbreakers.snow)out.push('uncleared');
+    else if(s.season==='winter'&&off>dealbreakers.snow)out.push('snow');
+    if(s.ice)out.push('ice');
     return out;
   }
   function evaluate(routes,settings={},baseline=null){
@@ -284,10 +289,12 @@ const VTUtility = (()=>{
   }
   // Same unrounded cost as the score, including when displayed scores tie.
   // Keep unclassified routes and limit violations inspectable, below scored rides.
+  // Ice is on every route, so it does not decide which one comes first.
+  const limited=u=>!!u.limits?.some(x=>x!=='ice');
   function rank(a,b){
     const x=a.utility,y=b.utility;
     return Number(x.excluded)-Number(y.excluded)||Number(x.unmapped)-Number(y.unmapped)||
-      Number(!!x.limits?.length)-Number(!!y.limits?.length)||
+      Number(limited(x))-Number(limited(y))||
       (x.unmapped?x.minutes-y.minutes:x.cost-y.cost)||x.minutes-y.minutes;
   }
   // Additional adverse events per million trips that would erase a given benefit.

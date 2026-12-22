@@ -3,9 +3,9 @@
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#003f35"><meta name="description" content="Compare bicycle routes across Gatineau and Ottawa: travel time, bike lanes and a comfort score for each option.">
 <title>VéloTempo · Gatineau &amp; Ottawa</title>
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=97f26f247a"><link rel="stylesheet" href="planner.css?v=50dac1fa05"><link rel="stylesheet" href="result.css?v=9a17d45ab2">
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=97f26f247a"><link rel="stylesheet" href="planner.css?v=50dac1fa05"><link rel="stylesheet" href="result.css?v=fd2cc5b7b2">
 <script defer src="engine.js?v=09c443a056"></script><script defer src="examples.js?v=4aaacbbbcd"></script><script defer src="infrastructure.js?v=a2a42249a9" data-facilities="facilities.js?v=3409b05b6e" data-fills="facility-fills.js?v=473bc5466f"></script><script defer src="profile.js?v=2571719868"></script><script defer src="map-input.js?v=0c83cd10d8"></script><script defer src="network.js?v=dfb460a84c" data-network="bike-network.json?v=8c9e62270b"></script>
-<script defer src="network-view.js?v=3afe29c9cf"></script><script defer src="map.js?v=17689ab03f"></script><script defer src="alternatives.js?v=34174d9b0b"></script><script defer src="utility.js?v=af372ad546"></script><script defer src="result.js?v=c7af16fd4a"></script><script defer src="score-figures.js?v=92adec97bf"></script><script defer src="preferences.js?v=8eaae8fad0"></script><script defer src="extremes.js?v=df0c3651ca"></script><script defer src="sidepath.js?v=da3fe50ecf"></script><script defer src="route-map.js?v=b13cf1852b"></script><script defer src="suggestions.js?v=98936ace15"></script><script defer src="app.js?v=1962e2d63c"></script>
+<script defer src="network-view.js?v=3afe29c9cf"></script><script defer src="map.js?v=17689ab03f"></script><script defer src="alternatives.js?v=34174d9b0b"></script><script defer src="utility.js?v=46332a9327"></script><script defer src="result.js?v=e3cebd5022"></script><script defer src="weather.js?v=968ca161b2"></script><script defer src="today.js?v=dada8643ec"></script><script defer src="score-figures.js?v=92adec97bf"></script><script defer src="preferences.js?v=817b684daa"></script><script defer src="extremes.js?v=df0c3651ca"></script><script defer src="sidepath.js?v=da3fe50ecf"></script><script defer src="route-map.js?v=b13cf1852b"></script><script defer src="suggestions.js?v=98936ace15"></script><script defer src="app.js?v=ae4257e91d"></script>
 <script>if(/[?&]scene=|#results/.test(location.search+location.hash))document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'script',href:document.querySelector('script[data-facilities]').dataset.facilities}))</script>
 <link rel="stylesheet" href="navigation.css?v=ed64cc36bc"></head><body>
 <header id="vtHeader" data-page="planner"></header><script src="navigation.js?v=c7cc11d20c"></script>
@@ -34,14 +34,14 @@
 <section id="results" aria-labelledby="title" hidden>
 <div class="tripHead"><h2 id="title" tabindex="-1"></h2><button type="button" id="edit" data-en="Edit trip" data-fr="Modifier">Edit trip</button></div>
 <div class="ways" id="ways" role="group"><button type="button" id="wayGo" data-en="Going there" data-fr="Aller">Going there</button><button type="button" id="wayHome" data-en="Ride home" data-fr="Retour">Ride home</button></div>
-<div class="when"><label for="hour" data-en="Leave at" data-fr="Départ à">Leave at</label><select id="hour"></select><span id="daylight"></span></div>
-<button type="button" id="today" aria-expanded="false" aria-controls="set"><span id="day"></span><u data-en="Ride settings" data-fr="Paramètres">Ride settings</u></button>
-<div id="set" hidden><div id="setRows"></div><button type="button" id="allSettings" class="textLink" data-en="All settings" data-fr="Tous les paramètres">All settings</button></div>
+<div class="when"><label for="hour" data-en="Leave" data-fr="Départ">Leave</label><select id="leaveDay" aria-label="Day"></select><select id="hour"></select><span id="daylight"></span></div>
+<button type="button" id="today" aria-expanded="false" aria-controls="set"><span id="day"></span><u data-en="Details" data-fr="Détails">Details</u></button>
+<div id="set" hidden><p id="stripTitle" hidden></p><div id="strip" role="group" hidden></div><button type="button" id="useForecast" class="textLink" hidden></button><div id="setRows"></div><p id="source" hidden></p><button type="button" id="allSettings" class="textLink" data-en="All settings" data-fr="Tous les paramètres">All settings</button></div>
 <p id="resultStatus" role="status" hidden></p>
 <div id="best" aria-live="polite">
 <div id="alert" hidden></div>
 <div class="hero"><div id="grade" class="grade"></div><div><small id="role"></small><h3 id="routeName"></h3><p id="routeTime"></p></div></div>
-<ul id="why"></ul>
+<button type="button" id="better" hidden></button><ul id="why"></ul>
 <div class="heroLinks"><button type="button" id="details" class="textLink" data-en="More details" data-fr="Plus de détails">More details</button><button type="button" id="backToBest" class="textLink" hidden></button></div>
 </div>
 <h3 id="othersTitle" data-en="Other routes" data-fr="Autres trajets">Other routes</h3>

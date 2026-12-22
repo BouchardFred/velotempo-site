@@ -39,7 +39,7 @@ function cancel(keepPreview=false){
 }
 // A new trip starts with the way there.
 function newTrip(){
-  way='go';legs={};editing=false;
+  way='go';legs={};editing=false;VTToday.newTrip();
   if(preferences.hour!==hours.go)preferences=VTResult.atHour({...preferences,hour:hours.go});
 }
 function examplePoints(){
@@ -56,7 +56,7 @@ function updateLanguage(){
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[fr?'fr':'en']);
   $('language').textContent=tr('FR','EN');$('language').lang=tr('fr','en');
   VTNav.sync(fr);
-  const labels={language:['Français','English'],plus:['Zoom in','Agrandir'],minus:['Zoom out','Réduire'],fit:['Recenter routes','Recentrer'],map:['Route map','Carte des trajets'],swap:['Swap points','Inverser les points'],close:['Close','Fermer'],origin:['Starting address','Adresse de départ'],destination:['Destination address','Adresse d’arrivée']};
+  const labels={language:['Français','English'],plus:['Zoom in','Agrandir'],minus:['Zoom out','Réduire'],fit:['Recenter routes','Recentrer'],map:['Route map','Carte des trajets'],swap:['Swap points','Inverser les points'],close:['Close','Fermer'],origin:['Starting address','Adresse de départ'],destination:['Destination address','Adresse d’arrivée'],leaveDay:['Day','Jour'],strip:['Departure hours','Heures de départ']};
   Object.entries(labels).forEach(([id,words])=>{
     const el=$(id);el.setAttribute('aria-label',tr(...words));el.title=tr(...words);
     if(el.tagName==='INPUT')el.placeholder=tr(...words);
@@ -119,16 +119,18 @@ function breakdown(r,highlight){
   const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
   return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
 }
+// Winter clearing changes which facilities a route keeps. Cache both seasons.
+const seasonal=(r,season)=>(r.seasons??={})[season]??=(()=>{const infra=VTInfra.analyze(r,undefined,season);return {infra,profile:VTProfile.build({...r,infra})}})();
 function render(keep=false){
-  // Winter clearing changes which facilities a route keeps. Cache both seasons.
+  // The forecast for the departure hour, unless the rider chose conditions.
+  preferences=VTToday.apply(preferences);
   const season=preferences.season==='winter'?'winter':'summer';
   // The best route comes first and is the one shown, unless the rider is
   // looking at another one. A 💀 or 🫧 pick is matched by its kind.
   const chosen=state.followRank===false?state.routes[selection]:null;
   state.routes=ranked();
   state.routes.forEach(r=>{
-    const s=(r.seasons??={})[season]??=(()=>{const infra=VTInfra.analyze(r,undefined,season);return {infra,profile:VTProfile.build({...r,infra})}})();
-    r.infra=s.infra;r.profile=s.profile;
+    Object.assign(r,seasonal(r,season));
   });
   const all=VTUtility.evaluate(state.routes,preferences);
   state.routes.forEach((r,i)=>{r.utility=all[i]});
@@ -151,19 +153,19 @@ function drawResult(){
   $('backToRoutes').hidden=!found;
   $('compare').hidden=!found||state.demo;
   if(!found)return;
-  const r=state.routes[selection],isBest=r===best,{season,weather,hour,light}=preferences;
+  const r=state.routes[selection],isBest=r===best,{hour,light}=preferences;
   const [from,to]=ends().map(place);
   $('title').replaceChildren(from,Object.assign(document.createElement('span'),{textContent:tr(' to ',' à ')}),to);
   for(const [id,w] of [['wayGo','go'],['wayHome','home']])$(id).setAttribute('aria-pressed',String(way===w));
   $('ways').setAttribute('aria-label',tr('Direction','Direction'));
   $('hour').innerHTML=hourOptions(hour);$('hour').value=String(hour);
   $('daylight').textContent=light==='dark'?tr('In the dark','À la noirceur'):tr('In daylight','En plein jour');
-  $('day').textContent=[fieldLabel('season',season),fieldLabel('weather',weather).toLowerCase(),bikeName()].join(', ')+'. '+
-    tr('Sunset ','Coucher du soleil ')+VTResult.clock(VTResult.sun(season).set,fr)+'.';
+  VTToday.draw();
   // The least bad route is still shown, with a warning.
   const none=best.utility.limits.length>0;
   $('alert').hidden=!none;
-  if(none)$('alert').innerHTML='<b>'+tr('No good route for this ride','Aucun bon trajet')+'</b>'+
+  if(best.utility.limits.includes('ice'))$('alert').innerHTML=VTToday.iceAlert(VTResult.problem(best,fr));
+  else if(none)$('alert').innerHTML='<b>'+tr('No good route for this ride','Aucun bon trajet')+'</b>'+
     tr('This is the least bad one. It has ','Voici le moins mauvais. Il compte ')+esc(VTResult.problem(best,fr))+'.';
   $('grade').textContent=r.utility.grade||'?';$('grade').className='grade g'+(r.utility.grade||'0');
   $('grade').setAttribute('role','img');$('grade').setAttribute('aria-label',tr('Grade ','Cote ')+(r.utility.grade||tr('unknown','inconnue')));
@@ -194,8 +196,8 @@ function drawResult(){
   const G=VTUtility.grades,D=VTUtility.dealbreakers;
   $('gradeText').innerHTML='<p>'+tr('The grade rates the average kilometre. A path away from cars is an A and a busy road with no lane is an F. Rain, snow and darkness lower it. Time does not change the grade, only which route comes first.',
       'La cote évalue le kilomètre moyen. Un sentier loin des autos obtient un A et une rue achalandée sans bande un F. La pluie, la neige et la noirceur la font baisser. La durée ne change pas la cote, seulement l’ordre des trajets.')+'</p><p>'+
-    tr('Three things limit a route to a D and put it after the routes that avoid them: more than '+D.long+' m in a row on a busy road with no lane, more than '+D.dark/1000+' km in traffic after dark, or more than '+D.snow/1000+' km not cleared in winter.',
-      'Trois choses limitent un trajet à un D et le placent après ceux qui les évitent : plus de '+D.long+' m de suite sur une rue achalandée sans bande, plus de '+D.dark/1000+' km dans la circulation à la noirceur, ou plus de '+D.snow/1000+' km non déneigés l’hiver.')+'</p><p>'+
+    tr('Three things limit a route to a D and put it after the routes that avoid them: more than '+D.long+' m in a row on a busy road with no lane, more than '+D.dark/1000+' km in traffic after dark, or more than '+D.snow/1000+' km not cleared in winter. After 5 cm of new snow, paths and lanes count as not cleared until the city’s deadline. When freezing rain may have left ice, every route gets a D at best.',
+      'Trois choses limitent un trajet à un D et le placent après ceux qui les évitent : plus de '+D.long+' m de suite sur une rue achalandée sans bande, plus de '+D.dark/1000+' km dans la circulation à la noirceur, ou plus de '+D.snow/1000+' km non déneigés l’hiver. Après 5 cm de neige, les sentiers et les bandes comptent comme non déneigés jusqu’au délai de la Ville. Quand de la pluie verglaçante a pu laisser de la glace, tous les trajets obtiennent au mieux un D.')+'</p><p>'+
     Object.entries(G).map(([g,min])=>g+' '+(min?min+'+':tr('below ','sous ')+G.D)).join(' · ')+' / 100. <a href="./score.html?lang='+(fr?'fr':'en')+'">'+tr('See the full explanation','Voir l’explication complète')+'</a></p>';
 }
 const small=()=>matchMedia('(max-width:760px)').matches;
@@ -328,6 +330,7 @@ function privacy(){
     ' <a href="https://www.donneesquebec.ca/recherche/dataset/imagerie-orthorectifiee-du-quebec">Orthomosaïque Outaouais (20 cm)</a> · © MRC des Collines-de-l’Outaouais · Gouvernement du Québec · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'+'</p><p>'+
     tr('Street suggestions marked as approximate use a point on the street from the municipal road network. Enter a house number for a specific address.','Les suggestions marquées comme approximatives indiquent un point sur la rue tiré du réseau routier municipal. Ajoutez le numéro pour préciser l’adresse.')+' <a href="https://www.gatineau.ca/portail/default.aspx?id=872107914&amp;p=publications_cartes_statistiques_donnees_ouvertes/donnees_ouvertes/jeux_donnees/details">Ville de Gatineau</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p>'+
     tr('After three characters and a short pause, Natural Resources Canada’s Geolocator receives your partial search text. Find routes also looks up addresses you haven’t selected. Map selection and coordinate entry skip address lookup. The OSRM bicycle service operated by FOSSGIS receives your two coordinates and intermediate points for alternative routes. Its walking and driving services receive the same two points for the 💀 pick. It logs requests. Street maps request tiles from OpenStreetMap.','Après trois caractères et une courte pause, le service de géolocalisation de Ressources naturelles Canada reçoit le texte saisi. Trouver des trajets vérifie aussi les adresses non sélectionnées. La sélection sur carte et les coordonnées évitent la recherche d’adresse. Le service vélo OSRM de FOSSGIS reçoit les coordonnées et les points intermédiaires pour comparer des trajets. Ses services piéton et auto reçoivent les deux mêmes points pour le choix 💀. Il journalise les requêtes. Le fond de carte provient d’OpenStreetMap.')+'</p><p>'+
+    tr('When the page opens, Environment and Climate Change Canada receives a request for the Gatineau forecast and the readings of one Ottawa station. It holds nothing about you or your trip. We work out ice, fresh snow and clearing times ourselves from that data; the department does not endorse them.','À l’ouverture de la page, Environnement et Changement climatique Canada reçoit une demande pour les prévisions de Gatineau et les relevés d’une station d’Ottawa. Elle ne contient rien sur vous ni sur votre trajet. Nous déduisons nous-mêmes de ces données la glace, la neige fraîche et les délais de déneigement; le ministère ne les approuve pas.')+' <a href="https://eccc-msc.github.io/open-data/licence/readme_'+tr('en','fr')+'/">'+tr('Licence','Licence')+'</a> · <a href="https://www.gatineau.ca/docs/guichet_municipal/administration_municipale/politiques_vision/politique_viabilite_hivernale.fr-CA.pdf">'+tr('Gatineau’s clearing times','Délais de déneigement de Gatineau')+'</a></p><p>'+
     tr('These services may log requests. Try nearby intersections for more privacy. A downloaded GeoJSON contains your route.','Ces services peuvent journaliser les requêtes. Utilisez des intersections proches pour plus de confidentialité. Le fichier GeoJSON contient votre trajet.')+'</p><p class="segments"><a href="https://github.com/Canadian-Geospatial-Platform/GeoView-API-Geolocator">GEO.ca</a><a href="https://routing.openstreetmap.de/about.html">OSRM</a><a href="https://www.openstreetmap.org/fixthemap">'+tr('Fix the map','Corriger la carte')+'</a></p>');
 }
 function pending(){
@@ -466,7 +469,7 @@ async function find(exampleSearch=false){
     if(work===controller){work=null;$('submit').disabled=false}
   }
 }
-function setHour(hour){hours[way]=hour;changePreferences({hour})}
+function setHour(hour){VTToday.keepDay();hours[way]=hour;changePreferences({hour})}
 // Switch between the trip and the ride home. The first switch searches the
 // way back; after that both are ready. The routes shown stay until then.
 async function turn(next){
@@ -544,7 +547,7 @@ $('reset').onclick=()=>{
 };
 $('wayGo').onclick=()=>turn('go');$('wayHome').onclick=()=>turn('home');
 $('hour').onchange=e=>setHour(+e.target.value);
-$('today').onclick=()=>{const open=$('set').hidden;$('set').hidden=!open;$('today').setAttribute('aria-expanded',String(open))};
+$('today').onclick=()=>{const open=$('set').hidden;$('set').hidden=!open;$('today').setAttribute('aria-expanded',String(open));VTToday.draw()};
 $('allSettings').onclick=()=>editPreferences();
 $('details').onclick=()=>showRoute(selection);
 $('backToBest').onclick=()=>{chooseRoute(0);$('title').focus({preventScroll:true})};
@@ -557,6 +560,7 @@ $('drawer').onclick=e=>{if(e.target===$('drawer')){
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();
 }};
 updateLanguage();
+VTToday.start();
 
 // A shared link can open the saved example, never a user's search.
 {

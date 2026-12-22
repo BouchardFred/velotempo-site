@@ -34,6 +34,8 @@ const conditionFields=[
   ['light',['day','dark']]
 ];
 const conditionRows=keys=>conditionFields.filter(([key])=>keys.includes(key)).map(([key,values])=>{
+  // Beside winter, offer the season chosen or the one it is.
+  if(key==='season')values=[preferences.season==='winter'?VTToday.mild():preferences.season,'winter'];
   const [,en,french,options]=prefFields.find(f=>f[0]===key);
   return '<div class="condRow" role="group" aria-label="'+tr(en,french)+'"><span>'+tr(en,french)+'</span><div>'+
     values.map(v=>{const o=options.find(x=>x[0]===v);return '<button type="button" data-key="'+key+'" data-value="'+v+'" aria-pressed="'+(preferences[key]===v)+'">'+tr(o[1],o[2])+'</button>'}).join('')+'</div></div>';
@@ -41,7 +43,7 @@ const conditionRows=keys=>conditionFields.filter(([key])=>keys.includes(key)).ma
 // On the map before a search and with the bike paths; inside the results
 // after one, where the departure hour sets the light.
 function drawConditions(){
-  $('condPanel').innerHTML=conditionRows(['bike','season','weather','light']);
+  $('condPanel').innerHTML=conditionRows(['bike','season','weather','light'])+(VTToday.own?'<button type="button" class="textLink" data-forecast>'+tr('Use the forecast again','Reprendre les prévisions')+'</button>':'');
   $('setRows').innerHTML=conditionRows(['season','weather','bike']);
 }
 // New conditions start again from the best route.
@@ -51,11 +53,15 @@ function changePreferences(change){
   render(true);
 }
 for(const id of ['condPanel','setRows'])document.getElementById(id).onclick=e=>{
+  if(e.target.closest('[data-forecast]')){VTToday.choose(false);changePreferences({});return}
   const b=e.target.closest('button[data-key]');
   if(!b||preferences[b.dataset.key]===b.dataset.value)return;
   const {key,value}=b.dataset;
-  if(key==='light')setHour(VTResult.hourFor(value,preferences.hour,preferences.season));
-  else changePreferences({[key]:value,...(key==='bike'?{pace:0}:{})});
+  if(key==='light')setHour(VTResult.hourFor(value,preferences.hour,preferences.season,undefined,preferences.exact));
+  else{
+    if(key!=='bike')VTToday.choose();
+    changePreferences({[key]:value,...(key==='bike'?{pace:0}:{})});
+  }
   $(id).querySelector('[data-key="'+key+'"][data-value="'+value+'"]')?.focus();
 };
 document.getElementById('condToggle').onclick=()=>{
@@ -67,8 +73,8 @@ if(matchMedia('(max-width:760px),(max-height:560px)').matches){document.getEleme
 const hourOptions=hour=>VTResult.hours.map(h=>'<option value="'+h+'"'+(h===hour?' selected':'')+'>'+VTResult.clock(h,fr)+'</option>').join('');
 function editPreferences(){
   const opt=(s,...keys)=>prefFields.filter(f=>keys.includes(f[0])).map(([key,en,fr,options])=>'<label>'+tr(en,fr)+'<select name="'+key+'">'+options.map(([k,a,b])=>'<option value="'+k+'" '+(s[key]===k?'selected':'')+'>'+tr(a,b)+'</option>').join('')+'</select></label>').join('');
-  const draw=s=>{
-    const html='<form id="prefs"><div class="options">'+opt(s,'bike','load')+'</div><label class="pace">'+tr('Usual moving speed · km/h','Vitesse habituelle en mouvement · km/h')+'<input name="pace" type="number" inputmode="decimal" min="5" max="40" step="0.5" value="'+(s.pace||'')+'"></label><div class="options">'+opt(s,'season','weather')+'<label>'+tr('Departure','Départ')+'<select name="hour">'+hourOptions(s.hour)+'</select></label>'+opt(s,'day','crowd')+'</div>'+
+  const draw=(s,again=false)=>{
+    const html='<form id="prefs"><div class="options">'+opt(s,'bike','load')+'</div><label class="pace">'+tr('Usual moving speed · km/h','Vitesse habituelle en mouvement · km/h')+'<input name="pace" type="number" inputmode="decimal" min="5" max="40" step="0.5" value="'+(s.pace||'')+'"></label><div class="options">'+opt(s,'season','weather')+'<label>'+tr('Departure','Départ')+'<select name="hour">'+hourOptions(s.hour)+'</select></label>'+opt(s,'crowd')+'</div>'+
       '<small class="limitHint weatherHint">'+tr('Darkness, rain and snow weigh more on stretches without a bike lane than on separated paths. We don’t know local lighting or surface conditions.','La nuit, la pluie et la neige pèsent plus sur les portions sans bande que sur les pistes séparées. L’éclairage et l’état de la chaussée restent à vérifier.')+'</small>'+
       '<label class="limitSelect">'+tr('Longest stretch I’ll ride without a bike lane','Distance maximale sans bande d’un seul trait')+'<select name="gapLimit">'+['any','0','100','250','500','1000'].map(x=>'<option value="'+x+'" '+(s.gapLimit===x?'selected':'')+'>'+(x==='any'?tr('No limit','Sans limite'):distance(Number(x)))+'</option>').join('')+'</select></label>'+
       '<small class="limitHint">'+tr('Applies to mapped stretches only. Unknowns and crossings stay visible.','Seules les portions connues sont filtrées. Les traversées et les portions inconnues restent affichées.')+'</small>'+
@@ -79,12 +85,19 @@ function editPreferences(){
       e.pace.placeholder=tr('Auto · ','Auto · ')+VTUtility.bikes[e.bike.value].pace;
     };
     refresh();form.oninput=refresh;e.bike.onchange=()=>{e.pace.value='';refresh()};
-    $('prefreset').onclick=()=>{draw({...VTUtility.defaults,hour:way==='home'?17:8});$('drawer').scrollTop=0};
+    $('prefreset').onclick=()=>{{
+      const plain={...VTUtility.defaults,hour:way==='home'?17:8},mine=VTToday.own;
+      VTToday.choose(false);const s=VTToday.apply(plain);VTToday.choose(mine);
+      draw(s,true);
+    }$('drawer').scrollTop=0};
     form.onsubmit=event=>{
       event.preventDefault();
       const chosen={...VTUtility.defaults,...Object.fromEntries(new FormData(form))};
       chosen.pace=+e.pace.value;chosen.hour=+e.hour.value;
-      $('drawer').close();hours[way]=chosen.hour;changePreferences(chosen);
+      // A season or weather the rider changes replaces the forecast. Reset brings
+      // it back.
+      if(chosen.season!==s.season||chosen.weather!==s.weather)VTToday.choose();else if(again)VTToday.choose(false);
+      $('drawer').close();VTToday.keepDay();hours[way]=chosen.hour;changePreferences(chosen);
     };
   };
   draw(preferences);

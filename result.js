@@ -61,6 +61,10 @@ const VTResult=(()=>{
   function problem(r,fr,named=false){
     const f=facts(r),[over]=r.utility.limits,on=x=>x?.street&&!(named&&x.street===label(r))?(fr?', '+x.street:' on '+x.street):'';
     if(over==='long')return distance(r.infra.busy,fr)+(fr?' de suite dans la circulation dense':' in a row in busy traffic')+on(f.hard);
+    if(over==='uncleared'){
+      const by=r.infra.byCode;
+      return distance(by[1]+by[2]+by[3]+by[6],fr)+(fr?' de sentiers et de bandes peut-être pas encore déneigés':' of paths and lanes that may not be cleared yet');
+    }
     if(over==='snow')return distance(f.off,fr)+(fr?' non déneigés l’hiver':' not cleared in winter');
     if(over==='dark')return distance(f.dark,fr)+(fr?' dans la circulation à la noirceur':' in traffic after dark');
     return '';
@@ -93,13 +97,14 @@ const VTResult=(()=>{
       distance(Math.abs(more),fr)+(more>0?L(' more',' de plus'):L(' less',' de moins'))+L(' in traffic',' dans la circulation'))+'.';
   }
   // Sunrise and sunset in Gatineau as local hours. Uses today when it falls in
-  // the season, otherwise a day in the middle of it.
+  // the season or the weather is today's (exact), otherwise a day in the middle
+  // of the season.
   const middle={spring:[3,20],summer:[6,5],fall:[9,15],winter:[0,15]};
   const seasonOf=month=>['winter','winter','spring','spring','spring','summer','summer','summer','fall','fall','fall','winter'][month];
   const local=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'numeric',hourCycle:'h23'});
-  function sun(season,today=new Date()){
+  function sun(season,today=new Date(),exact=false){
     let [y,m,d]=[today.getFullYear(),today.getMonth(),today.getDate()];
-    if(seasonOf(m)!==season)[m,d]=middle[season];
+    if(!exact&&seasonOf(m)!==season)[m,d]=middle[season];
     const D=Math.PI/180,noon=Date.UTC(y,m,d,17),n=(noon-Date.UTC(2000,0,1,12))/864e5;
     const M=(357.5291+.98560028*n)*D,C=1.9148*Math.sin(M)+.02*Math.sin(2*M);
     const l=(280.459+.98564736*n+C)*D,declination=Math.asin(Math.sin(l)*Math.sin(23.44*D));
@@ -116,14 +121,14 @@ const VTResult=(()=>{
   const isDark=(hour,{rise,set})=>hour<rise||hour+.5>set;
   const hours=Array.from({length:33},(_,i)=>6+i/2);
   // The departure hour nearest the current one with the light asked for.
-  function hourFor(light,hour,season,today){
-    const s=sun(season,today);
+  function hourFor(light,hour,season,today,exact){
+    const s=sun(season,today,exact);
     return hours.filter(h=>isDark(h,s)===(light==='dark')).sort((a,b)=>Math.abs(a-hour)-Math.abs(b-hour)||b-a)[0]??hour;
   }
   // The hour sets the light and the part of the day the model uses.
   function atHour(settings,today){
     const h=settings.hour;
-    return {...settings,light:isDark(h,sun(settings.season,today))?'dark':'day',period:h<10?'morning':h<15?'midday':h<19?'evening':'late'};
+    return {...settings,light:isDark(h,sun(settings.season,today,settings.exact))?'dark':'day',period:h<10?'morning':h<15?'midday':h<19?'evening':'late'};
   }
   function clock(hour,fr){
     const total=((Math.round(hour*60)%1440)+1440)%1440,h=Math.floor(total/60),m=String(total%60).padStart(2,'0');
