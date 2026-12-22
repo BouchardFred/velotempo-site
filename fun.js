@@ -112,8 +112,8 @@ function tapped(p){
   const list=(found?.rides||[]).slice(0,shown);let best=-1,d0=14;list.forEach((r,i)=>{if(i===on)return;for(let q=1;q<r.p.length;q++){const [a,b]=px(...r.p[q-1]),[c,d]=px(...r.p[q]),dx=c-a,dy=d-b,s=dx*dx+dy*dy,t=s?Math.max(0,Math.min(1,((p[0]-a)*dx+(p[1]-b)*dy)/s)):0,m=Math.hypot(a+t*dx-p[0],b+t*dy-p[1]);if(m<d0){d0=m;best=i}}});
   if(best>=0)choose(best);
 }
-function put(which,p){const [lon,lat]=world(p),s=place(lon,lat);if(which==='A')A=s;else B=s;pick(null);form();search()}
-function pick(k){picking=k;document.body.classList.toggle('picking',!!k);const t=$('tools');t.hidden=!k;t.innerHTML=k?'<span>'+(k==='A'?L('Tap the map where you start','Touchez la carte à votre départ'):L('Tap the map where you want to go','Touchez la carte où vous voulez aller'))+'</span><button type="button">'+L('Cancel','Annuler')+'</button>':'';document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===k));if(k&&innerWidth<=820)stage.scrollIntoView({behavior:'smooth'})}
+function put(which,p){const [lon,lat]=world(p),s=place(lon,lat);taking[which]?.abort();said[which]='';if(which==='A')A=s;else B=s;pick(null);form();search()}
+function pick(k){if(k){taking[k]?.abort();const i=$('in'+k);if(i){i.value=(k==='A'?A:B).name;mark(k)}}picking=k;document.body.classList.toggle('picking',!!k);const t=$('tools');t.hidden=!k;t.innerHTML=k?'<span>'+(k==='A'?L('Tap the map where you start','Touchez la carte à votre départ'):L('Tap the map where you want to go','Touchez la carte où vous voulez aller'))+'</span><button type="button">'+L('Cancel','Annuler')+'</button>':'';document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===k));if(k&&innerWidth<=820)stage.scrollIntoView({behavior:'smooth'})}
 $('tools').onclick=e=>{if(e.target.closest('button'))pick(null)};
 // The two markers can be dragged.
 $('pins').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-flag]');if(!b)return;e.preventDefault();b.setPointerCapture(e.pointerId);drag={b,k:b.dataset.flag,from:local(e),p:null}});
@@ -123,12 +123,15 @@ $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('zfit').oncli
 new ResizeObserver(()=>{if(g&&(stage.clientWidth!==w||stage.clientHeight!==h)){size();fit(found?.rides[on]?.box);draw();hill()}}).observe(stage);
 // ---------- What you ask for ----------
 const press2=(k,v,t)=>'<button type="button" id="o'+k+v+'" data-set="'+k+'" data-to="'+v+'" aria-pressed="'+(ask[k]===v)+'">'+t+'</button>';
-const spot=(k,s,label)=>'<div class="spot"><span class="mark '+k+'">'+k+'</span><input id="in'+k+'" data-in="'+k+'" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-label="'+label+'" value="'+esc(s.name)+'"><button type="button" class="pill" data-pick="'+k+'" aria-pressed="'+(picking===k)+'">'+L('Map','Carte')+'</button></div>'+(s.away>150?'<p class="off">'+L((k==='A'?'The ride starts ':'The ride stops ')+num(Math.round(s.away/10)*10)+' m from there, at '+esc(street(s.node))+'.','La sortie passe à '+num(Math.round(s.away/10)*10)+' m de là : '+esc(street(s.node))+'.')+'</p>':'');
+const said={};  // what happened to the text typed for each end
+function away(k){const s=k==='A'?A:B;return s.away>150?L((k==='A'?'The ride starts ':'The ride stops ')+num(Math.round(s.away/10)*10)+' m from there, at '+esc(street(s.node))+'.',(k==='A'?'La sortie part à ':'La sortie arrête à ')+num(Math.round(s.away/10)*10)+' m de là : '+esc(street(s.node))+'.'):''}
+const spot=(k,s,label)=>'<div class="spot"><span class="mark '+k+'">'+k+'</span><input id="in'+k+'" data-in="'+k+'" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-label="'+label+'" value="'+esc(s.name)+'"><button type="button" class="pill" data-pick="'+k+'" aria-pressed="'+(picking===k)+'">'+L('Map','Carte')+'</button></div>'+'<p class="off" id="say'+k+'" role="status">'+esc(said[k]||'')+'</p><p class="off" id="off'+k+'"'+(away(k)?'':' hidden')+'>'+away(k)+'</p>';
 const climbText=()=>ask.low===0&&ask.high>=1000?L('Any','Peu importe'):ask.high>=1000?num(ask.low)+' m '+L('or more','et plus'):ask.low===0?L('Up to ','Jusqu’à ')+num(ask.high)+' m':num(ask.low)+'–'+num(ask.high)+' m';
 let settled=false;
 const PARKNOTE=()=>L('In 2026, no cars before noon except on Wednesdays, and none all day on most summer weekdays. A shuttle bus still runs. <a href="https://ncc-ccn.gc.ca/places/getting-around-on-the-gatineau-park-parkways">NCC schedule</a>','En 2026 : pas d’autos avant midi, sauf le mercredi, ni de la journée la plupart des jours de semaine l’été. Une navette circule. <a href="https://ccn-ncc.gc.ca/endroits/circuler-sur-les-promenades-du-parc-de-la-gatineau">Horaire de la CCN</a>');
 const optText=()=>[{easy:L('Easy pace','Allure douce'),steady:L('Steady pace','Allure soutenue'),fast:L('Fast pace','Allure rapide')}[ask.pace],ask.paved?L('paved','asphalte'):L('gravel too','gravier aussi'),ask.carfree?L('car-free park','parc sans autos'):L('park with cars','parc avec autos')].join(' · ');
 function form(){
+  settled=true;
   const opts=$('opts')?.open,focus=document.activeElement?.id,km=ask.unit==='km',v=ask[ask.unit];
   $('ask').innerHTML='<h1>'+L('Ride for fun','Rouler pour le plaisir')+'</h1><p class="lead">'+L('Summer rides, for training or just going out. Say how long and how hilly.','Sorties d’été, pour s’entraîner ou se promener. Dites la durée et le dénivelé.')+'</p>'
   +'<div class="toggle modes" role="group" aria-label="'+L('Kind of ride','Type de sortie')+'">'+press2('mode','loop',L('Round trip','Boucle'))+press2('mode','there',L('Out and back','Aller-retour'))+press2('mode','oneway',L('One way','Aller simple'))+'</div>'
@@ -137,10 +140,10 @@ function form(){
   +'<div class="field"><div class="lab"><span>'+L('Climbing','Dénivelé')+'</span><output id="upOut">'+climbText()+'</output></div><div class="two"><i></i><input type="range" id="low" min="0" max="1000" step="50" value="'+ask.low+'" aria-label="'+L('Least climbing, in metres','Dénivelé minimum, en mètres')+'"><input type="range" id="high" min="0" max="1000" step="50" value="'+ask.high+'" aria-label="'+L('Most climbing, in metres','Dénivelé maximum, en mètres')+'"></div></div>'
   +'<details id="opts"'+(opts?' open':'')+'><summary><span>'+optText()+'</span><b>'+L('Change','Changer')+'</b></summary><div class="field"><div class="lab"><span>'+L('Your pace on flat ground','Votre vitesse sur le plat')+'</span></div><div class="toggle" role="group">'+[['easy',L('Easy','Douce')],['steady',L('Steady','Soutenue')],['fast',L('Fast','Rapide')]].map(([k,t])=>press2('pace',k,t+'<small>'+VTRide.PACE[k].flat+' km/h</small>')).join('')+'</div></div>'
   +'<div class="checks"><label class="check"><input type="checkbox" id="paved"'+(ask.paved?' checked':'')+'><span>'+L('Paved only','Asphalte seulement')+'</span></label><label class="check"><input type="checkbox" id="carfree"'+(ask.carfree?' checked':'')+'><span>'+L('Gatineau Park roads while closed to cars','Routes du parc de la Gatineau sans autos')+'<small>'+PARKNOTE()+'</small></span></label></div></details>';
-  band();if(focus&&$(focus)){settled=true;$(focus).focus({preventScroll:true});settled=false}
+  band();if(focus&&$(focus))$(focus).focus({preventScroll:true});settled=false
 }
 const band=()=>{const i=document.querySelector('.two i');if(i){i.style.left='calc('+ask.low/10+'% + '+(13-ask.low/1000*26)+'px)';i.style.right='calc('+(100-ask.high/10)+'% + '+(13-(1-ask.high/1000)*26)+'px)'}};
-$('ask').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pick){pick(picking===b.dataset.pick?null:b.dataset.pick);return}if(b.dataset.go){const {go,lon,lat,name}=b.dataset;seek?.abort();clearTimeout(suggest.due);if(lon==='me'){form();locate();return}const s=place(+lon,+lat,name);if(go==='A')A=s;else B=s;form();search();return}
+$('ask').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pick){pick(picking===b.dataset.pick?null:b.dataset.pick);return}if(b.dataset.go){const {go,lon,lat,name}=b.dataset;seek?.abort();clearTimeout(suggest.due);taking[go]?.abort();if(lon==='me'){$('in'+go).value=A.name;mark(go);locate();return}settle(go,place(+lon,+lat,name));return}
   const {set,to}=b.dataset;if(!set||ask[set]===to)return;ask[set]=to;if(set==='mode'&&to!=='loop'&&found?.rides[0]){const need=Math.hypot((A.lon-B.lon)*78.1,(A.lat-B.lat)*111.2)*1.35*(to==='there'?2:1);if(ask.km<need*.95)ask.km=Math.min(120,Math.ceil(need/5)*5);const t=need/VTRide.PACE[ask.pace].flat*60*1.35;if(ask.min<t*.95)ask.min=Math.min(300,Math.ceil(t/15)*15)}form();search()});
 $('ask').addEventListener('input',e=>{const t=e.target,v=+t.value;if(t.id==='len'){ask[ask.unit]=v;$('lenOut').textContent=ask.unit==='km'?v+' km':hours(v);later()}
   else if(t.id==='low'||t.id==='high'){if(t.id==='low')ask.low=t.value=Math.min(v,ask.high-50);else ask.high=t.value=Math.max(v,ask.low+50);ask.low=+ask.low;ask.high=+ask.high;$('upOut').textContent=climbText();band();later()}
@@ -159,19 +162,35 @@ function suggest(t){
   options(t,hits,q.length<3?'':L('Looking for addresses…','Recherche d’adresses…'));if(q.length<3)return;
   const mine=seek=new AbortController(),text=t.value.trim();
   suggest.due=setTimeout(async()=>{let failed=false;
-    for(const term of VTSuggestions.addressQueries(text,[])){if(mine.signal.aborted||hits.length>=7)break;
+    // The service sometimes answers with nothing for an address it knows: ask twice.
+    const terms=VTSuggestions.addressQueries(text,[]);for(const term of [...terms,...terms]){if(mine.signal.aborted||hits.length>=7||terms.done&&hits.length)break;if(term===terms.at(-1))terms.done=true;
       try{for(const h of await VTRouter.suggest(term,fr?'fr':'en',mine.signal)){if(hits.length>=7||!near(h.lon,h.lat)||hits.some(o=>plain(o[0])===plain(h.label)))continue;hits.push([h.label,h.lon,h.lat])}}catch{failed=true}
       if(mine.signal.aborted)return;options(t,hits,L('Looking for addresses…','Recherche d’adresses…'))}
     if(!mine.signal.aborted)options(t,hits,hits.length?'':failed?L('Address search is unavailable. Use the map.','Recherche indisponible. Utilisez la carte.'):L('Nothing yet. Press Enter to search further.','Rien encore. Appuyez sur Entrée pour chercher plus loin.'))},350);
 }
-// The fuller search the planner keeps for an explicit request.
-async function further(t){
-  const text=t.value.trim();if(text.length<3)return;seek?.abort();clearTimeout(suggest.due);const mine=seek=new AbortController(),hits=[];options(t,[],L('Looking further…','Recherche plus poussée…'));let failed=false;
-  try{for(const h of await VTRouter.search(text,fr?'fr':'en',mine.signal))if(hits.length<7&&near(h.lon,h.lat))hits.push([h.label,h.lon,h.lat])}catch{failed=true}
-  if(!mine.signal.aborted)options(t,hits,hits.length?'':failed?L('Address search is unavailable. Use the map.','Recherche indisponible. Utilisez la carte.'):L('Nothing found inside the map. Try the map button.','Rien trouvé dans la carte. Essayez le bouton Carte.'));
+// Enter, or leaving the field with something typed: go to the place it names,
+// without needing a press on a suggestion. Never to a place it does not name.
+const PLAIN=/^(rue|street|st|avenue|ave|av|boulevard|boul|blvd|chemin|ch|road|rd|drive|dr|promenade|parkway|place|the|les?|la|des?|du|aux?|nord|sud|est|ouest|north|south|east|west)$/;
+const parts=t=>plain(t).split(/[^a-z0-9]+/).filter(Boolean);
+function names(text,label){const q=parts(text),l=parts(label),number=/^\d/.test(q[0]||'');if(/^[a-z]\d[a-z]( ?\d[a-z]\d)?$/.test(plain(text.trim())))return l.length===1&&l[0]===q[0].slice(0,3);  // a postal code: the service knows its area only
+  if(number&&l[0]!==q[0])return false;const own=q.slice(number?1:0).find(w=>!PLAIN.test(w)&&w.length>2);return !!own&&l.some(w=>w.startsWith(own))}
+const taking={};
+function mark(k,text){said[k]=text||'';const i=$('in'+k);if(!i)return;shut(i.closest('.spot'));i.setAttribute('aria-expanded','false');$('say'+k).textContent=said[k];const o=$('off'+k);if(o){o.innerHTML=away(k);o.hidden=!o.innerHTML}}
+function settle(k,s){taking[k]?.abort();if(k==='A')A=s;else B=s;const i=$('in'+k);if(i)i.value=s.name;mark(k);search()}
+async function take(k,text,shown=[]){
+  seek?.abort();clearTimeout(suggest.due);taking[k]?.abort();const mine=taking[k]=new AbortController(),old=(k==='A'?A:B).name;let failed=false;
+  const go=hits=>{const h=hits.find(h=>names(text,h[0]));if(h)settle(k,place(+h[1],+h[2],h[0]));return !!h},ok=l=>l.filter(h=>near(h.lon,h.lat)).map(h=>[h.label,h.lon,h.lat]);
+  if(go(shown))return;mark(k,L('Looking for “'+text+'”…','Recherche de « '+text+' »…'));
+  for(const find of [...VTSuggestions.addressQueries(text,[]).map(q=>()=>VTRouter.suggest(q,fr?'fr':'en',mine.signal)),()=>VTRouter.search(text,fr?'fr':'en',mine.signal),()=>VTRouter.suggest(text,fr?'fr':'en',mine.signal)]){
+    let hits=[];try{hits=ok(await find())}catch{failed=true}if(mine.signal.aborted)return;if(go(hits))return}
+  const i=$('in'+k);if(i)i.value=old;mark(k,failed?L('The address search did not answer. Still at '+old+'. Try again, or use the map.','La recherche d’adresses n’a pas répondu. Toujours à : '+old+'. Réessayez, ou utilisez la carte.'):L('“'+text+'” was not found on this map. Still at '+old+'.','« '+text+' » est introuvable sur cette carte. Toujours à : '+old+'.'));
 }
+const shownHits=box=>[...box.querySelectorAll('.drop button:not([data-lon=me])')].map(b=>[b.dataset.name,b.dataset.lon,b.dataset.lat]);
+// Closes a list. The focus goes back to the field first: taking away a focused
+// button would count as leaving the field.
+function shut(spot){const d=spot.querySelector('.drop');if(!d)return;if(d.contains(document.activeElement)){settled=true;spot.querySelector('input').focus({preventScroll:true});settled=false}d.remove()}
 function options(t,hits,note=''){
-  const box=t.parentNode;if(!box.isConnected||document.activeElement!==t&&!box.contains(document.activeElement))return;box.querySelector('.drop')?.remove();t.setAttribute('aria-expanded',!!hits.length);if(!hits.length&&!note)return;
+  const box=t.parentNode;if(!box.isConnected||document.activeElement!==t&&!box.contains(document.activeElement))return;shut(box);t.setAttribute('aria-expanded',!!hits.length);if(!hits.length&&!note)return;
   const d=document.createElement('div');d.className='drop';d.id='drop'+t.dataset.in;d.innerHTML='<ul>'+hits.map(([n,lon,lat])=>'<li><button type="button" data-go="'+t.dataset.in+'" data-lon="'+lon+'" data-lat="'+lat+'" data-name="'+esc(n)+'">'+esc(n)+'</button></li>').join('')+'</ul>'+(note?'<p role="status">'+esc(note)+'</p>':'');box.append(d);
 }
 function locate(){
@@ -181,8 +200,14 @@ function locate(){
 }
 $('ask').addEventListener('focusin',e=>{if(e.target.dataset.in){e.target.select();if(!settled&&!e.target.parentNode.querySelector('.drop'))suggest(e.target)}});
 $('ask').addEventListener('click',e=>{if(e.target.dataset.in&&!e.target.parentNode.querySelector('.drop'))suggest(e.target)});
-$('ask').addEventListener('focusout',e=>{const s=e.target.closest('.spot');if(s&&!s.contains(e.relatedTarget)){const i=s.querySelector('input');seek?.abort();clearTimeout(suggest.due);s.querySelector('.drop')?.remove();i.setAttribute('aria-expanded','false');i.value=(i.dataset.in==='A'?A:B).name}});
-$('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.in){const b=e.target.parentNode.querySelector('.drop button:not([data-lon=me])');if(b)b.click();else further(e.target)}if(e.key==='Escape')e.target.closest('.spot')?.querySelector('.drop')?.remove();
+// Safari does not focus a pressed button: without this the field would close
+// its list before the press arrives.
+$('ask').addEventListener('mousedown',e=>{if(e.target.closest('.drop'))e.preventDefault()});
+$('ask').addEventListener('focusout',e=>{const s=e.target.closest('.spot');if(settled||!s||s.contains(e.relatedTarget)||!document.hasFocus())return;
+  const i=s.querySelector('input'),k=i.dataset.in,t=i.value.trim(),hits=shownHits(s);seek?.abort();clearTimeout(suggest.due);shut(s);i.setAttribute('aria-expanded','false');
+  if(t.length>2&&t!==(k==='A'?A:B).name)take(k,t,hits);else i.value=(k==='A'?A:B).name});
+$('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.in){const t=e.target,k=t.dataset.in,b=t.parentNode.querySelector('.drop button:not([data-lon=me])'),v=t.value.trim();if(b)b.click();else if(v.length>2&&v!==(k==='A'?A:B).name)take(k,v);if(innerWidth<=820)t.blur()}
+  if(e.key==='Escape'&&e.target.closest('.spot')){const s=e.target.closest('.spot'),i=s.querySelector('input');i.value=(i.dataset.in==='A'?A:B).name;seek?.abort();clearTimeout(suggest.due);shut(s)}
   // Arrows move through the suggestions.
   if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.closest('.spot')){const s=e.target.closest('.spot'),l=[s.querySelector('input'),...s.querySelectorAll('.drop button')],i=l.indexOf(e.target)+(e.key==='ArrowDown'?1:-1);if(l.length>1&&l[i]){e.preventDefault();l[i].focus()}}});
 // ---------- The rides ----------

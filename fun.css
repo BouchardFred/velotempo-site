@@ -71,3 +71,4 @@ details{margin-top:22px;border-top:1px solid var(--rule)}summary{min-height:48px
 #opts{margin-top:14px;border-bottom:1px solid var(--rule);padding-bottom:2px}#opts summary{display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:var(--ink);font-weight:500;font-size:.95rem;list-style:none}#opts summary::-webkit-details-marker{display:none}#opts summary b{color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:650}#opts .field{margin-top:4px}#found h2{margin-top:18px}
 .ride .gA,.ride .gB{background:#dff1ea;color:#00543f}.ride .gC{background:#fbefcf;color:#6d4d00}.ride .gD,.ride .gF{background:#fbe3d8;color:#7d2b07}
 #panel a{color:var(--green);text-underline-offset:3px}
+.off:empty{display:none}
