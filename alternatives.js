@@ -20,6 +20,15 @@ const VTAlternatives = (() => {
   // before lateral offsets. An offset can split an otherwise known edge.
   // Each entry is [first endpoint, last endpoint, ...vias] in lon/lat order.
   const localOptions=[
+    // Citadelle, Hautes-Plaines to the loop. Probe Chaumont at node
+    // 288366179 to keep the edge to 13946705661 intact both ways.
+    [[-75.756733,45.471385],[-75.762186,45.475961],[-75.758784,45.473245]],
+    // Rue du Verger, Front to the west carriageway of Wilfrid-Lavigne.
+    // Use Pivoines node 1377754971 to avoid splitting its long approach.
+    [[-75.857052,45.412818],[-75.839471,45.413294],[-75.845579,45.411466]],
+    // Grimes from the Aylmer signal to the northeast bend. Route the
+    // western alternative through 244202823 to keep the long edge intact.
+    [[-75.818411,45.396832],[-75.819228,45.403150],[-75.820646,45.402919]],
     // Rue des Écureuils from Perry to either park entrance. The northwest
     // bend (618491496) keeps the west leg intact in both directions.
     [[-75.883386,45.454139],[-75.878748,45.458282],[-75.881335,45.458884]],
