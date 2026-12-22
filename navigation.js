@@ -1,13 +1,21 @@
 // Shared header. Language follows links without keeping a history of the rider's trips.
 const VTNav=(()=>{
   const root=document.getElementById('vtHeader');
-  const routes=[
-    ['planner','index','Route planner','Itinéraires','Plan','Carte','M9 5l6-2 6 3v14l-6-3-6 3-6-3V3zM9 5v15m6-17v14'],
+  const pages=[
+    ['planner','index','Route planner','Itinéraires'],
+    ['choices','choices','Which would you ride?','Lequel prendriez-vous?'],
+    ['score','score','The score','La cote'],
   ];
   const planner=root.dataset.page==='planner';
-  const links=planner?'':routes.map(([id,file,en,fr,short,local,path])=>
-    '<a id="'+id+'Nav" href="./'+file+'.html" '+(root.dataset.page===id?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span data-en="'+en+'" data-fr="'+fr+'">'+en+'</span><span class="compactName" data-en="'+short+'" data-fr="'+local+'">'+short+'</span></a>').join('');
-  root.innerHTML='<nav class="vtNav"><a class="vtBrand" href="./index.html"><img src="velotempo.svg" alt="VéloTempo"></a><div class="vtLinks">'+links+'</div><button type="button" id="language">FR</button></nav>';
+  const links=pages.map(([id,file,en,fr])=>
+    '<a id="'+id+'Nav" href="./'+file+'.html"'+(root.dataset.page===id?' aria-current="page"':'')+' data-en="'+en+'" data-fr="'+fr+'">'+en+'</a>').join('');
+  root.innerHTML='<nav class="vtNav"><a class="vtBrand" href="./index.html"><img src="velotempo.svg" alt="VéloTempo"></a><div class="vtLinks" id="vtLinks">'+links+'</div><button type="button" id="vtMenu" aria-expanded="false" aria-controls="vtLinks">Menu</button><button type="button" id="language">FR</button></nav>';
+  // On a narrow screen the links open from the Menu button.
+  const menu=document.getElementById('vtMenu');
+  const open=on=>{menu.setAttribute('aria-expanded',on);root.classList.toggle('open',on)};
+  menu.onclick=()=>open(!root.classList.contains('open'));
+  document.addEventListener('click',e=>{if(!root.contains(e.target))open(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open')){open(false);menu.focus()}});
   function sync(french){
     const lang=french?'fr':'en';
     document.documentElement.lang=lang;

@@ -63,7 +63,6 @@ summary::after{content:"";flex:none;width:11px;height:11px;margin:-5px 6px 0 0;b
 @media(max-width:966px){:root{--side:3vw}}
 @media(max-width:800px){
  :root{--side:max(4vw,16px)}
- #vtHeader nav{display:flex;height:56px;gap:12px}.vtBrand{margin:0}.vtLinks{display:flex;width:auto;height:auto;border:0;margin-left:auto}#vtHeader #language{margin:0}#vtHeader .vtLinks a{flex-direction:row}
 }
 @media(max-width:760px){
  .km{grid-template-columns:1fr auto}.km svg{grid-column:1/-1}.km b.n{align-self:end}
