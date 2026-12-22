@@ -6,7 +6,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fields=[$('origin'),$('destination')];
 const colors=['#00755a','#315dbb','#a4491a','#7546a9','#ad2d61'];
 const example=['855 de la Gappe, Gatineau','Rideau Falls Park, Ottawa'];
-let preferences={...VTUtility.defaults};
+// The hour each way leaves at. It sets the light and the part of the day.
+const hours={go:8,home:17};
+let preferences=VTResult.atHour({...VTUtility.defaults,hour:hours.go});
+// A trip and its ride home are two searches: one-way streets change the way
+// back. The fields and "confirmed" always hold the trip there.
+let way='go',legs={},editing=false;
+const ends=()=>way==='home'?confirmed.slice().reverse():confirmed;
 let state,confirmed=[null,null],work,selecting,selection=0;
 const landmarks=example.map((label,i)=>{
   const [lon,lat]=VTExamples[0].coordinates.at(i===0?0:-1);
@@ -20,19 +26,24 @@ const suggestions=VTSuggestions.attach(fields,tr,landmarks,(i,item,submitted,key
   else if(!keyboard)fields[i].blur();
 });
 function examples(){
-  return VTExamples.map((r,i)=>({...r,color:colors[i]}));
+  return VTExamples.map((r,i)=>({...r,color:colors[i],example:i}));
 }
 function status(text=''){
-  $('status').textContent=text;$('status').hidden=!text;
+  for(const id of ['status','resultStatus']){$(id).textContent=text;$(id).hidden=!text}
 }
 function cancel(keepPreview=false){
   if(work)work.abort();
   suggestions.close(keepPreview);
-  work=null;$('compare').disabled=false;$('choice').hidden=true;$('choice').replaceChildren();
+  work=null;$('compare').disabled=false;$('results').removeAttribute('aria-busy');$('choice').hidden=true;$('choice').replaceChildren();
   $('submit').disabled=false;status();
 }
+// A new trip starts with the way there.
+function newTrip(){
+  way='go';legs={};editing=false;
+  if(preferences.hour!==hours.go)preferences=VTResult.atHour({...preferences,hour:hours.go});
+}
 function examplePoints(){
-  cancel();selection=0;selecting=null;confirmed=landmarks.slice();
+  cancel();newTrip();selection=0;selecting=null;confirmed=landmarks.slice();
   fields.forEach((f,i)=>f.value=example[i]);
 }
 function reset(){
@@ -53,7 +64,7 @@ function updateLanguage(){
 }
 function setMap(keep=false){
   const pick=selecting===2?tr('Tap a street for a different route','Touchez une rue pour comparer'):selecting==null?'':selecting===0?tr('Select a starting point','Choisir le départ'):tr('Select a destination','Choisir l’arrivée');
-  VTMap.show({...state,active:selection,fr,pick,preferences},showRoute,pickPoint,keep);
+  VTMap.show({...state,active:selection,fr,pick,preferences},tapRoute,pickPoint,keep);
 }
 function km(m){
   return new Intl.NumberFormat(fr?'fr-CA':'en-CA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(m/1000)+' km';
@@ -62,8 +73,9 @@ const minutes=r=>Math.max(1,Math.round(r.utility?.minutes??r.seconds/60));
 // The ranked routes, without the 💀 and 🫧 picks (extremes.js).
 const ranked=()=>state.routes.filter(r=>!r.special);
 const name=(r,i)=>(r.corridor||r.via) ? tr('Via ','Par ')+(r.corridor||r.via):tr('Route ','Trajet ')+(i+1);
+const badge=r=>'<span class="grade g'+(r.utility.grade||'0')+'" role="img" aria-label="'+tr('Grade ','Cote ')+(r.utility.grade||tr('unknown','inconnue'))+'">'+(r.utility.grade||'?')+'</span>';
 function values(r){
-  return '<span class="values"><b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':r.utility.unmapped?' unmapped':'')+'">'+costText(r)+'</em></span>';
+  return '<span class="values">'+badge(r)+'<b>'+minutes(r)+' min</b><span>'+km(r.meters)+'</span><em class="score'+(r.utility.excluded?' excluded':r.utility.unmapped?' unmapped':'')+'">'+costText(r)+'</em></span>';
 }
 function percent(r,m){
   const pct=100*m/r.meters;
@@ -82,95 +94,10 @@ function mix(r){
 }
 // Each riding type opens the longest stretch of its broader kind.
 const rideKind=j=>j===0?4:j<=3?0:j<=5?1:j<=8?2:3;
-function infraSummary(r){
-  const [sep,,,,unknown]=r.infra.totals;
-  if(r.utility.unmapped)return '<span class="desc">'+tr('Infrastructure unknown','Aménagements inconnus')+'</span>';
-  return '<span class="desc"><strong>'+percent(r,sep)+tr(' separated',' sur piste séparée')+'</strong><span>'+percent(r,unknown)+tr(' unknown',' inconnu')+'</span></span>';
-}
-function timeDifference(r,fastest){
-  const delta=r.utility.minutes-fastest.utility.minutes;
-  if(delta<=-.5)return '−'+Math.round(-delta)+' min';
-  return delta<.5?tr('Similar time','Durée similaire'):'+'+Math.round(delta)+' min';
-}
-function tradeoff(fastest){
-  const other=VTProfile.shorterGap(ranked(),fastest);
-  if(!other)return '';
-  const gap=r=>'<span>'+distance(r.profile.longest[2]?.meters??0)+'</span>';
-  if(gap(fastest)===gap(other))return '';
-  const label=r=>r.corridor||r.via;
-  const route=r=>{
-    const unique=label(r)&&state.routes.filter(item=>label(item)===label(r)).length===1;
-    return unique?esc(label(r)):tr('Route ','Trajet ')+(state.routes.indexOf(r)+1);
-  };
-  const from=route(fastest),to=route(other);
-  const heading='<strong>'+to+' · '+timeDifference(other,fastest)+'</strong>'+tr(' compared with ',' par rapport à ')+from+'. ';
-  const text=tr('The longest mapped gap without a bike lane drops from '+gap(fastest)+' to '+gap(other)+'.',
-    'La plus longue portion cartographiée sans bande cyclable passe de '+gap(fastest)+' à '+gap(other)+'.');
-  const unknown=(label,r)=>'<span>'+label+' <span>'+percent(r,r.infra.totals[4])+'</span></span>';
-  const coverage=fastest.infra.totals[4]||other.infra.totals[4]?
-    '<small>'+tr('Unknown','Part inconnue')+' · '+unknown(from,fastest)+' · '+unknown(to,other)+'</small>':'';
-  return heading+text+coverage;
-}
-function difference(r,fastest){
-  if(!fastest||r===fastest||r.utility.excluded)return '';
-  return '<span class="timeDelta">'+timeDifference(r,fastest)+'</span>';
-}
-function compareRide(r,fastest){
-  if(r.utility.excluded){
-    const text=tr('Longest mapped stretch without a lane','Plus longue portion cartographiée sans bande')+' · '+distance(r.profile.longest[2].meters);
-    return '<p class="limitNote">'+text+'</p>';
-  }
-  if(!fastest||r===fastest)return '';
-  const delta=r.utility.minutes-fastest.utility.minutes;
-  const via=esc(fastest.corridor||fastest.via||name(fastest,state.routes.indexOf(fastest)));
-  const time=delta<.5?tr('About as fast as ','Durée semblable à celle de '):
-    Math.round(delta)+tr(' min longer than ',' min de plus que ');
-  let text=time+'<strong>'+via+'</strong>.';
-  const gap=fastest.infra.totals[2]-r.infra.totals[2];
-  if(Math.abs(gap)>=1 && !r.utility.unmapped&&!fastest.utility.unmapped){
-    const d=distance(Math.abs(gap));
-    text+=gap>0?tr(' The map shows '+d+' less riding in total without a bike lane.',' La carte indique '+d+' de moins au total sans bande cyclable.'):
-      tr(' The map shows '+d+' more riding in total without a bike lane.',' La carte indique '+d+' de plus au total sans bande cyclable.');
-  }
-  if(r.infra.totals[4]||fastest.infra.totals[4])text+='<small>'+tr('Unclassified','Données manquantes')+' · '+distance(r.infra.totals[4])+tr(' vs ',' contre ')+distance(fastest.infra.totals[4])+'</small>';
-  return '<p class="rideDelta">'+text+'</p>';
-}
-function cardCaption(r,comparison,count){
-  if(r.utility.excluded)return tr('Outside your limits','Hors limites');
-  if(preferences.gapLimit!=='any'&&r.utility.unmapped)return tr('Limit unverified','Limite non vérifiée');
-  if(count===1)return tr('Route details','Détails du trajet');
-  const lead=r===comparison.top,fast=r===comparison.quickest;
-  if(fast&&lead)return tr('Quickest · Best balance','Le plus rapide · Meilleur compromis');
-  if(fast)return tr('Quickest','Le plus rapide');
-  if(lead)return tr('Best balance','Meilleur compromis');
-  return tr('Alternative','Autre trajet');
-}
-function gapSummary(r){
-  if(r.utility.unmapped)return '';
-  const gap=r.infra.totals[2];
-  return '<span class="noLane">'+(gap?distance(gap)+tr(' total without a bike lane',' au total sans bande cyclable'):
-    tr('No lane gaps mapped','Aucune interruption signalée'))+'</span>';
-}
 function reviewCaption(kind){
   if(kind===2)return tr('Longest gap','Plus longue interruption');
   if(kind===3)return tr('Longest crossing / walk','Plus longue traversée ou marche');
   return tr('Longest unknown stretch','Plus longue portion inconnue');
-}
-function reviewButton(r,i,point){
-  const {span,street,distance:at}=point;
-  const length=distance(span.meters),caption=reviewCaption(span.kind);
-  const where=street?tr('Near ','Secteur · ')+street:tr('At ','À ')+distance(at)+tr(' from start',' du départ');
-  const button=document.createElement('button');
-  button.type='button';button.className='reviewSpan';
-  button.setAttribute('aria-controls','map');
-  const context=span.kind===2?tr(' without a bike lane',' sans bande cyclable'):'';
-  button.setAttribute('aria-label',tr('Map','Carte')+' · '+name(r,i)+' · '+caption+context+' · '+length+' · '+where);
-  const kind=VTInfra.kinds[span.kind];
-  button.innerHTML='<i aria-hidden="true" class="key '+kind.key+'" style="--c:'+kind.color+'"></i>'+
-    '<span><strong>'+caption+'<span class="reviewLength"> · '+length+'</span></strong><small>'+esc(where)+'</small></span>'+
-    '<span class="reviewMap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>'+tr('Map','Carte')+'</span>';
-  button.onclick=()=>reviewOnMap(i,point);
-  return button;
 }
 function reviewOnMap(i,point){
   if(selecting!=null){cancel();selecting=null;render(true)}
@@ -192,9 +119,12 @@ function breakdown(r,highlight){
   const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
   return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
 }
-function render(keep=false,{keepChoice=false}={}){
+function render(keep=false){
   // Winter clearing changes which facilities a route keeps. Cache both seasons.
   const season=preferences.season==='winter'?'winter':'summer';
+  // The best route comes first and is the one shown, unless the rider is
+  // looking at another one. A 💀 or 🫧 pick is matched by its kind.
+  const chosen=state.followRank===false?state.routes[selection]:null;
   state.routes=ranked();
   state.routes.forEach(r=>{
     const s=(r.seasons??={})[season]??=(()=>{const infra=VTInfra.analyze(r,undefined,season);return {infra,profile:VTProfile.build({...r,infra})}})();
@@ -202,73 +132,84 @@ function render(keep=false,{keepChoice=false}={}){
   });
   const all=VTUtility.evaluate(state.routes,preferences);
   state.routes.forEach((r,i)=>{r.utility=all[i]});
-  // Public example numbers are stable deep links. Searches follow the
-  // current scores. Keep an inspected route selected when it changes rank.
-  if(!state.demo){
-    const chosen=state.followRank?null:state.routes[selection];
-    state.routes.sort(VTUtility.rank);
-    selection=chosen?state.routes.indexOf(chosen):selection>=state.routes.length?selection:0;
-  }
-  const comparison=VTProfile.comparison(state.routes);
+  state.routes.sort(VTUtility.rank);
   // The picks follow the ranked routes and are chosen again for the current conditions.
-  const rankedCount=state.routes.length;
   if(!state.demo&&state.pool)state.routes.push(...VTExtremes.pick(state.routes,state.pool,preferences));
-  if(selection>=state.routes.length)selection=0;
-  if(!keepChoice&&state.routes[selection]?.utility.excluded&&comparison.quickest)selection=state.routes.indexOf(comparison.top||comparison.quickest);
-  setMap(keep);updateSummary();
-  const count=rankedCount;
-  $('compare').hidden=state.demo||!count;
-  $('compare').textContent=selecting===2?tr('Cancel comparison','Annuler la comparaison'):count===VTAlternatives.limit?tr('Replace route 5 via the map','Remplacer le 5ᵉ trajet sur la carte'):tr('Compare via a point on the map','Comparer en passant par un point');
-  $('title').textContent=state.demo?tr('Three ways to Ottawa','Trois trajets vers Ottawa'):
-    count? count+' '+(count===1?tr('bike route','trajet à vélo'):tr('bike routes','trajets à vélo')):tr('Gatineau & Ottawa','Gatineau et Ottawa');
-  $('note').textContent=state.demo?tr('3 saved routes · Use Find routes for a live search.','3 trajets enregistrés · Lancez une recherche pour en voir plus.'):
-    count<VTAlternatives.limit?tr('Fewer than 5 distinct routes found. Try a point on another street.','Moins de 5 trajets distincts trouvés. Essayez un point sur une autre rue.'):
-    tr('Ranked by time and safety · Estimated times','Classés selon la durée et la sécurité · Durées estimées');
-  $('results').hidden=!count;
-  $('tradeoff').innerHTML=tradeoff(comparison.quickest);
-  $('tradeoff').hidden=!$('tradeoff').textContent;
-  $('scoreHelp').textContent=count?scoreHelp():'';
+  selection=Math.max(0,state.routes.findIndex(r=>chosen&&!r.utility.excluded&&(r===chosen||r.special&&r.special===chosen.special)));
+  drawResult();setMap(keep);updateSummary();
+}
+// The route's name on the result screen: a street or a path.
+const label=(r,i)=>VTResult.label(r)||tr('Route ','Trajet ')+(i+1);
+// The start of an address, or a point picked on the map.
+const place=p=>!p?'':/^-?\d+[.,]\d+/.test(p.label)?tr('Point on the map','Point sur la carte'):p.label.split(',')[0];
+const bikeName=()=>fr?{town:'vélo de ville',road:'vélo de route',electric:'vélo électrique',fat:'vélo à pneus larges'}[preferences.bike]:fieldLabel('bike',preferences.bike).toLowerCase();
+function drawResult(){
+  const list=ranked(),best=list[0],found=!!best;
+  const showing=found&&!editing;
+  $('results').hidden=!showing;$('plan').hidden=showing;
+  $('workspace').classList.toggle('found',showing);
+  $('backToRoutes').hidden=!found;
+  $('compare').hidden=!found||state.demo;
+  if(!found)return;
+  const r=state.routes[selection],isBest=r===best,{season,weather,hour,light}=preferences;
+  const [from,to]=ends().map(place);
+  $('title').replaceChildren(from,Object.assign(document.createElement('span'),{textContent:tr(' to ',' à ')}),to);
+  for(const [id,w] of [['wayGo','go'],['wayHome','home']])$(id).setAttribute('aria-pressed',String(way===w));
+  $('ways').setAttribute('aria-label',tr('Direction','Direction'));
+  $('hour').innerHTML=hourOptions(hour);$('hour').value=String(hour);
+  $('daylight').textContent=light==='dark'?tr('In the dark','À la noirceur'):tr('In daylight','En plein jour');
+  $('day').textContent=[fieldLabel('season',season),fieldLabel('weather',weather).toLowerCase(),bikeName()].join(', ')+'. '+
+    tr('Sunset ','Coucher du soleil ')+VTResult.clock(VTResult.sun(season).set,fr)+'.';
+  // The least bad route is still shown, with a warning.
+  const none=best.utility.limits.length>0;
+  $('alert').hidden=!none;
+  if(none)$('alert').innerHTML='<b>'+tr('No good route for this ride','Aucun bon trajet')+'</b>'+
+    tr('This is the least bad one. It has ','Voici le moins mauvais. Il compte ')+esc(VTResult.problem(best,fr))+'.';
+  $('grade').textContent=r.utility.grade||'?';$('grade').className='grade g'+(r.utility.grade||'0');
+  $('grade').setAttribute('role','img');$('grade').setAttribute('aria-label',tr('Grade ','Cote ')+(r.utility.grade||tr('unknown','inconnue')));
+  const pick=r.special&&VTExtremes.kinds[r.special];
+  $('role').textContent=pick?pick.emoji+' '+tr(pick.en,pick.fr):r.utility.excluded?tr('Over your lane limit','Au-delà de votre limite'):
+    isBest?none?tr('Least bad route','Le moins mauvais trajet'):tr('Best route','Meilleur trajet'):tr('Not our pick','Pas notre choix');
+  $('routeName').textContent=label(r,selection);
+  $('routeTime').textContent=minutes(r)+' min · '+tr('arrive ','arrivée ')+VTResult.clock(hour+minutes(r)/60,fr);
+  $('why').innerHTML=(pick?'<li>'+tr(pick.noteEn,pick.noteFr)+'</li>':'')+VTResult.reasons(r,list,preferences,fr)
+    .map(([kind,text])=>'<li style="--c:'+VTResult.kinds[kind].color+'">'+esc(text)+'</li>').join('');
+  $('backToBest').hidden=isBest;$('backToBest').textContent=none?tr('Back to the least bad route','Revenir au moins mauvais trajet'):tr('Back to the best route','Revenir au meilleur trajet');
+  $('others').replaceChildren(...state.routes.map((x,i)=>[x,i]).filter(([x])=>x!==r).map(([x,i])=>{
+    const row=document.createElement('button'),extra=x.special&&VTExtremes.kinds[x.special];
+    row.type='button';row.className='other';
+    const also=(x.also||[]).map(k=>' '+VTExtremes.kinds[k].emoji).join('');
+    const note=extra?tr(extra.noteEn,extra.noteFr):x.utility.excluded?tr('Over your lane limit.','Au-delà de votre limite.'):x===best?none?tr('The least bad route','Le moins mauvais trajet'):tr('The best route','Le meilleur trajet'):VTResult.tradeoff(x,best,fr);
+    row.innerHTML=badge(x)+'<span><b>'+(extra?extra.emoji+' '+tr(extra.en,extra.fr):esc(label(x,i))+also)+'</b><small>'+esc(note)+'</small></span><strong>'+minutes(x)+' min</strong>';
+    row.onclick=()=>chooseRoute(i);
+    return row;
+  }));
+  $('othersTitle').hidden=state.routes.length<2;
   const limited=preferences.gapLimit!=='any';
-  $('limits').hidden=!count||(!limited&&comparison.quickest!==null);
-  $('limits').textContent=(!comparison.quickest?tr('All routes exceed your limits. ','Tous les trajets dépassent vos limites. '):'')+
-    (limited?tr('Maximum mapped stretch without a bike lane','Limite par portion cartographiée sans bande')+' · '+distance(Number(preferences.gapLimit))+'. '+
-      tr('Check unknown stretches before deciding.','Vérifiez les portions inconnues avant de choisir.'):'');
-  // The map deliberately omits overlapping labels. Keep every option within
-  // reach without adding markers over the streets or hiding lower-ranked rides.
-  const strip=$('routeStrip');
-  strip.replaceChildren();strip.hidden=state.routes.length<4;
-  strip.setAttribute('aria-label',tr('Compare time and route score','Comparer les durées et les notes'));
-  $('cards').replaceChildren();
-  state.routes.forEach((r,i)=>{
-    if(!strip.hidden){
-      const option=document.createElement('button');
-      option.type='button';
-      option.setAttribute('aria-haspopup','dialog');
-      option.setAttribute('aria-pressed',String(i===selection));
-      option.setAttribute('aria-label',(i+1)+' · '+name(r,i)+' · '+minutes(r)+' min · '+costText(r));
-      const score=r.utility.score==null?'—':r.utility.score+'/100';
-      option.innerHTML='<b>'+(i+1)+'</b><span>'+minutes(r)+' min</span><strong>'+score+'</strong>';
-      option.onclick=()=>showRoute(i);
-      strip.append(option);
-    }
-    const card=document.createElement('div'),details=document.createElement('button');
-    details.type='button';details.className='routeDetails';
-    card.className='card'+(i===selection?' on':'');
-    card.style.setProperty('--route',r.color);card.style.setProperty('--wash',r.color+'08');
-    details.setAttribute('aria-haspopup','dialog');
-    const pick=r.special&&VTExtremes.kinds[r.special];
-    if(pick)card.classList.add('special');
-    const caption=pick?pick.emoji+' '+tr(pick.en,pick.fr):cardCaption(r,comparison,count)+
-      (r.also||[]).map(k=>' · '+VTExtremes.kinds[k].emoji+' '+tr(VTExtremes.kinds[k].en,VTExtremes.kinds[k].fr)).join('');
-    details.innerHTML='<span class="cardTop"><strong>'+caption+'</strong>'+difference(r,comparison.quickest)+'</span><span class="line"><span class="ordinal">'+(i+1)+'</span>'+esc(name(r,i))+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>'+values(r)+mix(r)+infraSummary(r)+gapSummary(r)+
-      (pick?'<span class="specialNote">'+tr(pick.noteEn,pick.noteFr)+'</span>':'');
-    details.onclick=()=>showRoute(i);
-    card.append(details);
-    const point=VTProfile.reviewPoint(r);
-    if(point)card.append(reviewButton(r,i,point));
-    card.onmouseenter=()=>VTMap.highlight(i);card.onmouseleave=()=>VTMap.highlight(selection);
-    $('cards').append(card);
-  });
+  $('limits').hidden=!limited;
+  $('limits').textContent=!limited?'':(best.utility.excluded?tr('All routes exceed your limit. ','Tous les trajets dépassent votre limite. '):'')+
+    tr('Maximum mapped stretch without a bike lane','Limite par portion cartographiée sans bande')+' · '+distance(Number(preferences.gapLimit))+'. '+
+    tr('Check unknown stretches before deciding.','Vérifiez les portions inconnues avant de choisir.');
+  $('compare').textContent=selecting===2?tr('Cancel','Annuler'):tr('Try a route through a point on the map','Essayer un trajet par un point sur la carte');
+  const G=VTUtility.grades,D=VTUtility.dealbreakers;
+  $('gradeText').innerHTML='<p>'+tr('The grade rates the average kilometre. A path away from cars is an A and a busy road with no lane is an F. Rain, snow and darkness lower it. Time does not change the grade, only which route comes first.',
+      'La cote évalue le kilomètre moyen. Un sentier loin des autos obtient un A et une rue achalandée sans bande un F. La pluie, la neige et la noirceur la font baisser. La durée ne change pas la cote, seulement l’ordre des trajets.')+'</p><p>'+
+    tr('Three things limit a route to a D and put it after the routes that avoid them: more than '+D.long+' m in a row on a busy road with no lane, more than '+D.dark/1000+' km in traffic after dark, or more than '+D.snow/1000+' km not cleared in winter.',
+      'Trois choses limitent un trajet à un D et le placent après ceux qui les évitent : plus de '+D.long+' m de suite sur une rue achalandée sans bande, plus de '+D.dark/1000+' km dans la circulation à la noirceur, ou plus de '+D.snow/1000+' km non déneigés l’hiver.')+'</p><p>'+
+    Object.entries(G).map(([g,min])=>g+' '+(min?min+'+':tr('below ','sous ')+G.D)).join(' · ')+' / 100. <a href="./score.html?lang='+(fr?'fr':'en')+'">'+tr('See the full explanation','Voir l’explication complète')+'</a></p>';
+}
+const small=()=>matchMedia('(max-width:760px)').matches;
+// Show another route: its grade, its reasons and its colours on the map.
+function chooseRoute(i){
+  markRoute(i);VTMap.highlight(i);
+  if(small())$('map').scrollIntoView({block:'start'});else $('results').scrollTop=0;
+}
+// A tap on another route shows it. A tap on the route shown follows it street
+// by street.
+function tapRoute(i,kind,at){
+  if(i!==selection){chooseRoute(i);return}
+  if(at===undefined)return;
+  VTMap.inline();VTMap.inspect(i,at);
 }
 function open(title,html){
   $('subject').textContent=title;$('body').innerHTML=html;
@@ -276,9 +217,9 @@ function open(title,html){
 }
 function markRoute(i){
   VTMap.choose(i);
-  selection=i;state.followRank=false;
-  [...$('routeStrip').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
-  [...$('cards').children].forEach((el,j)=>el.classList.toggle('on',i===j));
+  if(selection!==i){selection=i;renderScoring()}
+  state.followRank=false;
+  drawResult();
 }
 function stressComparison(r,points,expanded){
   if(!points.length)return '';
@@ -314,23 +255,18 @@ function streetNotes(r){
     }).join('')+'<p class="small">Ville de Gatineau · CC BY 4.0 · © OpenStreetMap · '+
     tr('Dec 2026','Déc. 2026')+'</p></section>';
 }
-function showRoute(i,highlight,tapped,expanded=false){
+// Everything about one route, in a window.
+function showRoute(i,highlight,expanded=false){
   const r=state.routes[i];
   if(!r)return;
   markRoute(i);
   VTMap.highlight(i);$('body').style.setProperty('--route',r.color);
-  if(tapped!==undefined){
-    // A tap on a route line follows it street by street on the map.
-    VTMap.inline();
-    VTMap.inspect(i,tapped);
-    return;
-  }
   let inspectAt;
   const points=VTProfile.stressPoints(r);
   const mapLabel=tr('Map of this route only','Carte de ce trajet seulement');
   let content='<div id="routeMap" class="routeMap" role="img" aria-label="'+mapLabel+'"></div>'+
     '<p class="routeKey">'+VTRouteMap.legend(r,!fr)+'</p>'+(r.sidepath?'<p class="specialNote">'+tr('🛤️ The router first drew this ride on the street. VéloTempo asked again through the path beside it, which takes ','🛤️ Le calculateur traçait d’abord ce trajet sur la rue. VéloTempo l’a relancé par la piste qui la longe, ce qui retire ')+distance(r.sidepath.streets)+tr(' off the street.',' de la rue.')+'</p>':'')+(r.special?'<p class="specialNote">'+tr(VTExtremes.kinds[r.special].noteEn,VTExtremes.kinds[r.special].noteFr)+'</p>':'')+
-    values(r)+compareRide(r,VTProfile.comparison(ranked()).quickest);
+    values(r);
   if(r.infra.spans.length){
     const point=VTProfile.reviewPoint(r)||VTProfile.locate(r,VTProfile.middle(r,r.profile.longest[1]||r.infra.spans[0]));
     inspectAt=point.distance;
@@ -345,7 +281,7 @@ function showRoute(i,highlight,tapped,expanded=false){
   if(effect)content+='<p class="tip">'+effect+'</p>';
   content+='<details class="explainer"><summary>'+tr('How is the route scored?','Comment la note est-elle calculée ?')+'</summary>'+costBreakdown(r.utility,r.meters)+'<p>'+scoreHelp()+'</p><p>'+stressHelp()+'</p><p>'+tr('Assumed pace','Allure estimée')+' '+r.utility.pace.toLocaleString(fr?'fr-CA':'en-CA',{maximumFractionDigits:1})+' km/h · '+tr('Crowding','Achalandage')+' '+fieldLabel('crowd',r.utility.crowd)+'</p><p>'+tr('The crowd setting affects only mapped shared paths.','L’achalandage agit seulement sur les sentiers partagés cartographiés.')+'</p></details>';
   if(!state.demo){
-    content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+esc(confirmed[0].label)+' → '+esc(confirmed[1].label)+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
+    content+='<details class="explainer"><summary>'+tr('Trip and export','Trajet et exportation')+'</summary><p>'+ends().map(p=>esc(p.label)).join(' → ')+'</p><p>'+tr('Check access, signs and closures. Each endpoint can be up to 250 m from your selected point.','Vérifiez les accès, les panneaux et les fermetures. Les extrémités du tracé peuvent être à 250 m des points choisis.')+'</p><button id="export">'+tr('Save route as GeoJSON','Enregistrer le trajet en GeoJSON')+'</button></details>';
   }
   content+='<div class="backToMap"><button id="locate">'+tr('View on map','Voir sur la carte')+'</button>';
   content+='</div>';
@@ -420,7 +356,7 @@ async function viaPoint(point){
   render(true);$('compare').disabled=true;
   status(tr('Comparing your route…','Comparaison en cours…'));
   try{
-    const [extra]=await VTRouter.routes(...confirmed,tr('en','fr'),signal,point);
+    const [extra]=await VTRouter.routes(...ends(),tr('en','fr'),signal,point);
     if(signal.aborted)return;
     if(!extra){status(tr('Try another point closer to a street.','Choisir un autre point plus près d’une rue.'));return}
     const isSame=state.routes.some(r=>{
@@ -454,13 +390,39 @@ function warmInfra(){VTInfra.load().catch(()=>{})}
 function infraUnavailable(){
   status(tr('Bike infrastructure data could not load. Check the connection and try again.','Les données des aménagements cyclables n’ont pas pu être chargées. Vérifiez la connexion et réessayez.'));
 }
+// The routes between two points, best paths included, then the picks.
+async function search(a,b,signal,infra){
+  status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
+  const base=await VTRouter.routes(a,b,tr('en','fr'),signal);
+  if(signal.aborted)return null;
+  const progress=count=>status(tr('Checking more routes… ','Recherche en cours… ')+count+' / '+VTAlternatives.limit);
+  const pool=[];
+  const routes=await VTAlternatives.expand(a,b,base,tr('en','fr'),signal,VTMap.cyclingPaths(),progress,pool);
+  if(signal.aborted||!routes.length)return {routes:[],pool};
+  routes.forEach((r,i)=>r.color=colors[i]);
+  await infra;
+  if(signal.aborted)return null;
+  status(tr('Following paths beside streets…','Recherche des pistes le long des rues…'));
+  try{await VTSidepath.follow(routes,a,b,tr('en','fr'),signal,VTMap.cyclingPaths(),preferences.season==='winter'?'winter':'summer')}catch{}
+  return signal.aborted?null:{routes,pool};
+}
+// The 💀 and 🫧 picks need a few more router calls. The ranked routes are
+// already on screen; a new search or another action cancels this part.
+async function findPicks(a,b,signal,note){
+  const {pool,routes}=state;
+  status(tr('Looking for the 💀 and 🫧 picks…','Recherche des choix 💀 et 🫧…'));
+  try{await VTExtremes.search(a,b,tr('en','fr'),signal,{network:VTMap.cyclingPaths(),routes:ranked(),pool})}
+  catch{if(signal.aborted)return}
+  if(signal.aborted||state.pool!==pool)return;
+  status(note);render(true);
+}
 async function find(exampleSearch=false){
-  cancel(true);selection=0;selecting=null;
+  cancel(true);newTrip();selection=0;selecting=null;
   const controller=new AbortController(), signal=controller.signal;
   work=controller;$('submit').disabled=true;
-  let geocoding=true;
+  let geocoding=true,infraFailed=false;
   // Fetch the facility table alongside the address and route lookups.
-  const infra=VTInfra.load();infra.catch(()=>{});
+  const infra=VTInfra.load();infra.catch(()=>{infraFailed=true});
   try{
     state=pending();render();
     for(let i=0;i<2;i++){
@@ -481,35 +443,22 @@ async function find(exampleSearch=false){
       confirmed[i]=items[0];fields[i].value=items[0].label;
     }
     geocoding=false;state=pending();render();
-    status(tr('Finding bike routes…','Calcul des trajets à vélo…'));
-    const base=await VTRouter.routes(...confirmed,tr('en','fr'),signal);
-    if(signal.aborted)return;
-    const progress=count=>status(tr('Checking more routes… ','Recherche en cours… ')+count+' / '+VTAlternatives.limit);
-    const pool=[];
-    const routes=await VTAlternatives.expand(...confirmed,base,tr('en','fr'),signal,VTMap.cyclingPaths(),progress,pool);
-    if(signal.aborted)return;
-    if(!routes.length&&exampleSearch){savedFallback();return}
-    if(!routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
-    routes.forEach((r,i)=>r.color=colors[i]);
-    try{await infra}catch{infraUnavailable();return}
-    if(signal.aborted)return;
-    status(tr('Following paths beside streets…','Recherche des pistes le long des rues…'));
-    try{await VTSidepath.follow(routes,...confirmed,tr('en','fr'),signal)}catch{if(signal.aborted)return}
-    if(signal.aborted)return;
-    state={demo:false,points:state.points,routes,followRank:true,pool};
-    const note=routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'';
+    const found=await search(...confirmed,signal,infra);
+    if(!found)return;
+    if(!found.routes.length&&exampleSearch){savedFallback();return}
+    if(!found.routes.length){status(tr('No bike route found. Try two different points closer to streets.','Aucun trajet trouvé. Essayez deux points différents près des rues.'));return}
+    const inForm=$('plan').contains?.(document.activeElement);
+    state={demo:false,points:state.points,routes:found.routes,followRank:true,pool:found.pool};
+    const note=found.routes.length===1?tr('Only one distinct route found. Try a point on a different street.','Un seul trajet distinct. Essayez un point sur une autre rue.'):'';
     status(note);render();
-    if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'start'});
-    // The 💀 and 🫧 picks need a few more router calls. Show the ranked
-    // routes first; a new search or another action cancels this part.
+    // The form is gone: the keyboard continues from the result.
+    if(inForm)$('title').focus({preventScroll:true});
+    if(small())$('map').scrollIntoView({block:'start'});
     $('submit').disabled=false;
-    status(tr('Looking for the 💀 and 🫧 picks…','Recherche des choix 💀 et 🫧…'));
-    try{await VTExtremes.search(...confirmed,tr('en','fr'),signal,{network:VTMap.cyclingPaths(),routes,pool})}
-    catch(error){if(signal.aborted)return}
-    if(signal.aborted||state.pool!==pool)return;
-    status(note);render(true);
+    await findPicks(...confirmed,signal,note);
   }catch(error){
     if(signal.aborted)return;
+    if(infraFailed){infraUnavailable();return}
     if(exampleSearch){savedFallback();return}
     status(geocoding?tr('Address search unavailable. Pick on the map or enter coordinates.','Recherche indisponible. Choisissez sur la carte ou entrez des coordonnées.'):
       tr('The bike routing service is unavailable. Try again or use the example.','Le calcul est indisponible. Réessayez ou revenez à l’exemple.'));
@@ -517,12 +466,39 @@ async function find(exampleSearch=false){
     if(work===controller){work=null;$('submit').disabled=false}
   }
 }
+function setHour(hour){hours[way]=hour;changePreferences({hour})}
+// Switch between the trip and the ride home. The first switch searches the
+// way back; after that both are ready. The routes shown stay until then.
+async function turn(next){
+  if(next===way)return;
+  cancel();selecting=null;legs[way]={state,selection};
+  const show=leg=>{
+    way=next;state=leg.state;selection=leg.selection;
+    preferences=VTResult.atHour({...preferences,hour:hours[way]});
+    render();
+  };
+  if(legs[next]){show(legs[next]);return}
+  const controller=new AbortController(),signal=controller.signal;
+  work=controller;$('results').setAttribute('aria-busy','true');
+  const [b,a]=ends(),failed=tr('The ride home could not be found. Try again in a moment.','Le retour n’a pas été trouvé. Réessayez dans un instant.');
+  try{
+    const found=await search(a,b,signal,VTInfra.load());
+    if(!found)return;
+    if(!found.routes.length){status(failed);return}
+    show({selection:0,state:{demo:false,points:[a,b].map(p=>[p.lon,p.lat]),routes:found.routes,followRank:true,pool:found.pool}});
+    await findPicks(a,b,signal,'');
+  }catch{
+    if(!signal.aborted)status(failed);
+  }finally{
+    if(work===controller){work=null;$('results').removeAttribute('aria-busy')}
+  }
+}
 $('plan').onsubmit=e=>{e.preventDefault();find()};
 fields.forEach((el,i)=>{
   el.oninput=e=>{
     const redraw=state.demo||state.routes.length||confirmed[i]||selecting!=null;
     cancel();selecting=null;confirmed[i]=null;
-    if(redraw){state=pending();render(true)}
+    if(redraw){newTrip();state=pending();render(true)}
     if(!e.isComposing)suggestions.start(i);
   };
   el.oncompositionend=()=>suggestions.start(i);
@@ -533,7 +509,7 @@ fields.forEach((el,i)=>{
   };
 });
 $('swap').onclick=()=>{
-  cancel();selecting=null;confirmed.reverse();
+  cancel();newTrip();selecting=null;confirmed.reverse();
   [fields[0].value,fields[1].value]=[fields[1].value,fields[0].value];
   state=pending();render();status(tr('Find routes to calculate the reverse trip.','Lancez la recherche pour calculer le retour.'));
 };
@@ -545,7 +521,7 @@ $('pick').onclick=()=>{
     const b=document.createElement('button');b.type='button';b.textContent=s;
     b.onclick=()=>{
       cancel();selecting=i===1?1:0;
-      fields.forEach((el,j)=>{if(j===i||i===2){confirmed[j]=null;el.value=''}});
+      newTrip();fields.forEach((el,j)=>{if(j===i||i===2){confirmed[j]=null;el.value=''}});
       state=pending();render(true);
       $('map').focus({preventScroll:true});
       if(matchMedia('(max-width:760px)').matches)$('map').scrollIntoView({block:'center'});
@@ -555,7 +531,7 @@ $('pick').onclick=()=>{
 };
 $('language').onclick=()=>{
   const street=VTMap.inspectedStreet();
-  cancel();fr=!fr;updateLanguage();if(state.demo)state.routes=examples();render(true);
+  cancel();fr=!fr;updateLanguage();render(true);
   if(street){
     markRoute(street.index);
     VTMap.inspect(street.index,street.at,{frameNote:true});
@@ -566,6 +542,14 @@ $('reset').onclick=()=>{
   examplePoints();
   return find(true);
 };
+$('wayGo').onclick=()=>turn('go');$('wayHome').onclick=()=>turn('home');
+$('hour').onchange=e=>setHour(+e.target.value);
+$('today').onclick=()=>{const open=$('set').hidden;$('set').hidden=!open;$('today').setAttribute('aria-expanded',String(open))};
+$('allSettings').onclick=()=>editPreferences();
+$('details').onclick=()=>showRoute(selection);
+$('backToBest').onclick=()=>{chooseRoute(0);$('title').focus({preventScroll:true})};
+$('edit').onclick=()=>{cancel();selecting=null;editing=true;render(true);fields[1].focus()};
+$('backToRoutes').onclick=()=>{suggestions.close();editing=false;drawResult();VTMap.highlight(selection);$('title').focus({preventScroll:true})};
 $('info').onclick=$('how').onclick=privacy;
 $('close').onclick=()=>$('drawer').close();
 $('drawer').onclick=e=>{if(e.target===$('drawer')){
@@ -587,10 +571,12 @@ updateLanguage();
       return;
     }
     reset();
-    if(scene==='density')showRoute(route??2,undefined,undefined,true);
+    // The links number the saved routes, whatever their rank.
+    const at=state.routes.findIndex(r=>r.example===(route??2));
+    if(scene==='density')showRoute(at,undefined,true);
     else if(scene==='gap'&&route!=null){
-      const point=state.routes[route]&&VTProfile.reviewPoint(state.routes[route]);
-      if(point?.span.kind===2)reviewOnMap(route,point);
+      const point=VTProfile.reviewPoint(state.routes[at]);
+      if(point?.span.kind===2)reviewOnMap(at,point);
     }
   };
   if(!saved||VTInfra.loaded())open();

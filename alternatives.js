@@ -5,7 +5,12 @@ const VTAlternatives = (() => {
   const corridors = [
     {lat:45.46721, lon:-75.69943, name:'Saint-Antoine'},
     // Through path on the saved public trace, beyond the short out-and-back.
-    {lat:45.462239, lon:-75.683728, name:'Jacques-Cartier'},
+    // From Montée Paiement, a paved path runs past the Tecumseh golf course to
+    // rue Jacques-Cartier (OSM 162964630, 1333653013, 428762574). The router
+    // alone takes boulevard de la Cité, in traffic, to save two minutes.
+    // Points are listed north to south.
+    {lat:45.462239, lon:-75.683728, name:'Jacques-Cartier',
+      through:[{lat:45.480237,lon:-75.673762,radius:15},{lat:45.4670725,lon:-75.6785323,radius:15}]},
     {lat:45.46294, lon:-75.72570, name:'Lac-Leamy'}
   ];
   // Through vertices in the published cycling data. Try the Rapibus path
@@ -204,6 +209,8 @@ const VTAlternatives = (() => {
         if (!near(line,project([c.lon,c.lat]),65)) continue;
         if (c.name==='Saint-Antoine' &&
             !copy.steps.some(s=>/\b(?:saint|st)[.\s‐‑–-]*antoine\b/i.test(s.name))) continue;
+        // The path past the golf course takes the name from a street version.
+        if(Array.isArray(c))for(const r of kept)if(r.corridor===c.name)delete r.corridor;
         copy.corridor=c.name;
         break;
       }
@@ -217,7 +224,16 @@ const VTAlternatives = (() => {
     if (!kept.length) return [];
     if (kept.length<limit && paths[0].length>=300) {
       function* probes(){
-        yield* specials;
+        for(const c of specials){
+          if(c.through){
+            const way=start.lat>end.lat?c.through:c.through.slice().reverse();
+            const direct=dist(a,project([c.lon,c.lat]))+dist(project([c.lon,c.lat]),b);
+            const long=[a,...way.map(p=>project([p.lon,p.lat])),b].reduce((m,p,i,all)=>i?m+dist(all[i-1],p):0,0);
+            // Only for trips that start or end near it; others go straight there.
+            if(long<=direct*1.35)yield Object.assign(way.slice(),{name:c.name,lat:c.lat,lon:c.lon});
+          }
+          yield c;
+        }
         if(specials.length)yield* crossings;
         const coords=kept[0].coordinates,first=coords[0],last=coords[coords.length-1];
         for(const [u,v,...vertices] of localOptions){

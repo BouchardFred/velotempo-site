@@ -160,6 +160,17 @@ const VTInfra=(()=>{
     if(code===4)return k>=1&&k<=4||k===7?k:0;
     return 0;
   }
+  // The longest run on a level-4 street with no lane. A break of up to 60 m,
+  // such as a crossing, does not end it. Where no data says whether there is
+  // a lane, the distance is not counted but does not end the run either.
+  function busyRun(sections){
+    let run=0,longest=0,rest=0;
+    for(const s of sections){
+      if(s.code===4&&s.sub!==2&&s.level===4){run+=s.meters;rest=0;longest=Math.max(longest,run)}
+      else if(!(s.code===0&&(s.level||s.assumed)===4)&&(rest+=s.meters)>60)run=0;
+    }
+    return longest;
+  }
   function analyze(r,getCode,season='summer'){
     getCode??=codeFor(season);
     const pts=r.coordinates, spans=[], sections=[], offsets=[0], totals=kinds.map(()=>0), byCode=types.map(()=>0);
@@ -185,13 +196,49 @@ const VTInfra=(()=>{
       if(last&&last.kind===kind){last.to=i;last.meters+=m}
       else spans.push({from:i-1,to:i,kind,meters:m});
     }
+    // A gap in the data must not make a route look calmer. A stretch of street
+    // with no recorded level takes the busier level of the known street
+    // stretches it touches on this route (across a crossing of up to 60 m).
+    // The section keeps level 0, so the gap stays visible. An unnamed stretch
+    // (a parking lot, a driveway) does not continue the street beside it: it
+    // keeps the usual price of an unknown street.
+    const ways=[];let walked=0;
+    for(const s of r.steps||[])ways.push([walked,walked+=s.meters||0,!!s.name]);
+    const stretch=walked/(length||1);let begun=0;
+    for(const s of sections){s.at=begun;begun+=s.meters}
+    const named=s=>{
+      if(!walked)return true;
+      const from=s.at*stretch,to=(s.at+s.meters)*stretch;let m=0;
+      for(const [u,v,name] of ways)if(name)m+=Math.max(0,Math.min(v,to)-Math.max(u,from));
+      return m>=(to-from)/2;
+    };
+    const street=s=>s&&(s.code===0||s.code===3||s.code===4);
+    sections.forEach((s,i)=>{
+      if(s.level||!street(s)||!named(s))return;
+      const known=step=>{
+        for(let j=i+step;sections[j];j+=step){
+          const n=sections[j];
+          if(street(n)){if(n.level)return n.level}
+          else if(n.code!==5||n.meters>60)return 0;
+        }
+        return 0;
+      };
+      const level=Math.max(known(-1),known(1));
+      if(!level)return;
+      s.assumed=level;
+      const from=s.code+'.0.'+s.sub,to=s.code+'.'+level+'.'+s.sub;
+      byPiece[from]-=s.meters;if(byPiece[from]<1e-6)delete byPiece[from];
+      byPiece[to]=(byPiece[to]||0)+s.meters;
+    });
+    for(const s of sections)delete s.at;
+    const busy=busyRun(sections);
     const scale=length?r.meters/length:1;
     if(!length){byCode[0]=byLevel[0][0]=byRide[0]=totals[4]=r.meters;byPiece['0.0.0']=r.meters}
     for(const k in byPiece)byPiece[k]*=scale;
     for(const section of sections)section.meters*=scale;
     for(const s of spans)s.meters*=scale;
-    return {spans,sections,byRide:byRide.map(n=>n*scale),byPiece,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale};
+    return {spans,sections,byRide:byRide.map(n=>n*scale),byPiece,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale,busy:busy*scale};
   }
-  return {kinds,types,rides,rideOf,levelPairs,analyze,decode,load,loaded,codeFor,levelFor,kindFor};
+  return {kinds,types,rides,rideOf,levelPairs,analyze,busyRun,decode,load,loaded,codeFor,levelFor,kindFor};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;

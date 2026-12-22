@@ -1,15 +1,11 @@
-/* The official cycling network on the planner map, by kind of riding or by
-   score. The kinds and the score are the route model's own (VTInfra.rides,
+/* The official cycling network on the planner map, by kind of riding, or by
+   winter clearing. A tap gives a line's score for 1 km. The kinds and the score are the route model's own (VTInfra.rides,
    VTUtility.perKm and safetyScore for 1 km under the current conditions), so
    the map and the route scores agree. */
 const VTNetView=(()=>{
   // Planner facility codes (VTInfra.types slots) for each inventory type.
   const codes={'Sentier polyvalent':2,'Piste polyvalente':2,'Piste cyclable':1,'Sentier divisé':1,
     'Bande cyclable':3,'Piste cyclable sur rue':1,'Accotement asphalté':4,'Chaussée désignée':4,'Jointure':2};
-  const bands=[
-    [80,'#0a7a55','80–100'],[60,'#4d9a3c','60–79'],[40,'#d58a0b','40–59'],[0,'#c43d4b','0–39']
-  ];
-  const band=q=>q==null?[null,'#7d8c94','—']:bands.find(([min])=>q>=min);
   const connector='#596e82';
   let paths=[],visible=[];
   const isConnector=path=>VTNetwork.kinds[path.kind].fr==='Jointure';
@@ -62,12 +58,8 @@ const VTNetView=(()=>{
       return {...p,box:[w,s,e,n]};
     });
   }
-  function style(path,mode,settings){
-    const c=code(path,settings.season),lost=c!==code(path,'summer');
-    if(mode==='scores'){
-      const q=comfort(path,settings);
-      return {key:'s'+q+(lost?'w':''),color:band(q)[1],dash:lost||q==null?'3 4':'',q,c};
-    }
+  function style(path,settings){
+    const c=code(path,settings.season);
     if(settings.season==='winter'){
       const w=winterOf(path),st=winterStyles[w];
       return {key:'w'+w,color:st.color,dash:st.dash,c};
@@ -76,7 +68,7 @@ const VTNetView=(()=>{
     return {key:'g'+g,color:categories[g].color,dash:g===5?'2 3':'',c};
   }
   // One SVG path per style keeps tens of thousands of segments cheap.
-  function draw(svg,pix,view,mode,settings,zoom){
+  function draw(svg,pix,view,settings,zoom){
     const [west,north]=view.degrees([0,0]),[east,south]=view.degrees([view.w,view.h]);
     const buckets=new Map();
     visible=[];
@@ -84,7 +76,7 @@ const VTNetView=(()=>{
     for(const p of paths){
       const [w,s,e,n]=p.box;
       if(e<west||w>east||n<south||s>north)continue;
-      const st=style(p,mode,settings);
+      const st=style(p,settings);
       let d='',last=null;const pts=[];
       for(const c of p.coordinates){
         const q=pix(c);
@@ -121,18 +113,10 @@ const VTNetView=(()=>{
     return g.emoji+' '+(fr?g.fr:g.en)+detail+(v.p.level?' · '+t('level ','niveau ')+v.p.level:'')+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
       (q==null?'':' · '+t('Score ','Note ')+q+'/100');
   }
-  // Legend: the map's categories (summer) or winter clearing, or score bands
-  // with a few kinds of riding for scale.
-  function legend(mode,settings,fr){
-    const t=(en,f)=>fr?f:en,swatch=(color,dash)=>'<i style="--tone:'+color+(dash?';background:repeating-linear-gradient(90deg,'+color+' 0 4px,transparent 4px 7px)':'')+'"></i>';
-    const R=VTInfra.rides,lang=fr?'fr':'en';
-    if(mode==='scores'){
-      const at=(code,level,sub)=>VTUtility.safetyScore(VTUtility.perKm(code,level,settings,sub),1000);
-      return bands.map(([,color,label])=>'<span>'+swatch(color)+label+'</span>').join('')+
-        '<small>'+t('Safety score for 1 km','Note de sécurité sur 1 km')+' · '+R[1].emoji+' '+at(2,0,0)+' · '+R[2].emoji+' '+at(2,0,5)+
-        ' · '+R[4].emoji+' '+at(3,2,0)+' · '+R[8].emoji+' '+at(4,3,0)+
-        (settings.season==='winter'?' · '+R[10].emoji+' '+at(6,0,0):'')+'</small>';
-    }
+  // Legend: the map's categories, or winter clearing.
+  function legend(settings,fr){
+    const swatch=(color,dash)=>'<i style="--tone:'+color+(dash?';background:repeating-linear-gradient(90deg,'+color+' 0 4px,transparent 4px 7px)':'')+'"></i>';
+    const lang=fr?'fr':'en';
     if(settings.season==='winter'){
       const used=new Set(paths.map(winterOf));
       return winterStyles.map((w,i)=>used.has(i)?'<span>'+swatch(w.color,!!w.dash)+w.emoji+' '+w[lang]+'</span>':'').join('');

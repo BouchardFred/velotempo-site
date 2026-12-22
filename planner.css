@@ -21,36 +21,33 @@ nav{height:66px}
 #map:has(#hint:not([hidden])) #legend{display:none}
 #caption{font-size:.71rem;background:#fffffff0}
 .tag{font-size:.84rem;padding:5px 9px 5px 5px;display:flex;align-items:center;gap:6px;border:1px solid #ffffff;border-radius:23px;color:var(--ink);box-shadow:0 1px 3px #18363c3d,0 4px 13px #163d3c20}
-.tag b,.ordinal{display:inline-grid;place-items:center;border-radius:50%;background:var(--route);color:#fff;width:21px;height:21px;font-size:.8rem;font-weight:700;flex-shrink:0}
-.tag.sel b,.tag:hover b{background:white;color:var(--route)}
 .pin{background:var(--ink);border-width:2px}.pin.end{border-color:var(--ink)}
 #controls{top:17px}
 #results{padding-top:23px}#title{font-size:1.42rem}.heading{margin-bottom:15px}
-#cards{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}
-.card{gap:12px;padding:18px 20px;border-radius:14px;color:var(--ink)}
-.card.on,.card:hover{border-color:#00745c;background:#f7fcfa;box-shadow:inset 0 0 0 .5px #00745c}
 .line{letter-spacing:-.025em;font-size:1.04rem}.line:before{content:none}.line svg{width:16px}
-.ordinal{background:var(--ink);width:23px;height:23px}
-body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordinal{background:var(--route)}
 .values{width:100%;gap:10px;font-variant-numeric:tabular-nums}
 .values b{font-size:1.5rem;font-weight:650}
 .values span{border:none;padding:0;font-size:.93rem}
 .score{font-style:normal;font-size:.81rem;margin-left:auto;text-align:right;color:#0d5c4b;font-weight:650}
 .score.excluded{color:#983e08}
-.desc{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;font-size:.85rem;width:100%;color:#52656c}
-.desc strong{font-weight:600;color:#135d4c}
 .mix{width:100%;height:8px;border-radius:4px;overflow:hidden;display:flex;gap:2px}
 .mix i{min-width:2px}
-#tradeoff{font-size:.94rem;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere;text-wrap:pretty}
-#tradeoff span{display:inline-block;max-width:100%}
-#tradeoff small{display:block;font-size:.88rem;color:var(--soft)}
 .score.unmapped{color:var(--soft)}
-#scoreHelp{margin-top:16px;color:var(--soft);font-size:.88rem;line-height:1.5}
 #scoring{width:var(--page);margin:28px auto 0;border-top:1px solid var(--rule);line-height:1.55}
 #scoring summary{padding:14px 0;cursor:pointer;color:var(--brand);font-weight:650}
 #scoringBody{max-width:46rem;padding-bottom:12px}
 #scoringBody h3{font-size:1rem;margin:20px 0 4px}
 #scoringBody p{margin:6px 0}
+#scoringBody{--bg:#fff;--time:#9fb0b3;--stress:#f08a24;--risk:#8c2f5f;--other:#35566b}
+#scoringBody .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;margin:6px 0 8px}
+#scoringBody .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+#scoringBody .bar{display:flex;height:22px;border-radius:5px;overflow:hidden}#scoringBody .bar i{background:var(--c);flex:none;font-style:normal}
+#scoringBody .sum>div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:end}#scoringBody .sum .bar{grid-column:1/-1;grid-row:2;height:34px}#scoringBody .sum .bar i{display:grid;place-items:center;color:#fff;font-size:.82rem;font-weight:600;overflow:hidden}#scoringBody .sum .bar i.d{color:var(--ink)}
+#scoringBody .sum strong{font-size:1.3rem;text-align:right}#scoringBody .sum small{display:block;font-size:.8rem;font-weight:500;color:var(--soft)}
+#scoringBody .mini{display:grid;grid-template-columns:1fr auto;gap:3px 12px;border-top:1px solid var(--rule);padding:8px 0;font-size:.95rem}#scoringBody .mini .bar{grid-column:1/-1;grid-row:2;height:18px}
+#scoringBody .eq{font:400 1.25rem/1.5 "STIX Two Text",Cambria,Georgia,serif}#scoringBody .eq span{display:inline-block;white-space:nowrap}#scoringBody .eq sup{font-size:.68em;line-height:0}
+#scoringBody .plot{display:block;width:100%;height:270px}#scoringBody .plot text{font-size:13px;fill:var(--ink)}#scoringBody .plot .ax{fill:var(--soft)}
+#scoringBody .scoringMore{margin:18px 0}#scoringBody .scoringMore a{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--ink);color:#fff;font-weight:650;text-decoration:none}#scoringBody .scoringMore a:hover{background:var(--brand)}
 #scoringBody .scoringNow{color:var(--soft);font-size:.92rem}
 #scoringBody button{color:var(--brand);font-weight:600;text-decoration:underline}
 .scoringTable{width:100%;max-width:34rem;border-collapse:collapse;font-size:.92rem;margin:8px 0}
@@ -69,44 +66,25 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 .explainer{font-size:.9rem}.explainer summary{margin-bottom:8px}
 .backToMap{display:flex;align-items:center;gap:18px;margin-top:16px;font-size:.93rem}
 #body #locate{text-decoration:none;background:var(--green);color:white;padding:11px 18px;border-radius:10px}
-@media(max-width:1040px){#cards{gap:10px}.card{padding:15px}.values{gap:7px}.score{font-size:.8rem}}
-@media(max-width:920px){#cards{grid-template-columns:1fr}.card{gap:10px}#plan{padding:18px}}
+@media(max-width:1040px){.values{gap:7px}.score{font-size:.8rem}}
+@media(max-width:920px){#plan{padding:18px}}
 @media(max-width:760px){
  nav{height:57px}#workspace{min-height:0;background:#fff}#plan{padding:13px 0;margin:0 auto}
  .fields label{height:45px}.formtools{margin:3px 0 5px}
  #map{background:#edf1f1}
  #legend{font-size:.76rem;gap:7px 12px;padding:9px;width:max-content;max-width:calc(100% - 18px);bottom:25px}
  .key{width:15px}
- .tag{font-size:.76rem;gap:4px;padding:4px 7px 4px 4px}.tag b{width:18px;height:18px;font-size:.73rem}
- #results{padding-top:17px}#title{font-size:1.3rem}.heading{margin-bottom:12px}
- #note,.desc{font-size:.82rem}.category{font-size:.86rem;grid-template-columns:1fr 68px 48px}
+ .tag{font-size:.76rem;gap:4px;padding:4px 7px 4px 4px}
+ #results{padding-top:17px}#title{font-size:1.3rem}.heading{margin-bottom:12px}.category{font-size:.86rem;grid-template-columns:1fr 68px 48px}
  #body .score{font-size:.82rem}
 }
 @media(max-width:370px){#viewMode{left:43%}#viewMode button{padding-inline:10px}.category{font-size:.78rem}.category span:first-child{white-space:normal}.backToMap{gap:11px}}
 #tiles img{filter:saturate(.53) contrast(.88) brightness(1.07)}
 @media(max-width:760px){#plan{box-shadow:none;border-radius:0}}
-
 /* Compare the same two measures across all three cards. */
-.card{gap:10px}
-.cardTop,.noLane{font-size:.88rem;line-height:1.4}
-.cardTop{display:flex;align-items:center;gap:10px;width:100%;color:var(--green);justify-content:space-between}
-.cardTop strong{font-weight:600}
-.timeDelta{font-variant-numeric:tabular-nums;color:var(--soft)}
-.noLane{color:var(--ink);font-weight:500;margin-top:-4px}
-.routeDetails{display:flex;flex-direction:column;gap:inherit;text-align:left;align-items:stretch;width:100%;flex:1;color:var(--ink)}
-.reviewSpan{display:flex;align-items:center;gap:9px;border-top:1px solid var(--rule);padding-top:10px;min-height:55px;text-align:left;line-height:1.32;font-size:.88rem;width:100%}
-.reviewSpan strong{font-weight:650;text-wrap:balance}
-.reviewLength{white-space:nowrap;font-variant-numeric:tabular-nums}
-.reviewSpan small{display:block;font-size:.83rem;color:var(--soft);margin-top:2px;overflow-wrap:anywhere}
-.reviewSpan .key{width:10px;height:10px;flex:none}
-.reviewMap{display:flex;align-items:center;gap:3px;color:var(--brand);font-weight:600;margin-left:auto;font-size:.84rem}
-.reviewMap svg{height:17px;width:17px}
-.reviewSpan:hover .reviewMap,.reviewSpan:focus-visible .reviewMap{text-decoration:underline;text-underline-offset:3px}
-.card:has(.excluded) .cardTop{color:#983e08}
-#limits,.limitNote{margin-top:12px;font-size:.94rem;color:#803f17;line-height:1.45}
+#limits{margin-top:12px;font-size:.94rem;color:#803f17;line-height:1.45}
 .limitHint{display:block;margin-top:5px;font-size:.87rem;color:var(--soft)}
 .weatherHint{margin:10px 0 16px}
-.rideDelta{font-size:.96rem}
 #body .category{width:100%;text-decoration:none;font-weight:400;color:var(--ink);min-height:42px}
 #body .category:hover{background:#edf6f2}
 #body .category span:first-child{color:var(--green);font-weight:550}
@@ -169,7 +147,6 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 #progress{font-variant-numeric:tabular-nums}
 #scrub:focus-visible{outline-offset:-1px;outline-width:2px;border-radius:6px}
 #body .category span:first-child{text-align:left}
-.rideDelta small{display:block;margin-top:5px;font-size:.88rem;color:var(--soft)}
 @media(max-width:540px){
   .inspectText{min-height:36px}
   .inspectTop b{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
@@ -190,7 +167,6 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
   .inspectTop b{font-size:.875rem}
   .inspectTop button{white-space:normal;line-height:1.2;flex:0 0 84px}
 }
-
 /* Address suggestions share the active field's full width. */
 .fields:has(#origin[aria-expanded=true]) .swap{visibility:hidden}
 #suggestions{position:absolute;left:0;right:0;z-index:4;overflow:hidden;background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 7px 24px #142f3426,0 1px 4px #142f340d}
@@ -205,7 +181,6 @@ body:has(#routeView[aria-pressed=true]):has(#colorView[aria-pressed=true]) .ordi
 @media(hover:hover){#places [role=option]:hover{background:#eef7f4}}
 #lookupStatus:not(.visuallyHidden){padding:13px 15px}
 #lookupStatus.visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-
 /* The map can fill the viewport on mobile browsers without a fullscreen API. */
 body:has(#workspace.mapLarge){overflow:hidden}
 #workspace.mapLarge{position:fixed;inset:0;z-index:10;display:block;min-height:0;height:100dvh;border:none}
@@ -269,13 +244,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
 @media(max-width:760px){
  #results{padding-block:20px 24px}
  #results .heading{gap:4px;margin-bottom:15px}
- #cards{gap:12px}
- #cards .card{padding:15px 16px;gap:10px}
- #cards .card .line{letter-spacing:-.02em}
- .card .line,.card .cardTop{overflow-wrap:anywhere}
- .card .ordinal{flex-shrink:0}
- #cards .card .values{gap:8px}
- .card .values b{font-size:1.35rem}
  #body .values{gap:7px}
  #body .category{min-height:44px}
  #body #explore{flex-wrap:wrap}
@@ -291,12 +259,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
  #viewMode{left:calc(50% - 17px)}
  #viewMode button{padding-inline:10px;font-size:.8rem}
  #caption{font-size:.65rem;padding-inline:5px}
-}
-@media(max-width:400px){
- #cards .card{padding:13px}
- .card .desc{gap:4px 8px}
- .card .values span,.card .score{font-size:.79rem}
- .card .noLane{font-size:.84rem}
 }
 @media(min-width:401px){#settings .shortSettings{display:none}}
 /* Keep both the planner and the map in reach on a sideways phone. */
@@ -318,7 +280,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
  #workspace:not(.mapLarge) .inspectNav button{min-height:35px}
  #viewMode button{padding-inline:9px}
  .tag{font-size:.76rem;padding:4px 7px 4px 4px;gap:4px}
- .tag b{width:18px;height:18px;font-size:.73rem}
 }
 @media(max-height:500px) and (orientation:landscape){
  #workspace.mapLarge #controls{top:8px;right:8px;gap:5px}
@@ -335,7 +296,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
  #plan #settings,#plan #submit,.muted{font-size:.78rem}
  #plan #settings{gap:4px}
 }
-
 /* The same map can show either the cycling inventory or a planned ride. */
 #netKey,#routeLayer,#netStatus,#netTip{
  position:absolute;left:var(--mid);transform:translateX(-50%);
@@ -344,17 +304,17 @@ body:has(#workspace.mapLarge){overflow:hidden}
  font-size:.83rem;cursor:default
 }
 #netKey:not([hidden]),#routeLayer:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:5px;gap:2px}
-#netKey button,#routeKey button,#netStatus button{
+#netKey button,#netStatus button{
  min-height:33px;display:inline-flex;align-items:center;gap:6px;border-radius:9px;
  font-weight:600;padding:4px 9px;white-space:nowrap;touch-action:manipulation
 }
 #netKey i,.netRow i{display:inline-block;width:17px;height:5px;border-radius:4px;background:var(--tone);flex-shrink:0}
 #netKey button:nth-last-child(2) i{background:repeating-linear-gradient(90deg,var(--tone) 0 4px,transparent 4px 6px)}
-#netKey button:hover,#netKey button[aria-pressed=true],#routeKey button:hover{background:#e8f3ef}
+#netKey button:hover,#netKey button[aria-pressed=true]{background:#e8f3ef}
 #netKey button[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--tone)}
 #netKey button.dim:not(:hover){color:#56676c}
 #netKey .dim i{opacity:.5}
-#netKey .explain,#routeKey button,#netStatus button{background:#edf5f3;color:var(--brand)}
+#netKey .explain,#netStatus button{background:#edf5f3;color:var(--brand)}
 #netKey .explain{border-radius:50%;width:32px;justify-content:center;font-size:1rem}
 #netStatus{bottom:46%;text-align:center;padding:9px 12px;font-weight:550}
 #netStatus button{margin-left:8px}
@@ -367,7 +327,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
 }
 #tags .pathBadge:hover,#tags .pathBadge:focus-visible{outline:3px solid var(--ink);z-index:2}
 #routeLayer #legend{position:static;transform:none;border:0;box-shadow:none;padding:4px 9px}
-#routeKey button[aria-pressed=true]{display:none}
 #map.placing :is(#netKey,#routeLayer){display:none}
 #map:not(.placing):has(#netKey:not([hidden])) #hint{top:68px;bottom:auto}
 #networkInfo{width:var(--page);margin:auto;padding:23px 0 22px;border-bottom:1px solid var(--rule)}
@@ -399,7 +358,7 @@ body:has(#workspace.mapLarge){overflow:hidden}
 @media(max-width:990px),(max-height:500px){
  #viewMode button{padding-inline:10px;font-size:.84rem}
  #netKey,#routeLayer{font-size:.76rem;bottom:24px;max-width:var(--available)}
- #netKey button,#routeKey button{padding:4px 7px;min-height:31px}
+ #netKey button{padding:4px 7px;min-height:31px}
  #netKey i{width:14px}
  #routeLayer #legend{font-size:.75rem;gap:4px 10px;padding:4px}
 }
@@ -415,7 +374,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
  #netKey .explain{width:30px}
  #viewMode{left:calc(50% - 19px)}
  #viewMode button{padding-inline:10px;font-size:.82rem}
- #routeKey button{padding-block:3px}
 }
 @media(max-width:359px),(max-width:700px) and (max-height:500px){
  #viewMode{left:calc(50% - 26px)}
@@ -425,7 +383,6 @@ body:has(#workspace.mapLarge){overflow:hidden}
  .netSummary b{font-size:1rem}
  #body .netDetail .netRow{font-size:.86rem}
 }
-
 /* One planner header and a local ride manager. */
 body #vtHeader[data-page=planner] nav{display:flex;align-items:center;gap:16px;height:64px;width:var(--page)}
 body #vtHeader[data-page=planner] .vtLinks{display:flex;width:auto;height:auto;margin-left:auto;border:none}
@@ -518,7 +475,6 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 @media(min-width:761px) and (max-width:800px){#workspace:not(.mapLarge) #map{height:auto}}
 @media(max-width:500px),(max-height:500px){
  #routeLayer:not([hidden]){font-size:.745rem;padding:6px;gap:4px 10px}
- #routeKey button{min-height:28px}
  #netKey.byScore .explain{padding-inline:7px;font-size:.77rem}
  #netKey.byScore button:not(.explain){padding-inline:4px}
  #netKey i{width:13px}
@@ -613,7 +569,6 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  .trialScore{padding:12px}
  .trialScore b{font-size:1.21rem}
 }
-
 @media(max-height:500px) and (orientation:landscape){
  #segment{padding-top:6px;scroll-margin-top:0!important}
  #segment .segmentHead{margin-bottom:4px}
@@ -621,7 +576,6 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  #laneOptions button{padding:5px 9px;min-height:34px}
  #segment #stage{height:clamp(200px,calc(100svh - 122px),310px)}
 }
-
 /* Compare close lines before leaving the map for a 3D preview. */
 #pathChoices{font-size:.94rem;line-height:1.35}
 #body #pathChoices p{margin:0 0 10px}
@@ -638,21 +592,6 @@ body #vtHeader #myRides:hover{background:#dcefe8}
  #body .pathChoice{grid-template-columns:42px 1fr auto;padding:8px 0;gap:7px;font-size:.89rem}
  .pathChoice b,#pathChoices small{font-size:.79rem}
 }
-#routeStrip:not([hidden]){display:flex;gap:6px;margin:0 0 16px;font-variant-numeric:tabular-nums}
-#routeStrip button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 0;min-width:0;min-height:48px;padding:6px 2px;border-radius:11px;border:1px solid #c6d9d4;background:white;font-size:.94rem}
-#routeStrip button[aria-pressed=true],#routeStrip button:hover{border-color:var(--green);background:#eef9f5}
-#routeStrip b{display:grid;place-items:center;border-radius:50%;color:white;background:var(--ink);width:22px;height:22px;font-size:.82rem}
-#routeStrip [aria-pressed=true] b{background:var(--green)}
-#routeStrip strong{color:var(--green);font-size:.84rem}
-@media(max-width:900px){
- #routeStrip{gap:4px}
- #routeStrip button{flex-direction:column;gap:3px;font-size:.84rem;line-height:1.2}
- #routeStrip strong{font-size:.78rem}
-}
-@media(max-width:370px){
- #routeStrip button,#routeStrip strong{font-size:.75rem}
-}
-
 /* One-kilometre comfort, then the contribution of the distance actually ridden. */
 #stretch small,.exposure small{display:block;color:#455f59;font-size:.82rem;font-weight:400}
 .exposure{margin:12px 0;font-size:.91rem}
@@ -731,12 +670,10 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 #countVariance{margin:0;width:19px;height:19px;accent-color:var(--green)}
 #driveRoute:focus-visible{outline:3px solid #2781cf;outline-offset:2px}
 @media(max-width:680px){#driveControls:not([hidden]){margin:0 11px 3px}}
-
 /* Official network legend: types, or comfort bands with each type's rating. */
 #netKey span{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;white-space:nowrap;font-weight:600}
 #netKey small{flex-basis:100%;text-align:center;color:var(--soft);font-size:.75rem;padding:0 8px 4px}
 #netTip{white-space:normal;max-width:min(320px,80%);text-align:center}
-
 /* Quick conditions under the map controls. */
 #conditions{position:absolute;right:16px;top:224px;display:grid;justify-items:end;gap:6px;user-select:none;z-index:4}
 #condToggle{display:inline-flex;align-items:center;gap:7px;background:white;border:1px solid #1932351a;border-radius:13px;box-shadow:0 2px 8px #152e3421,0 1px 2px #152e3412;padding:8px 12px;font-weight:650;font-size:.84rem;color:var(--ink);touch-action:manipulation}
@@ -752,12 +689,14 @@ body #vtHeader #myRides:hover{background:#dcefe8}
 .condRow button[aria-pressed=false]:hover{background:#dfeae7;color:var(--ink)}
 #map.placing #conditions{display:none}
 @media(max-width:760px),(max-height:500px) and (orientation:landscape){#conditions{top:auto;bottom:122px;right:10px}.condRow button{padding:5px 7px}}
-
+/* On a laptop the map is short: a compact panel ends above the legend. */
+@media(min-width:761px) and (max-height:980px){#condPanel{gap:2px;padding:4px 5px}.condRow>div{padding:1px}.condRow button{min-height:25px;padding:2px 7px}}
+/* Four bikes need the width: the row names stay for screen readers. */
+@media(max-width:385px){.condRow{grid-template-columns:auto}.condRow>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:345px){#conditions{bottom:130px}#condPanel{gap:2px;padding:4px 5px}.condRow button{min-height:26px;padding:3px 6px}}
 /* The 💀 and 🫧 picks sit after the ranked routes. */
-.card.special{border-style:dashed}
 .specialNote{display:block;font-size:.8rem;line-height:1.35;color:var(--soft);margin-top:8px}
 p.specialNote{margin:0 0 12px}
-
 /* The route window's own map: only the selected route. */
 .routeMap{position:relative;height:250px;margin:0 0 6px;border-radius:12px;overflow:hidden;background:#eef0e9;border:1px solid var(--rule)}
 .routeMap .routeTiles img{position:absolute;max-width:none;user-select:none}

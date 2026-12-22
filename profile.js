@@ -1244,6 +1244,1754 @@ const VTProfile=(()=>{
   ];
   const gardenSouth=gardenNorth.slice().reverse();
   const streetsReviewed=[
+    // Rue P.-Labine from Main to Davidson Est and back.
+    {id:'labine-main-out',street:"Rue P.-Labine",points:[
+      [-75.653124,45.502956],[-75.653027,45.502964],[-75.651689,45.503066],
+      [-75.651316,45.503092],[-75.650915,45.503121],[-75.650745,45.503133],
+      [-75.650658,45.503139]
+    ],
+     en:["Leaving Main","The bike lanes follow Main. On P.-Labine, watch for vehicles entering from the left near the park and from F.-Béland on the right."],
+     fr:["En quittant Main","Les bandes cyclables suivent la rue Main. Sur P.-Labine, surveillez les véhicules qui arrivent à gauche près du parc et à droite par F.-Béland."]},
+    {id:'labine-main-back',street:"Rue P.-Labine",points:[
+      [-75.650658,45.503139],[-75.650745,45.503133],[-75.650915,45.503121],
+      [-75.651316,45.503092],[-75.651689,45.503066],[-75.653027,45.502964],
+      [-75.653124,45.502956]
+    ],
+     en:["Along the park toward Main","The park is on your right. The crossing at the end of the block spans P.-Labine just before the bike lanes on Main."],
+     fr:["Le long du parc vers Main","Le parc est à droite. Au bout du tronçon, le passage traverse P.-Labine juste avant les bandes cyclables de la rue Main."]},
+    {id:'labine-beland-out',street:"Rue P.-Labine",points:[
+      [-75.650658,45.503139],[-75.650583,45.50315],[-75.650486,45.503165],
+      [-75.650164,45.503219],[-75.649759,45.50328],[-75.649666,45.503299]
+    ],
+     en:["F.-Béland to R.-Rollin","F.-Béland is on your right. The first of two junctions with R.-Rollin is ahead on the left."],
+     fr:["De F.-Béland à R.-Rollin","F.-Béland est à droite. La première des deux intersections avec R.-Rollin se trouve un peu plus loin à gauche."]},
+    {id:'labine-beland-back',street:"Rue P.-Labine",points:[
+      [-75.649666,45.503299],[-75.649759,45.50328],[-75.650164,45.503219],
+      [-75.650486,45.503165],[-75.650583,45.50315],[-75.650658,45.503139]
+    ],
+     en:["Toward F.-Béland","Past R.-Rollin on your right, watch for turns at F.-Béland on your left and at the access road just beyond it on the right."],
+     fr:["Vers F.-Béland","Après R.-Rollin à droite, surveillez les virages à F.-Béland à gauche, puis à la voie d’accès tout près à droite."]},
+    {id:'labine-mayer-out',street:"Rue P.-Labine",points:[
+      [-75.649666,45.503299],[-75.649249,45.503349],[-75.648834,45.503354],
+      [-75.648525,45.503343],[-75.6482,45.503305],[-75.647848,45.503251],
+      [-75.64748,45.503162],[-75.64729,45.503132]
+    ],
+     en:["Toward Mayer","Driveways open onto both sides of the bend. Mayer joins from the right opposite a row of driveways."],
+     fr:["Vers Mayer","Des entrées privées donnent sur les deux côtés de la courbe. Mayer arrive à droite en face d’une rangée d’entrées."]},
+    {id:'labine-mayer-back',street:"Rue P.-Labine",points:[
+      [-75.64729,45.503132],[-75.64748,45.503162],[-75.647848,45.503251],
+      [-75.6482,45.503305],[-75.648525,45.503343],[-75.648834,45.503354],
+      [-75.649249,45.503349],[-75.649666,45.503299]
+    ],
+     en:["Mayer to the west end of R.-Rollin","The sidewalk is on your right. Watch for vehicles crossing it at driveways and at R.-Rollin."],
+     fr:["De Mayer à l’extrémité ouest de R.-Rollin","Le trottoir est à droite. Surveillez les véhicules qui le traversent aux entrées privées et à R.-Rollin."]},
+    {id:'labine-rollin-out',street:"Rue P.-Labine",points:[
+      [-75.64729,45.503132],[-75.646893,45.503066],[-75.64661,45.50303],
+      [-75.646369,45.503033]
+    ],
+     en:["East end of R.-Rollin","After Mayer on your right, the other end of R.-Rollin meets the road on the left as P.-Labine starts to curve."],
+     fr:["Extrémité est de R.-Rollin","Après Mayer à droite, l’autre extrémité de R.-Rollin débouche à gauche au début de la courbe de P.-Labine."]},
+    {id:'labine-rollin-back',street:"Rue P.-Labine",points:[
+      [-75.646369,45.503033],[-75.64661,45.50303],[-75.646893,45.503066],
+      [-75.64729,45.503132]
+    ],
+     en:["From R.-Rollin to Mayer","Watch for turns at the two staggered junctions. R.-Rollin is on your right and Mayer is ahead on the left."],
+     fr:["De R.-Rollin à Mayer","Surveillez les virages aux deux intersections décalées. R.-Rollin est à droite et Mayer arrive ensuite à gauche."]},
+    {id:'labine-crossing-out',street:"Rue P.-Labine",points:[
+      [-75.646369,45.503033],[-75.646137,45.503078],[-75.645911,45.503126],
+      [-75.645813,45.503167],[-75.645705,45.503215]
+    ],
+     en:["Crossing on the bend","A path approaches from the left just before the marked crossing. Look for people crossing from either side."],
+     fr:["Passage dans la courbe","Un sentier arrive à gauche juste avant le passage marqué. Des piétons peuvent traverser dans les deux sens."]},
+    {id:'labine-crossing-back',street:"Rue P.-Labine",points:[
+      [-75.645705,45.503215],[-75.645813,45.503167],[-75.645911,45.503126],
+      [-75.646137,45.503078],[-75.646369,45.503033]
+    ],
+     en:["From the crossing to R.-Rollin","Past the marked crossing, a path meets the street on your right. R.-Rollin joins from the same side."],
+     fr:["Du passage à R.-Rollin","Après le passage marqué, un sentier rejoint la rue à droite. R.-Rollin débouche du même côté."]},
+    {id:'labine-primeau-out',street:"Rue P.-Labine",points:[
+      [-75.645705,45.503215],[-75.645498,45.503346],[-75.645357,45.50347],
+      [-75.645243,45.503602],[-75.645135,45.503797],[-75.645101,45.503961],
+      [-75.645091,45.504115],[-75.645137,45.504311],[-75.645224,45.504529]
+    ],
+     en:["Around the bend to A.-Primeau","P.-Labine bends left past driveways. At the next junction, A.-Primeau is on the left and Docteur-J.-Cousineau is on the right."],
+     fr:["Dans la courbe vers A.-Primeau","P.-Labine tourne à gauche devant plusieurs entrées privées. Au carrefour, A.-Primeau est à gauche et Docteur-J.-Cousineau à droite."]},
+    {id:'labine-primeau-back',street:"Rue P.-Labine",points:[
+      [-75.645224,45.504529],[-75.645137,45.504311],[-75.645091,45.504115],
+      [-75.645101,45.503961],[-75.645135,45.503797],[-75.645243,45.503602],
+      [-75.645357,45.50347],[-75.645498,45.503346],[-75.645705,45.503215]
+    ],
+     en:["Toward the marked crossing","Follow the right bend past the driveways. A marked crossing links paths on opposite sides of the street."],
+     fr:["Vers le passage marqué","La rue tourne à droite devant plusieurs entrées privées. Un passage marqué relie les sentiers de part et d’autre de la rue."]},
+    {id:'labine-gibeault-out',street:"Rue P.-Labine",points:[
+      [-75.645224,45.504529],[-75.645366,45.504777],[-75.645514,45.504968],
+      [-75.645565,45.505015],[-75.645627,45.505071]
+    ],
+     en:["Approaching A.-Gibeault","Watch the driveways on the right before A.-Gibeault. The side street joins from the right on the bend."],
+     fr:["À l’approche d’A.-Gibeault","Surveillez les entrées privées à droite avant A.-Gibeault. Cette rue débouche à droite dans la courbe."]},
+    {id:'labine-gibeault-back',street:"Rue P.-Labine",points:[
+      [-75.645627,45.505071],[-75.645565,45.505015],[-75.645514,45.504968],
+      [-75.645366,45.504777],[-75.645224,45.504529]
+    ],
+     en:["From A.-Gibeault toward A.-Primeau","After A.-Gibeault on the left, look for turns from Docteur-J.-Cousineau on the left and A.-Primeau on the right."],
+     fr:["D’A.-Gibeault vers A.-Primeau","Après A.-Gibeault à gauche, surveillez les véhicules qui tournent depuis Docteur-J.-Cousineau à gauche et A.-Primeau à droite."]},
+    {id:'labine-desaulniers-out',street:"Rue P.-Labine",points:[
+      [-75.645627,45.505071],[-75.64571,45.505129],[-75.645933,45.505298],
+      [-75.646176,45.505412],[-75.646483,45.505531],[-75.64675,45.505626],
+      [-75.647004,45.505713],[-75.647108,45.505746]
+    ],
+     en:["A.-Gibeault to Desaulniers","P.-Labine curves left past driveways. Watch for traffic from Desaulniers on the inside of the bend to your left."],
+     fr:["D’A.-Gibeault à Desaulniers","P.-Labine tourne à gauche devant plusieurs entrées privées. Surveillez les véhicules qui arrivent de Desaulniers à gauche, à l’intérieur de la courbe."]},
+    {id:'labine-desaulniers-back',street:"Rue P.-Labine",points:[
+      [-75.647108,45.505746],[-75.647004,45.505713],[-75.64675,45.505626],
+      [-75.646483,45.505531],[-75.646176,45.505412],[-75.645933,45.505298],
+      [-75.64571,45.505129],[-75.645627,45.505071]
+    ],
+     en:["Back to A.-Gibeault","Leave Desaulniers on your right. As the street bends right, A.-Gibeault joins from the left."],
+     fr:["Retour vers A.-Gibeault","Desaulniers est à droite au départ. Dans la courbe vers la droite, A.-Gibeault débouche à gauche."]},
+    {id:'labine-mont-out',street:"Rue P.-Labine",points:[
+      [-75.647108,45.505746],[-75.647634,45.505869],[-75.64794,45.50597],
+      [-75.648184,45.506093],[-75.648322,45.506194],[-75.648405,45.506253],
+      [-75.648478,45.50633],[-75.648535,45.506391],[-75.648607,45.506491],
+      [-75.648656,45.506565]
+    ],
+     en:["Toward Mont-Fleuri","The road bends right toward the four-way junction at Mont-Fleuri. Watch for turns from both sides."],
+     fr:["Vers la rue du Mont-Fleuri","La rue tourne à droite vers le carrefour à quatre branches de la rue du Mont-Fleuri. Surveillez les virages des deux côtés."]},
+    {id:'labine-mont-back',street:"Rue P.-Labine",points:[
+      [-75.648656,45.506565],[-75.648607,45.506491],[-75.648535,45.506391],
+      [-75.648478,45.50633],[-75.648405,45.506253],[-75.648322,45.506194],
+      [-75.648184,45.506093],[-75.64794,45.50597],[-75.647634,45.505869],
+      [-75.647108,45.505746]
+    ],
+     en:["From Mont-Fleuri to Desaulniers","The street curves left along a row of driveways. Desaulniers joins from the right beyond the bend."],
+     fr:["De la rue du Mont-Fleuri à Desaulniers","La rue tourne à gauche devant une rangée d’entrées privées. Desaulniers arrive à droite après la courbe."]},
+    {id:'labine-davidson-out',street:"Rue P.-Labine",points:[
+      [-75.648656,45.506565],[-75.648747,45.506697],[-75.648779,45.506761],
+      [-75.648811,45.506847],[-75.648976,45.507699],[-75.648988,45.507775]
+    ],
+     en:["Approaching Davidson Est","The crossing spans P.-Labine on this side of Davidson Est. The separate path runs along the far side of Davidson Est."],
+     fr:["À l’approche de Davidson Est","Le passage traverse P.-Labine de ce côté de Davidson Est. La piste longe le côté opposé de Davidson Est."]},
+    {id:'labine-davidson-back',street:"Rue P.-Labine",points:[
+      [-75.648988,45.507775],[-75.648976,45.507699],[-75.648811,45.506847],
+      [-75.648779,45.506761],[-75.648747,45.506697],[-75.648656,45.506565]
+    ],
+     en:["Leaving Davidson Est","The path stays on the north side of Davidson Est. Watch for people crossing the entrance to P.-Labine and for turns at Mont-Fleuri ahead."],
+     fr:["En quittant Davidson Est","La piste reste du côté nord de Davidson Est. Surveillez les piétons à l’entrée de P.-Labine et les virages à la rue du Mont-Fleuri plus loin."]},
+    // Rue de Salernes from Cannes around the loop, including both branches at the island.
+    {id:'salernes-cannes-out',street:"Rue de Salernes",points:[
+      [-75.723491,45.486103],[-75.723425,45.486065],[-75.723393,45.486042],
+      [-75.7224,45.485361]
+    ],
+     en:["From Cannes to Pradet","The marked crossing spans the entrance to Salernes. Beyond it, driveways open onto both sides of the street."],
+     fr:["De Cannes à Pradet","Le passage marqué traverse l’entrée de la rue de Salernes. Plus loin, des entrées privées donnent sur les deux côtés de la rue."]},
+    {id:'salernes-cannes-back',street:"Rue de Salernes",points:[
+      [-75.7224,45.485361],[-75.723393,45.486042],[-75.723425,45.486065],
+      [-75.723491,45.486103]
+    ],
+     en:["Approaching Cannes","The stop on Salernes comes just before the marked crossing. Check for people crossing and buses on Cannes."],
+     fr:["À l’approche de Cannes","L’arrêt sur Salernes précède le passage marqué. Surveillez les piétons qui traversent et les autobus sur Cannes."]},
+    {id:'salernes-east-out',street:"Rue de Salernes",points:[
+      [-75.7224,45.485361],[-75.721838,45.484987],[-75.721786,45.484947],
+      [-75.721733,45.484896],[-75.721692,45.484843],[-75.721668,45.484794],
+      [-75.721644,45.484722],[-75.72164,45.484645],[-75.721654,45.484564],
+      [-75.721676,45.484497],[-75.721714,45.484434],[-75.721776,45.484365]
+    ],
+     en:["Around the bend from Pradet","Salernes curves right past driveways. A footway meets the outside of the bend on your left."],
+     fr:["Dans la courbe après Pradet","Salernes tourne à droite devant plusieurs entrées privées. Un sentier piéton rejoint la rue à gauche, à l’extérieur de la courbe."]},
+    {id:'salernes-east-back',street:"Rue de Salernes",points:[
+      [-75.721776,45.484365],[-75.721714,45.484434],[-75.721676,45.484497],
+      [-75.721654,45.484564],[-75.72164,45.484645],[-75.721644,45.484722],
+      [-75.721668,45.484794],[-75.721692,45.484843],[-75.721733,45.484896],
+      [-75.721786,45.484947],[-75.721838,45.484987],[-75.7224,45.485361]
+    ],
+     en:["Back toward Pradet","The footway is on your right. Follow the street around the left bend to the four-way junction at Pradet."],
+     fr:["Retour vers Pradet","Le sentier piéton est à droite. La rue tourne à gauche et mène au carrefour à quatre branches de Pradet."]},
+    {id:'salernes-woods-out',street:"Rue de Salernes",points:[
+      [-75.721776,45.484365],[-75.721865,45.484293],[-75.721965,45.48422],
+      [-75.722062,45.484164],[-75.722181,45.484105],[-75.722329,45.484041],
+      [-75.722479,45.483984],[-75.72258,45.483954],[-75.722697,45.483915],
+      [-75.722857,45.483863],[-75.722943,45.483824],[-75.723016,45.483783],
+      [-75.72308,45.483743],[-75.723138,45.483701],[-75.723908,45.483132]
+    ],
+     en:["From the footway to Camarat","Driveways line the curve. Watch for vehicles turning at Camarat on the right."],
+     fr:["Du sentier à Camarat","Les entrées privées se succèdent dans la courbe. Surveillez les véhicules qui tournent à Camarat, à droite."]},
+    {id:'salernes-woods-back',street:"Rue de Salernes",points:[
+      [-75.723908,45.483132],[-75.723138,45.483701],[-75.72308,45.483743],
+      [-75.723016,45.483783],[-75.722943,45.483824],[-75.722857,45.483863],
+      [-75.722697,45.483915],[-75.72258,45.483954],[-75.722479,45.483984],
+      [-75.722329,45.484041],[-75.722181,45.484105],[-75.722062,45.484164],
+      [-75.721965,45.48422],[-75.721865,45.484293],[-75.721776,45.484365]
+    ],
+     en:["From Camarat toward the woods","Leave the junction with Camarat on your left. The footway toward the woods meets the road on your right."],
+     fr:["De Camarat vers le boisé","Camarat est à gauche au départ. Le sentier piéton qui mène au boisé rejoint la chaussée à droite."]},
+    {id:'salernes-split-out',street:"Rue de Salernes",points:[
+      [-75.723908,45.483132],[-75.724278,45.482881],[-75.724345,45.482839],
+      [-75.724406,45.482809],[-75.72452,45.482761],[-75.724715,45.482688]
+    ],
+     en:["Approaching the island","Past Camarat the street splits. The short branch passes left of the island. The longer branch curves around the right."],
+     fr:["À l’approche de l’îlot","Après Camarat, la rue se divise. La branche courte passe à gauche de l’îlot et la plus longue le contourne par la droite."]},
+    {id:'salernes-split-back',street:"Rue de Salernes",points:[
+      [-75.724715,45.482688],[-75.72452,45.482761],[-75.724406,45.482809],
+      [-75.724345,45.482839],[-75.724278,45.482881],[-75.723908,45.483132]
+    ],
+     en:["From the island to Camarat","The branches meet behind you. Look for traffic from Camarat on the left as the street bends toward the woods."],
+     fr:["De l’îlot à Camarat","Les deux branches se rejoignent au départ. Surveillez les véhicules venant de Camarat à gauche dans la courbe vers le boisé."]},
+    {id:'salernes-short-out',street:"Rue de Salernes",points:[
+      [-75.724715,45.482688],[-75.725004,45.482569]
+    ],
+     en:["Short branch toward the west bend","The island is on your right. The longer branch rejoins from the right just beyond the trees."],
+     fr:["Branche courte vers la courbe ouest","L’îlot est à droite. La branche longue rejoint la rue par la droite juste après les arbres."]},
+    {id:'salernes-short-back',street:"Rue de Salernes",points:[
+      [-75.725004,45.482569],[-75.724715,45.482688]
+    ],
+     en:["Short branch toward Camarat","The island is on your left. Check for traffic from the curved branch on the left as the two branches meet."],
+     fr:["Branche courte vers Camarat","L’îlot est à gauche. À la jonction, surveillez les véhicules qui arrivent par la branche courbe à gauche."]},
+    {id:'salernes-south-out',street:"Rue de Salernes",points:[
+      [-75.725004,45.482569],[-75.72548,45.482343],[-75.725586,45.482306],
+      [-75.725676,45.482278],[-75.725766,45.482259],[-75.72585,45.482245],
+      [-75.725957,45.48224],[-75.726026,45.48224],[-75.726104,45.482245],
+      [-75.726169,45.482256],[-75.726219,45.482273],[-75.726258,45.482298],
+      [-75.726283,45.482332],[-75.7263,45.48237],[-75.726307,45.482408],
+      [-75.726122,45.483392]
+    ],
+     en:["Around the southwest corner","The street bends right past a row of driveways, then runs north between houses."],
+     fr:["Au coin sud-ouest","La rue tourne à droite devant une rangée d’entrées privées puis remonte vers le nord entre les maisons."]},
+    {id:'salernes-south-back',street:"Rue de Salernes",points:[
+      [-75.726122,45.483392],[-75.726307,45.482408],[-75.7263,45.48237],
+      [-75.726283,45.482332],[-75.726258,45.482298],[-75.726219,45.482273],
+      [-75.726169,45.482256],[-75.726104,45.482245],[-75.726026,45.48224],
+      [-75.725957,45.48224],[-75.72585,45.482245],[-75.725766,45.482259],
+      [-75.725676,45.482278],[-75.725586,45.482306],[-75.72548,45.482343],
+      [-75.725004,45.482569]
+    ],
+     en:["South toward the island","After the straight stretch, the road curves left past driveways. Both branches ahead are part of Salernes."],
+     fr:["Vers le sud et l’îlot","Après le tronçon droit, la rue tourne à gauche devant plusieurs entrées privées. Les deux branches devant vous font partie de Salernes."]},
+    {id:'salernes-park-out',street:"Rue de Salernes",points:[
+      [-75.726122,45.483392],[-75.726107,45.483432],[-75.726077,45.483465],
+      [-75.726034,45.483494],[-75.725992,45.48351],[-75.725936,45.483521],
+      [-75.725878,45.483526],[-75.72573,45.483523],[-75.725643,45.483529],
+      [-75.725549,45.483539],[-75.725466,45.483555],[-75.725389,45.483578],
+      [-75.725293,45.483614],[-75.725151,45.483673],[-75.725016,45.483736],
+      [-75.724765,45.483867],[-75.724729,45.483886]
+    ],
+     en:["Park path before Camarat","A path from the park reaches Salernes on your left just before Camarat joins from the right."],
+     fr:["Sentier du parc avant Camarat","Un sentier du parc débouche à gauche sur Salernes juste avant la rue de Camarat, qui arrive à droite."]},
+    {id:'salernes-park-back',street:"Rue de Salernes",points:[
+      [-75.724729,45.483886],[-75.724765,45.483867],[-75.725016,45.483736],
+      [-75.725151,45.483673],[-75.725293,45.483614],[-75.725389,45.483578],
+      [-75.725466,45.483555],[-75.725549,45.483539],[-75.725643,45.483529],
+      [-75.72573,45.483523],[-75.725878,45.483526],[-75.725936,45.483521],
+      [-75.725992,45.48351],[-75.726034,45.483494],[-75.726077,45.483465],
+      [-75.726107,45.483432],[-75.726122,45.483392]
+    ],
+     en:["From Camarat past the park","Just past Camarat on the left, a park path meets the street on your right. The road bends left beyond the driveways."],
+     fr:["De Camarat vers le parc","Juste après Camarat à gauche, un sentier du parc débouche à droite. La rue tourne ensuite à gauche après les entrées privées."]},
+    {id:'salernes-brignoles-out',street:"Rue de Salernes",points:[
+      [-75.724729,45.483886],[-75.724153,45.484211]
+    ],
+     en:["Camarat to Brignoles","The two side streets are offset. Camarat is on your right and Brignoles is ahead on your left."],
+     fr:["De Camarat à Brignoles","Les deux rues sont décalées. Camarat est à droite et Brignoles arrive un peu plus loin à gauche."]},
+    {id:'salernes-brignoles-back',street:"Rue de Salernes",points:[
+      [-75.724153,45.484211],[-75.724729,45.483886]
+    ],
+     en:["Brignoles to Camarat","Brignoles is on your right and Camarat is ahead on your left. Watch for turns between the two junctions."],
+     fr:["De Brignoles à Camarat","Brignoles est à droite et Camarat arrive un peu plus loin à gauche. Surveillez les virages entre les deux intersections."]},
+    {id:'salernes-pradet-out',street:"Rue de Salernes",points:[
+      [-75.724153,45.484211],[-75.723716,45.484439],[-75.723567,45.484505],
+      [-75.723456,45.484579],[-75.72252,45.485272],[-75.7224,45.485361]
+    ],
+     en:["From Brignoles to Pradet","This approach has a stop at Pradet. Salernes continues both left toward Cannes and right around the loop."],
+     fr:["De Brignoles à Pradet","Il y a un arrêt de ce côté de Pradet. Salernes se poursuit à gauche vers Cannes et à droite autour de la boucle."]},
+    {id:'salernes-pradet-back',street:"Rue de Salernes",points:[
+      [-75.7224,45.485361],[-75.72252,45.485272],[-75.723456,45.484579],
+      [-75.723567,45.484505],[-75.723716,45.484439],[-75.724153,45.484211]
+    ],
+     en:["From Pradet to Brignoles","Follow the southwest arm of Salernes past driveways. Brignoles joins from your right."],
+     fr:["De Pradet à Brignoles","La branche sud-ouest de Salernes longe des entrées privées. Brignoles rejoint la rue à droite."]},
+    {id:'salernes-arc-out',street:"Rue de Salernes",points:[
+      [-75.724715,45.482688],[-75.724825,45.482844],[-75.724866,45.482871],
+      [-75.72492,45.482889],[-75.724981,45.482894],[-75.725044,45.482888],
+      [-75.7251,45.482866],[-75.725128,45.482833],[-75.725143,45.482797],
+      [-75.725138,45.482757],[-75.725124,45.482721],[-75.725004,45.482569]
+    ],
+     en:["Long branch around the island","The island stays on your left and driveways open on your right. Look for traffic from the short branch as the roads rejoin."],
+     fr:["Branche longue autour de l’îlot","L’îlot reste à gauche et les entrées privées sont à droite. À la jonction, surveillez les véhicules venant de la branche courte."]},
+    {id:'salernes-arc-back',street:"Rue de Salernes",points:[
+      [-75.725004,45.482569],[-75.725124,45.482721],[-75.725138,45.482757],
+      [-75.725143,45.482797],[-75.725128,45.482833],[-75.7251,45.482866],
+      [-75.725044,45.482888],[-75.724981,45.482894],[-75.72492,45.482889],
+      [-75.724866,45.482871],[-75.724825,45.482844],[-75.724715,45.482688]
+    ],
+     en:["Long branch toward Camarat","The street curves right around the island, with driveways on your left. The short branch rejoins on your right."],
+     fr:["Branche longue vers Camarat","La rue tourne à droite autour de l’îlot. Les entrées privées sont à gauche et la branche courte rejoint la rue à droite."]},
+    // Rue Froment from Thérien to des Mangliers and back.
+    {id:'froment-therien-out',street:"Rue Froment",points:[
+      [-75.753501,45.454326],[-75.753506,45.454384],[-75.753507,45.454401],
+      [-75.753557,45.455061]
+    ],
+     en:["From Thérien to Boucher","Froment runs beside the playing field on your right. Watch for cars turning across the crosswalk as you leave Thérien."],
+     fr:["De Thérien à Boucher","Le terrain de sport longe Froment à droite. En quittant Thérien, surveillez les voitures qui tournent au passage pour piétons."]},
+    {id:'froment-therien-back',street:"Rue Froment",points:[
+      [-75.753557,45.455061],[-75.753507,45.454401],[-75.753506,45.454384],
+      [-75.753501,45.454326]
+    ],
+     en:["Approaching Thérien","After Boucher, driveways line your right. Froment ends at a T with a crosswalk just before Thérien."],
+     fr:["À l’approche de Thérien","Après Boucher, les entrées se succèdent à droite. Froment se termine en T, avec un passage pour piétons juste avant Thérien."]},
+    {id:'froment-field-out',street:"Rue Froment",points:[
+      [-75.753557,45.455061],[-75.753619,45.455728],[-75.753625,45.455793]
+    ],
+     en:["Along the field","Desjardins joins from the right just beyond the field. Watch for drivers turning left across Froment into that street."],
+     fr:["Le long du terrain","Desjardins débouche à droite juste après le terrain de sport. Surveillez les véhicules qui traversent Froment pour y tourner à gauche."]},
+    {id:'froment-field-back',street:"Rue Froment",points:[
+      [-75.753625,45.455793],[-75.753619,45.455728],[-75.753557,45.455061]
+    ],
+     en:["Boucher by the field","Boucher joins from the right across from the playing field. Check for cars coming out between the houses."],
+     fr:["Boucher près du terrain","Boucher arrive à droite, face au terrain de sport. Surveillez les voitures qui débouchent entre les maisons."]},
+    {id:'froment-cinq-out',street:"Rue Froment",points:[
+      [-75.753625,45.455793],[-75.75369,45.456583],[-75.753697,45.456639]
+    ],
+     en:["Crosswalk before Cinq-Mars","A walkway between the houses on your left leads to the crosswalk just before Cinq-Mars on your right."],
+     fr:["Passage avant Cinq-Mars","Un sentier entre les maisons à gauche mène au passage pour piétons juste avant la rue Cinq-Mars, à droite."]},
+    {id:'froment-cinq-back',street:"Rue Froment",points:[
+      [-75.753697,45.456639],[-75.75369,45.456583],[-75.753625,45.455793]
+    ],
+     en:["South from Cinq-Mars","Look for people crossing from the walkway on your right just past Cinq-Mars. Desjardins joins farther ahead on the left."],
+     fr:["Vers le sud depuis Cinq-Mars","Juste après Cinq-Mars, des piétons peuvent traverser depuis le sentier à droite. Desjardins arrive plus loin à gauche."]},
+    {id:'froment-curve-out',street:"Rue Froment",points:[
+      [-75.753697,45.456639],[-75.753795,45.457605],[-75.753803,45.457673],
+      [-75.753822,45.457739],[-75.753856,45.457817],[-75.753903,45.457885],
+      [-75.753958,45.457948],[-75.754828,45.458753],[-75.754891,45.458783],
+      [-75.754965,45.458798]
+    ],
+     en:["Around the north bend","Froment curves left past a series of driveways. A path between the houses meets the outside of the bend on your right."],
+     fr:["Dans le virage au nord","Froment tourne à gauche devant plusieurs entrées. Un sentier entre les maisons rejoint l’extérieur du virage à droite."]},
+    {id:'froment-curve-back',street:"Rue Froment",points:[
+      [-75.754965,45.458798],[-75.754891,45.458783],[-75.754828,45.458753],
+      [-75.753958,45.457948],[-75.753903,45.457885],[-75.753856,45.457817],
+      [-75.753822,45.457739],[-75.753803,45.457673],[-75.753795,45.457605],
+      [-75.753697,45.456639]
+    ],
+     en:["Around the bend to Cinq-Mars","From the path junction, Froment curves right. Watch for cars backing out of driveways on the way to Cinq-Mars."],
+     fr:["Du virage à Cinq-Mars","À la hauteur du sentier, Froment tourne à droite. Surveillez les véhicules qui sortent à reculons des entrées en direction de Cinq-Mars."]},
+    {id:'froment-boucher-out',street:"Rue Froment",points:[
+      [-75.754965,45.458798],[-75.755035,45.458799],[-75.755113,45.458771],
+      [-75.755694,45.458456],[-75.755776,45.458416]
+    ],
+     en:["Boucher near the bend","Here Boucher continues on both sides of Froment. Look for people crossing on the near side before you reach the intersection."],
+     fr:["Boucher près du virage","Ici, Boucher traverse Froment. Surveillez les piétons au passage juste avant le carrefour."]},
+    {id:'froment-boucher-back',street:"Rue Froment",points:[
+      [-75.755776,45.458416],[-75.755694,45.458456],[-75.755113,45.458771],
+      [-75.755035,45.458799],[-75.754965,45.458798]
+    ],
+     en:["From Boucher to the bend","Beyond the crosswalk, Froment bends right. Watch for people coming out of the path on your left in the curve."],
+     fr:["De Boucher au virage","Après le passage pour piétons, Froment tourne à droite. Surveillez les gens qui débouchent du sentier à gauche dans le virage."]},
+    {id:'froment-access-out',street:"Rue Froment",points:[
+      [-75.755776,45.458416],[-75.755857,45.458372],[-75.756492,45.458009],
+      [-75.756555,45.457954],[-75.756596,45.457893],[-75.756619,45.457836],
+      [-75.75663,45.457765],[-75.756535,45.456932],[-75.756484,45.456527],
+      [-75.756483,45.456465],[-75.756504,45.456406],[-75.756545,45.456366]
+    ],
+     en:["South of Boucher","Past the striped crosswalk, Froment curves left and then right. A parking lot entrance is on the left at the second bend."],
+     fr:["Au sud de Boucher","Après le passage pour piétons à bandes, Froment tourne à gauche puis à droite. Une entrée de stationnement se trouve à gauche dans le second virage."]},
+    {id:'froment-access-back',street:"Rue Froment",points:[
+      [-75.756545,45.456366],[-75.756504,45.456406],[-75.756483,45.456465],
+      [-75.756484,45.456527],[-75.756535,45.456932],[-75.75663,45.457765],
+      [-75.756619,45.457836],[-75.756596,45.457893],[-75.756555,45.457954],
+      [-75.756492,45.458009],[-75.755857,45.458372],[-75.755776,45.458416]
+    ],
+     en:["North to Boucher","Follow the bend past the parking lot entrance. A striped crosswalk spans Froment just before Boucher."],
+     fr:["Vers le nord jusqu’à Boucher","Suivez la courbe après l’entrée du stationnement. Un passage pour piétons à bandes traverse Froment juste avant Boucher."]},
+    {id:'froment-desjardins-out',street:"Rue Froment",points:[
+      [-75.756545,45.456366],[-75.756604,45.456343],[-75.756701,45.456331],
+      [-75.757433,45.456289],[-75.7575,45.456285]
+    ],
+     en:["West to Desjardins","As Froment straightens out, look for a driveway on the left just before Desjardins joins from the right."],
+     fr:["Vers l’ouest jusqu’à Desjardins","À la sortie du virage, repérez l’entrée à gauche juste avant la rue Desjardins qui débouche à droite."]},
+    {id:'froment-desjardins-back',street:"Rue Froment",points:[
+      [-75.7575,45.456285],[-75.757433,45.456289],[-75.756701,45.456331],
+      [-75.756604,45.456343],[-75.756545,45.456366]
+    ],
+     en:["Bend east of Desjardins","Froment curves left beside a parking lot entrance. Watch for vehicles turning across your path into the lot on your right."],
+     fr:["Virage à l’est de Desjardins","Froment tourne à gauche près d’une entrée de stationnement. Surveillez les véhicules qui croisent votre trajectoire pour entrer à droite."]},
+    {id:'froment-orsonnens-out',street:"Rue Froment",points:[
+      [-75.7575,45.456285],[-75.758512,45.456221],[-75.758608,45.456215],
+      [-75.758713,45.456209]
+    ],
+     en:["West across D’Orsonnens","The bike lanes run along D’Orsonnens. Check both sides for cyclists before crossing the two lanes."],
+     fr:["Traversée de D’Orsonnens vers l’ouest","Les bandes cyclables longent D’Orsonnens. Regardez des deux côtés pour repérer les cyclistes avant de traverser les deux bandes."]},
+    {id:'froment-orsonnens-back',street:"Rue Froment",points:[
+      [-75.758713,45.456209],[-75.758608,45.456215],[-75.758512,45.456221],
+      [-75.7575,45.456285]
+    ],
+     en:["East across D’Orsonnens","You cross two bike lanes on D’Orsonnens before reaching Desjardins. Watch for vehicles turning across the lanes."],
+     fr:["Traversée de D’Orsonnens vers l’est","Vous traversez deux bandes cyclables sur D’Orsonnens avant d’arriver à Desjardins. Surveillez les véhicules qui tournent en coupant les bandes."]},
+    {id:'froment-chene-out',street:"Rue Froment",points:[
+      [-75.758713,45.456209],[-75.759444,45.456164],[-75.759489,45.456168],
+      [-75.75954,45.456188],[-75.759951,45.456389]
+    ],
+     en:["Bend towards du Chêne-Rouge","Froment bends right. Rue du Chêne-Rouge joins from the right opposite a driveway."],
+     fr:["Virage vers la rue du Chêne-Rouge","Froment tourne à droite. La rue du Chêne-Rouge débouche à droite en face d’une entrée."]},
+    {id:'froment-chene-back',street:"Rue Froment",points:[
+      [-75.759951,45.456389],[-75.75954,45.456188],[-75.759489,45.456168],
+      [-75.759444,45.456164],[-75.758713,45.456209]
+    ],
+     en:["Towards D’Orsonnens","Froment curves left after du Chêne-Rouge. Look for the first crosswalk before the bike lanes on D’Orsonnens."],
+     fr:["Vers D’Orsonnens","Froment tourne à gauche après la rue du Chêne-Rouge. Le premier passage pour piétons précède les bandes cyclables de D’Orsonnens."]},
+    {id:'froment-mangliers-out',street:"Rue Froment",points:[
+      [-75.759951,45.456389],[-75.76128,45.457135],[-75.761331,45.457163],
+      [-75.761396,45.4572]
+    ],
+     en:["T-junction at des Mangliers","Froment ends at des Mangliers. Check both sidewalks for people crossing the end of Froment before you turn."],
+     fr:["Carrefour en T à la rue des Mangliers","Froment se termine à la rue des Mangliers. Avant de tourner, vérifiez les deux trottoirs pour repérer les piétons qui traversent Froment."]},
+    {id:'froment-mangliers-back',street:"Rue Froment",points:[
+      [-75.761396,45.4572],[-75.761331,45.457163],[-75.76128,45.457135],
+      [-75.759951,45.456389]
+    ],
+     en:["From des Mangliers","Driveways line both sides of Froment. Watch for turns into du Chêne-Rouge on the left before the bend."],
+     fr:["Depuis la rue des Mangliers","Les entrées se succèdent des deux côtés de Froment. Surveillez les véhicules qui tournent à gauche dans la rue du Chêne-Rouge avant le virage."]},
+    // Chemin Freeman from Saint-Joseph to the west end and back.
+    {id:'freeman-joseph-out',street:"Chemin Freeman",points:[
+      [-75.739581,45.473045],[-75.739764,45.473044],[-75.739868,45.473038]
+    ],
+     en:["West from Saint-Joseph","Freeman crosses the two sides of the boulevard at the lights. Watch for turns across the crosswalk on the west side."],
+     fr:["Vers l’ouest depuis Saint-Joseph","Freeman traverse les deux chaussées du boulevard aux feux. Surveillez les véhicules qui tournent au passage pour piétons du côté ouest."]},
+    {id:'freeman-joseph-back',street:"Chemin Freeman",points:[
+      [-75.739868,45.473038],[-75.739764,45.473044],[-75.739581,45.473045]
+    ],
+     en:["Lights at Saint-Joseph","The path runs along the far side of the boulevard. It crosses the parking lot entrance opposite Freeman."],
+     fr:["Feux à Saint-Joseph","La piste longe le côté opposé du boulevard. Elle traverse l’entrée du stationnement en face de Freeman."]},
+    {id:'freeman-terminal-out',street:"Chemin Freeman",points:[
+      [-75.739868,45.473038],[-75.740228,45.472996],[-75.74031,45.472989],
+      [-75.740616,45.472961],[-75.741076,45.47292],[-75.741171,45.472912],
+      [-75.741239,45.472906],[-75.741903,45.472847],[-75.742165,45.472823]
+    ],
+     en:["Past the bus terminal","The terminal is on your right. Watch for buses turning across your line and cars leaving the lots opposite."],
+     fr:["Devant le terminus","Le terminus est à droite. Surveillez les autobus qui tournent devant vous et les voitures qui sortent des stationnements en face."]},
+    {id:'freeman-terminal-back',street:"Chemin Freeman",points:[
+      [-75.742165,45.472823],[-75.741903,45.472847],[-75.741239,45.472906],
+      [-75.741171,45.472912],[-75.741076,45.47292],[-75.740616,45.472961],
+      [-75.74031,45.472989],[-75.740228,45.472996],[-75.739868,45.473038]
+    ],
+     en:["Towards Saint-Joseph","Parking lot entrances are on your right, across from the terminal. Watch for vehicles turning in from the other lane."],
+     fr:["Vers Saint-Joseph","Les entrées des stationnements sont à droite, face au terminus. Surveillez les véhicules qui tournent depuis la voie opposée."]},
+    {id:'freeman-audet-out',street:"Chemin Freeman",points:[
+      [-75.742165,45.472823],[-75.742269,45.472814],[-75.742805,45.472766],
+      [-75.742946,45.472754],[-75.743232,45.472728],[-75.743848,45.472673],
+      [-75.743952,45.472664]
+    ],
+     en:["Approaching Audet","After the terminal, driveways open onto both sides of Freeman. Audet joins from the right just past a driveway on the left."],
+     fr:["À l’approche d’Audet","Après le terminus, les entrées se succèdent des deux côtés de Freeman. La rue Audet arrive à droite, juste après une entrée à gauche."]},
+    {id:'freeman-audet-back',street:"Chemin Freeman",points:[
+      [-75.743952,45.472664],[-75.743848,45.472673],[-75.743232,45.472728],
+      [-75.742946,45.472754],[-75.742805,45.472766],[-75.742269,45.472814],
+      [-75.742165,45.472823]
+    ],
+     en:["From Audet to the terminal","Watch for turns into the driveways on your right. The terminal comes up on the left."],
+     fr:["D’Audet au terminus","Surveillez les véhicules qui tournent dans les entrées à droite. Le terminus se trouve plus loin à gauche."]},
+    {id:'freeman-lots-out',street:"Chemin Freeman",points:[
+      [-75.743952,45.472664],[-75.744648,45.472602],[-75.744873,45.472582],
+      [-75.745107,45.472558],[-75.745275,45.472546],[-75.745333,45.472541],
+      [-75.745601,45.472517],[-75.745674,45.47251]
+    ],
+     en:["West of Audet","A driveway on the right faces a parking aisle near the trees. Look for cars crossing Freeman to turn in."],
+     fr:["À l’ouest d’Audet","Près des arbres, une entrée à droite fait face à une allée de stationnement. Surveillez les voitures qui traversent Freeman pour y entrer."]},
+    {id:'freeman-lots-back',street:"Chemin Freeman",points:[
+      [-75.745674,45.47251],[-75.745601,45.472517],[-75.745333,45.472541],
+      [-75.745275,45.472546],[-75.745107,45.472558],[-75.744873,45.472582],
+      [-75.744648,45.472602],[-75.743952,45.472664]
+    ],
+     en:["East towards Audet","A parking aisle joins on your right just beyond the trees. Audet is farther ahead on the left."],
+     fr:["Vers l’est en direction d’Audet","Une allée de stationnement débouche à droite juste après les arbres. La rue Audet se trouve plus loin à gauche."]},
+    {id:'freeman-talus-out',street:"Chemin Freeman",points:[
+      [-75.745674,45.47251],[-75.745747,45.472504],[-75.74592,45.472488],
+      [-75.746139,45.47247],[-75.746519,45.472438]
+    ],
+     en:["Approaching du Talus","Two entrances on the right follow the wooded strip. Watch for drivers turning left across your lane into them."],
+     fr:["À l’approche de la rue du Talus","Deux entrées se trouvent à droite après la bande boisée. Surveillez les véhicules qui coupent votre voie pour y tourner à gauche."]},
+    {id:'freeman-talus-back',street:"Chemin Freeman",points:[
+      [-75.746519,45.472438],[-75.746139,45.47247],[-75.74592,45.472488],
+      [-75.745747,45.472504],[-75.745674,45.47251]
+    ],
+     en:["East from du Talus","The side street is on your right. Watch for turns to the parking areas on your left before the trees."],
+     fr:["Vers l’est depuis la rue du Talus","La rue du Talus est à droite. Avant les arbres, surveillez les véhicules qui tournent vers les stationnements à gauche."]},
+    {id:'freeman-marais-out',street:"Chemin Freeman",points:[
+      [-75.746519,45.472438],[-75.746792,45.472413],[-75.74751,45.472357],
+      [-75.747619,45.472348],[-75.74794,45.472321],[-75.748534,45.472267]
+    ],
+     en:["Towards du Marais","Driveways on both sides lead up to impasse du Marais. The impasse branches off to the left."],
+     fr:["Vers l’impasse du Marais","Des entrées bordent les deux côtés de Freeman jusqu’à l’impasse du Marais, qui part à gauche."]},
+    {id:'freeman-marais-back',street:"Chemin Freeman",points:[
+      [-75.748534,45.472267],[-75.74794,45.472321],[-75.747619,45.472348],
+      [-75.74751,45.472357],[-75.746792,45.472413],[-75.746519,45.472438]
+    ],
+     en:["From du Marais to du Talus","Watch for cars backing out on your right between the two side streets. Both streets join on that side."],
+     fr:["Du Marais à la rue du Talus","Surveillez les voitures qui reculent à droite entre l’impasse du Marais et la rue du Talus. Les deux rues débouchent de ce côté."]},
+    {id:'freeman-dome-out',street:"Chemin Freeman",points:[
+      [-75.748534,45.472267],[-75.749444,45.472195],[-75.749541,45.472185],
+      [-75.749639,45.472178],[-75.750416,45.472108]
+    ],
+     en:["Crosswalks at du Dôme","Crosswalks flank the intersection. The path to your left meets the farther crosswalk at the southwest corner."],
+     fr:["Passages à la rue du Dôme","Deux passages pour piétons encadrent le carrefour. La piste à gauche rejoint le deuxième passage au coin sud-ouest."]},
+    {id:'freeman-dome-back',street:"Chemin Freeman",points:[
+      [-75.750416,45.472108],[-75.749639,45.472178],[-75.749541,45.472185],
+      [-75.749444,45.472195],[-75.748534,45.472267]
+    ],
+     en:["Path at du Dôme","The path on your right meets the first crosswalk. Watch for people crossing on both sides of the intersection."],
+     fr:["Piste à la rue du Dôme","La piste à droite rejoint le premier passage pour piétons. Surveillez les traversées de chaque côté du carrefour."]},
+    {id:'freeman-lusignan-out',street:"Chemin Freeman",points:[
+      [-75.750416,45.472108],[-75.7505,45.4721],[-75.751055,45.472048],
+      [-75.75132,45.472023]
+    ],
+     en:["Two turns for Alphonse-Lusignan","Both ends of the loop meet Freeman on your left. The next turn, impasse du Sillon, is on your right."],
+     fr:["Deux accès à Alphonse-Lusignan","Les deux bouts de la boucle rejoignent Freeman à gauche. L’impasse du Sillon arrive ensuite à droite."]},
+    {id:'freeman-lusignan-back',street:"Chemin Freeman",points:[
+      [-75.75132,45.472023],[-75.751055,45.472048],[-75.7505,45.4721],
+      [-75.750416,45.472108]
+    ],
+     en:["From du Sillon towards du Dôme","Past the impasse on your left, both ends of rue Alphonse-Lusignan open on your right."],
+     fr:["Du Sillon vers la rue du Dôme","Après l’impasse à gauche, les deux bouts de la rue Alphonse-Lusignan débouchent à droite."]},
+    {id:'freeman-arche-out',street:"Chemin Freeman",points:[
+      [-75.75132,45.472023],[-75.751789,45.471982],[-75.752099,45.471956],
+      [-75.752316,45.471937],[-75.752648,45.471908],[-75.752904,45.471886],
+      [-75.752946,45.471883],[-75.753416,45.471842],[-75.753487,45.471836]
+    ],
+     en:["Approaching de l’Arche","Parking aisles open on your right. Look for the crosswalk just before rue de l’Arche branches left."],
+     fr:["À l’approche de la rue de l’Arche","Des allées de stationnement débouchent à droite. Repérez le passage pour piétons juste avant la rue de l’Arche, à gauche."]},
+    {id:'freeman-arche-back',street:"Chemin Freeman",points:[
+      [-75.753487,45.471836],[-75.753416,45.471842],[-75.752946,45.471883],
+      [-75.752904,45.471886],[-75.752648,45.471908],[-75.752316,45.471937],
+      [-75.752099,45.471956],[-75.751789,45.471982],[-75.75132,45.472023]
+    ],
+     en:["East from de l’Arche","A crosswalk spans Freeman just east of the intersection. Watch for traffic from the parking area on your right."],
+     fr:["Vers l’est depuis la rue de l’Arche","Un passage pour piétons traverse Freeman juste à l’est du carrefour. Surveillez les véhicules qui sortent du stationnement à droite."]},
+    {id:'freeman-paysage-out',street:"Chemin Freeman",points:[
+      [-75.753487,45.471836],[-75.753656,45.471819],[-75.754324,45.471755],
+      [-75.75437,45.471751],[-75.754795,45.47171]
+    ],
+     en:["Towards du Paysage","After the crosswalk, parking aisles meet Freeman on both sides before impasse du Paysage on the right."],
+     fr:["Vers l’impasse du Paysage","Après le passage pour piétons, des allées de stationnement débouchent des deux côtés avant l’impasse du Paysage à droite."]},
+    {id:'freeman-paysage-back',street:"Chemin Freeman",points:[
+      [-75.754795,45.47171],[-75.75437,45.471751],[-75.754324,45.471755],
+      [-75.753656,45.471819],[-75.753487,45.471836]
+    ],
+     en:["Towards de l’Arche","Pass the two parking entrances, then look for the crosswalk before the turn to boulevard des Hautes-Plaines on your right."],
+     fr:["Vers la rue de l’Arche","Après les deux entrées de stationnement, repérez le passage pour piétons avant le virage à droite vers le boulevard des Hautes-Plaines."]},
+    {id:'freeman-end-out',street:"Chemin Freeman",points:[
+      [-75.754795,45.47171],[-75.755914,45.471603]
+    ],
+     en:["West end of Freeman","Freeman ends beyond impasse du Paysage. The path beside boulevard des Hautes-Plaines runs separately to your left."],
+     fr:["Fin du chemin Freeman à l’ouest","Freeman se termine après l’impasse du Paysage. La piste du boulevard des Hautes-Plaines suit un tracé distinct à gauche."]},
+    {id:'freeman-end-back',street:"Chemin Freeman",points:[
+      [-75.755914,45.471603],[-75.754795,45.47171]
+    ],
+     en:["Leaving the west end","Follow the street to impasse du Paysage on your left. The separate path runs along the boulevard on your right."],
+     fr:["Depuis le bout ouest de Freeman","Suivez la rue jusqu’à l’impasse du Paysage à gauche. La piste distincte longe le boulevard à droite."]},
+    // Chemin Cochrane from Aylmer to Dickens and back.
+    {id:'cochrane-lots-out',street:"Chemin Cochrane",points:[
+      [-75.823222,45.396397],[-75.82321,45.396313],[-75.823205,45.396281],
+      [-75.823196,45.396213],[-75.823164,45.395991],[-75.823148,45.395882],
+      [-75.823144,45.395855],[-75.823128,45.395746],[-75.822861,45.393886]
+    ],
+     en:["From Aylmer to Holmes","The sidewalk crosses Cochrane just after the turn. Watch for vehicles leaving parking lots on both sides before the houses begin."],
+     fr:["Du chemin d’Aylmer à la rue Holmes","Le trottoir traverse Cochrane juste après le virage. Surveillez les sorties de stationnement des deux côtés avant les premières maisons."]},
+    {id:'cochrane-lots-back',street:"Chemin Cochrane",points:[
+      [-75.822861,45.393886],[-75.823128,45.395746],[-75.823144,45.395855],
+      [-75.823148,45.395882],[-75.823164,45.395991],[-75.823196,45.396213],
+      [-75.823205,45.396281],[-75.82321,45.396313],[-75.823222,45.396397]
+    ],
+     en:["Approaching Chemin d’Aylmer","Past the parking lots, look for people crossing the mouth of Cochrane. The traffic lights to the left are at Chemin Fraser."],
+     fr:["À l’approche du chemin d’Aylmer","Passé les stationnements, surveillez les piétons qui traversent au bout de Cochrane. Les feux à gauche sont au chemin Fraser."]},
+    {id:'cochrane-holmes-out',street:"Chemin Cochrane",points:[
+      [-75.822861,45.393886],[-75.822238,45.389523],[-75.822225,45.389437]
+    ],
+     en:["From Holmes to Joe-Archambault","Driveways open onto both sides of this long block. Watch for vehicles backing out on the right as you approach Joe-Archambault."],
+     fr:["De Holmes à Joe-Archambault","Des entrées donnent sur les deux côtés de ce long tronçon. Surveillez les véhicules qui reculent à droite en approchant de Joe-Archambault."]},
+    {id:'cochrane-holmes-back',street:"Chemin Cochrane",points:[
+      [-75.822225,45.389437],[-75.822238,45.389523],[-75.822861,45.393886]
+    ],
+     en:["North to Holmes","After Joe-Archambault, look for vehicles coming out between the trees on the right. Holmes crosses Cochrane at the next stop."],
+     fr:["Vers le nord jusqu’à Holmes","Après Joe-Archambault, surveillez les véhicules qui sortent entre les arbres à droite. La rue Holmes croise Cochrane au prochain arrêt."]},
+    {id:'cochrane-joe-out',street:"Chemin Cochrane",points:[
+      [-75.822225,45.389437],[-75.82221,45.389331],[-75.821899,45.387165],
+      [-75.821887,45.38708]
+    ],
+     en:["Approaching Rue Arial","Watch the driveways on your right after Joe-Archambault. At the stop, check for traffic from both directions on Arial."],
+     fr:["À l’approche de la rue Arial","Surveillez les entrées à droite après Joe-Archambault. À l’arrêt, vérifiez la circulation dans les deux sens sur Arial."]},
+    {id:'cochrane-joe-back',street:"Chemin Cochrane",points:[
+      [-75.821887,45.38708],[-75.821899,45.387165],[-75.82221,45.389331],
+      [-75.822225,45.389437]
+    ],
+     en:["North to Joe-Archambault","Driveways meet the road on both sides. At the stop, watch for vehicles turning across your line from Joe-Archambault."],
+     fr:["Vers le nord jusqu’à Joe-Archambault","Des entrées bordent la chaussée des deux côtés. À l’arrêt, surveillez les véhicules qui tournent depuis Joe-Archambault et coupent votre trajectoire."]},
+    {id:'cochrane-arial-out',street:"Chemin Cochrane",points:[
+      [-75.821899,45.387165],[-75.821887,45.38708],[-75.821962,45.387075],
+      [-75.82195,45.386987]
+    ],
+     en:["Across Arial toward Dickens","Cochrane resumes a little to the right across Arial. Look for traffic from the left before lining up with the next block."],
+     fr:["Traversée d’Arial vers Dickens","De l’autre côté d’Arial, Cochrane reprend un peu à droite. Regardez à gauche avant de vous aligner sur la suite de la rue."]},
+    {id:'cochrane-arial-back',street:"Chemin Cochrane",points:[
+      [-75.82195,45.386987],[-75.821962,45.387075],[-75.821887,45.38708],
+      [-75.821899,45.387165]
+    ],
+     en:["Across Arial toward Aylmer","The north leg of Cochrane sits slightly to your right across Arial. Check both ways for crossing traffic and turning vehicles."],
+     fr:["Traversée d’Arial vers le chemin d’Aylmer","La partie nord de Cochrane se trouve un peu à droite de l’autre côté d’Arial. Regardez des deux côtés et surveillez les véhicules qui tournent."]},
+    {id:'cochrane-dickens-out',street:"Chemin Cochrane",points:[
+      [-75.821962,45.387075],[-75.82195,45.386987],[-75.82166,45.38488],
+      [-75.821649,45.384804]
+    ],
+     en:["Cochrane ends at Dickens","Plan your turn at the T junction. A grass strip separates Dickens from Boulevard de Lucerne, with the Voyageurs Pathway farther south."],
+     fr:["Fin du chemin Cochrane à Dickens","Préparez votre virage au carrefour en T. Un terre-plein gazonné sépare Dickens du boulevard de Lucerne. Le sentier des Voyageurs est plus au sud."]},
+    {id:'cochrane-dickens-back',street:"Chemin Cochrane",points:[
+      [-75.821649,45.384804],[-75.82166,45.38488],[-75.82195,45.386987],
+      [-75.821962,45.387075]
+    ],
+     en:["From Dickens to Arial","Turning onto Cochrane takes you away from the river. Watch for vehicles coming out of driveways on the right before the stop at Arial."],
+     fr:["De Dickens à Arial","En tournant sur Cochrane, vous vous éloignez de la rivière. Surveillez les véhicules qui sortent des entrées à droite avant l’arrêt à la rue Arial."]},
+    // Rue Brodeur from Lois to Lac-des-Fées and back.
+    {id:'brodeur-lois-out',street:"Rue Brodeur",points:[
+      [-75.731991,45.436777],[-75.73208,45.43678],[-75.732118,45.43678],
+      [-75.732886,45.436782],[-75.732921,45.436782],[-75.733006,45.436764]
+    ],
+     en:["Crossing Saint-Joseph","Brodeur continues slightly to the left across the boulevard. Check both directions of traffic and the crosswalk on the far side."],
+     fr:["Traversée de Saint-Joseph","Brodeur reprend un peu à gauche de l’autre côté du boulevard. Vérifiez la circulation dans les deux sens et le passage piéton de l’autre côté."]},
+    {id:'brodeur-lois-back',street:"Rue Brodeur",points:[
+      [-75.733006,45.436764],[-75.732921,45.436782],[-75.732886,45.436782],
+      [-75.732118,45.43678],[-75.73208,45.43678],[-75.731991,45.436777]
+    ],
+     en:["Brodeur ends at Lois","Watch for pedestrians as you leave Saint-Joseph. At the T junction with Lois, look both ways before turning."],
+     fr:["Fin de Brodeur à Lois","Surveillez les piétons en quittant Saint-Joseph. Au carrefour en T avec Lois, regardez des deux côtés avant de tourner."]},
+    {id:'brodeur-berri-out',street:"Rue Brodeur",points:[
+      [-75.733006,45.436764],[-75.733105,45.436736],[-75.733138,45.436736],
+      [-75.734019,45.436733],[-75.735063,45.436722],[-75.735123,45.436721]
+    ],
+     en:["From Saint-Joseph to Berri","Watch for vehicles entering from Curé-Armand-Larocque on your left and for people crossing just before Berri."],
+     fr:["De Saint-Joseph à Berri","Surveillez les véhicules qui arrivent de la rue du Curé-Armand-Larocque à gauche et les piétons qui traversent juste avant Berri."]},
+    {id:'brodeur-berri-back',street:"Rue Brodeur",points:[
+      [-75.735123,45.436721],[-75.735063,45.436722],[-75.734019,45.436733],
+      [-75.733138,45.436736],[-75.733105,45.436736],[-75.733006,45.436764]
+    ],
+     en:["Approaching Saint-Joseph","Pass Curé-Armand-Larocque on your right. Check the crosswalk before entering the boulevard. Brodeur continues slightly to the left."],
+     fr:["À l’approche de Saint-Joseph","La rue du Curé-Armand-Larocque est à droite. Vérifiez le passage piéton avant de traverser le boulevard. Brodeur reprend un peu à gauche."]},
+    {id:'brodeur-park-out',street:"Rue Brodeur",points:[
+      [-75.735123,45.436721],[-75.735206,45.436719],[-75.736254,45.436717],
+      [-75.737093,45.436713],[-75.737169,45.436704]
+    ],
+     en:["Park on the left","A walkway from the park meets Brodeur between Berri and Fortier. Watch for people coming out near the middle of the block."],
+     fr:["Parc à gauche","Un sentier du parc rejoint Brodeur entre Berri et Fortier. Surveillez les personnes qui en sortent vers le milieu du pâté de maisons."]},
+    {id:'brodeur-park-back',street:"Rue Brodeur",points:[
+      [-75.737169,45.436704],[-75.737093,45.436713],[-75.736254,45.436717],
+      [-75.735206,45.436719],[-75.735123,45.436721]
+    ],
+     en:["Park on the right","Look to your right for people leaving the park, then check the crosswalk as you reach Berri."],
+     fr:["Parc à droite","Regardez à droite pour voir si quelqu’un sort du parc, puis vérifiez le passage piéton à l’approche de Berri."]},
+    {id:'brodeur-fortier-out',street:"Rue Brodeur",points:[
+      [-75.737169,45.436704],[-75.737251,45.436707],[-75.739092,45.436679],
+      [-75.739148,45.436677],[-75.739231,45.436667]
+    ],
+     en:["Leaving Fortier","The crosswalk is just beyond Fortier. Watch the driveways along the right curb as you head to Richelieu."],
+     fr:["En quittant Fortier","Le passage piéton se trouve juste après Fortier. Surveillez les entrées à droite en direction de Richelieu."]},
+    {id:'brodeur-fortier-back',street:"Rue Brodeur",points:[
+      [-75.739231,45.436667],[-75.739148,45.436677],[-75.739092,45.436679],
+      [-75.737251,45.436707],[-75.737169,45.436704]
+    ],
+     en:["Approaching Fortier","Watch for vehicles backing out on your right and for people crossing at the corner nearest you at Fortier."],
+     fr:["À l’approche de Fortier","Surveillez les véhicules qui reculent à droite et les piétons qui traversent juste avant Fortier."]},
+    {id:'brodeur-labelle-out',street:"Rue Brodeur",points:[
+      [-75.739231,45.436667],[-75.739312,45.436654],[-75.739327,45.436652],
+      [-75.741073,45.436635],[-75.741119,45.436634],[-75.741182,45.436633]
+    ],
+     en:["From Richelieu to Labelle","Leave room for doors if cars are parked along Brodeur. Check for traffic from both sides at Labelle."],
+     fr:["De Richelieu à Labelle","Laissez de la place pour les portières si des voitures sont stationnées le long de Brodeur. À Labelle, regardez des deux côtés."]},
+    {id:'brodeur-labelle-back',street:"Rue Brodeur",points:[
+      [-75.741182,45.436633],[-75.741119,45.436634],[-75.741073,45.436635],
+      [-75.739327,45.436652],[-75.739312,45.436654],[-75.739231,45.436667]
+    ],
+     en:["Returning to Richelieu","Watch for people stepping out between parked cars. Check both sidewalks for pedestrians as you reach Richelieu."],
+     fr:["Retour vers Richelieu","Surveillez les personnes qui surgissent entre les voitures stationnées. À Richelieu, regardez les deux trottoirs avant de traverser."]},
+    {id:'brodeur-moussette-out',street:"Rue Brodeur",points:[
+      [-75.741182,45.436633],[-75.741252,45.436632],[-75.741295,45.436631],
+      [-75.743273,45.436606],[-75.743309,45.436605],[-75.743405,45.436605],
+      [-75.743523,45.436604]
+    ],
+     en:["Two crossings at Moussette","Check the bike lane and northbound traffic first. At the median opening, look again for southbound traffic and the far bike lane."],
+     fr:["Deux chaussées à traverser sur Moussette","Vérifiez d’abord la bande cyclable et la circulation vers le nord. À l’ouverture du terre-plein, vérifiez la circulation vers le sud et l’autre bande cyclable."]},
+    {id:'brodeur-moussette-back',street:"Rue Brodeur",points:[
+      [-75.743523,45.436604],[-75.743405,45.436605],[-75.743309,45.436605],
+      [-75.743273,45.436606],[-75.741295,45.436631],[-75.741252,45.436632],
+      [-75.741182,45.436633]
+    ],
+     en:["Across the median toward Labelle","Check for northbound riders before leaving Moussette. On Brodeur you share the road with cars all the way to Labelle."],
+     fr:["Du terre-plein vers Labelle","Surveillez les cyclistes qui roulent vers le nord avant de quitter Moussette. Sur Brodeur, vous partagez la chaussée avec les voitures jusqu’à Labelle."]},
+    {id:'brodeur-bisson-out',street:"Rue Brodeur",points:[
+      [-75.743523,45.436604],[-75.743612,45.436607],[-75.743673,45.436607],
+      [-75.744477,45.436598],[-75.744554,45.436598]
+    ],
+     en:["Leaving Moussette","Look for pedestrians just beyond the southbound bike lane. The bike lane follows Moussette as you head along Brodeur toward Bisson."],
+     fr:["En quittant Moussette","Surveillez les piétons juste après la bande cyclable vers le sud. La bande suit Moussette pendant que vous continuez sur Brodeur vers Bisson."]},
+    {id:'brodeur-bisson-back',street:"Rue Brodeur",points:[
+      [-75.744554,45.436598],[-75.744477,45.436598],[-75.743673,45.436607],
+      [-75.743612,45.436607],[-75.743523,45.436604]
+    ],
+     en:["First bike lane at Moussette","From Bisson, look left for riders and vehicles heading south on Moussette. Check the crosswalk before the bike lane."],
+     fr:["Première bande cyclable à Moussette","En arrivant de Bisson, regardez à gauche pour repérer les cyclistes et les véhicules qui roulent vers le sud sur Moussette. Vérifiez le passage piéton avant la bande cyclable."]},
+    {id:'brodeur-lionel-out',street:"Rue Brodeur",points:[
+      [-75.744554,45.436598],[-75.744638,45.436597],[-75.745796,45.436506],
+      [-75.746427,45.436453],[-75.746486,45.436448],[-75.746636,45.436435]
+    ],
+     en:["From Bisson to Lionel-Émond","Check the crosswalk immediately after Bisson. Follow the bend and watch for traffic from both arms of Lionel-Émond."],
+     fr:["De Bisson à Lionel-Émond","Vérifiez le passage piéton juste après Bisson. Suivez la courbe et surveillez la circulation des deux côtés de Lionel-Émond."]},
+    {id:'brodeur-lionel-back',street:"Rue Brodeur",points:[
+      [-75.746636,45.436435],[-75.746486,45.436448],[-75.746427,45.436453],
+      [-75.745796,45.436506],[-75.744638,45.436597],[-75.744554,45.436598]
+    ],
+     en:["Crosswalk before Bisson","Watch the driveways along the bend. The striped crossing is on your side of the intersection with Bisson."],
+     fr:["Passage piéton avant Bisson","Surveillez les entrées dans la courbe. Le passage pour piétons se trouve juste avant l’intersection avec Bisson."]},
+    {id:'brodeur-bend-out',street:"Rue Brodeur",points:[
+      [-75.746636,45.436435],[-75.74671,45.436429],[-75.746858,45.436418],
+      [-75.746927,45.436404],[-75.746976,45.436382],[-75.747021,45.436349],
+      [-75.747046,45.436296],[-75.747049,45.436242],[-75.747036,45.436192],
+      [-75.747011,45.436128],[-75.746716,45.435654],[-75.746683,45.435591],
+      [-75.746687,45.435535],[-75.746706,45.435484],[-75.746743,45.435439],
+      [-75.746796,45.435411]
+    ],
+     en:["Bend toward the pathway","Brodeur curves left through the trees. Watch for a drive on your left just before the Lac-des-Fées Pathway crosses the road."],
+     fr:["Courbe vers le sentier","Brodeur tourne à gauche entre les arbres. Surveillez l’entrée à gauche juste avant que le sentier du Lac-des-Fées traverse la rue."]},
+    {id:'brodeur-bend-back',street:"Rue Brodeur",points:[
+      [-75.746796,45.435411],[-75.746743,45.435439],[-75.746706,45.435484],
+      [-75.746687,45.435535],[-75.746683,45.435591],[-75.746716,45.435654],
+      [-75.747011,45.436128],[-75.747036,45.436192],[-75.747049,45.436242],
+      [-75.747046,45.436296],[-75.747021,45.436349],[-75.746976,45.436382],
+      [-75.746927,45.436404],[-75.746858,45.436418],[-75.74671,45.436429],
+      [-75.746636,45.436435]
+    ],
+     en:["From the pathway to Lionel-Émond","Watch for vehicles entering on your right just after the path. Follow the right bend and check both sides at Lionel-Émond."],
+     fr:["Du sentier à Lionel-Émond","Surveillez les véhicules qui entrent à droite juste après le sentier. Suivez la courbe à droite et regardez des deux côtés à Lionel-Émond."]},
+    {id:'brodeur-promenade-out',street:"Rue Brodeur",points:[
+      [-75.746796,45.435411],[-75.746816,45.435401],[-75.746927,45.435348]
+    ],
+     en:["Pathway before the parkway","The shared path crosses Brodeur just before the parkway. Check both ways for walkers and riders, then check the road again before turning."],
+     fr:["Sentier avant la promenade","Le sentier polyvalent traverse Brodeur juste avant la promenade. Regardez des deux côtés pour repérer les piétons et les cyclistes, puis vérifiez la circulation avant de tourner."]},
+    {id:'brodeur-promenade-back',street:"Rue Brodeur",points:[
+      [-75.746927,45.435348],[-75.746816,45.435401],[-75.746796,45.435411]
+    ],
+     en:["Turning onto Brodeur","The Lac-des-Fées Pathway crosses the entrance to Brodeur. Look both ways along the path as you turn off the parkway."],
+     fr:["Virage sur Brodeur","Le sentier du Lac-des-Fées traverse l’entrée de Brodeur. Regardez dans les deux sens du sentier en quittant la promenade."]},
+    // Rue Dumas from Émile-Bond to Lionel-Émond and back.
+    {id:'dumas-ducharme-out',street:"Rue Dumas",points:[
+      [-75.729826,45.437428],[-75.72998,45.437426],[-75.73075,45.437419],
+      [-75.731397,45.437413]
+    ],
+     en:["From Émile-Bond to Ducharme","Look right for vehicles leaving the parking lot before the intersection at Ducharme."],
+     fr:["D’Émile-Bond à Ducharme","À droite, surveillez les véhicules qui sortent du stationnement avant le carrefour de la rue Ducharme."]},
+    {id:'dumas-ducharme-back',street:"Rue Dumas",points:[
+      [-75.731397,45.437413],[-75.73075,45.437419],[-75.72998,45.437426],
+      [-75.729826,45.437428]
+    ],
+     en:["T-junction at Émile-Bond","Past Ducharme, watch for vehicles crossing from the lot on your left. Dumas ends at Émile-Bond."],
+     fr:["Carrefour en T à Émile-Bond","Après Ducharme, surveillez les véhicules qui traversent depuis le stationnement à gauche. La rue Dumas se termine à Émile-Bond."]},
+    {id:'dumas-lois-out',street:"Rue Dumas",points:[
+      [-75.731397,45.437413],[-75.731975,45.437411],[-75.7322,45.437408],
+      [-75.732518,45.437401],[-75.73284,45.437394],[-75.732891,45.437398],
+      [-75.732978,45.437395]
+    ],
+     en:["Two turns onto Lois","Lois meets Dumas on the left, then on the right. Watch for drivers crossing between the two before the lights at Saint-Joseph."],
+     fr:["Deux accès à la rue Lois","La rue Lois débouche à gauche, puis à droite. Avant les feux de Saint-Joseph, surveillez les véhicules qui passent d’un tronçon à l’autre."]},
+    {id:'dumas-lois-back',street:"Rue Dumas",points:[
+      [-75.732978,45.437395],[-75.732891,45.437398],[-75.73284,45.437394],
+      [-75.732518,45.437401],[-75.7322,45.437408],[-75.731975,45.437411],
+      [-75.731397,45.437413]
+    ],
+     en:["Lois past the lights","After Saint-Joseph, Lois meets Dumas first on the left, then on the right. Check both openings before Ducharme."],
+     fr:["Rue Lois après les feux","Après Saint-Joseph, la rue Lois débouche à gauche, puis à droite. Surveillez les deux intersections avant Ducharme."]},
+    {id:'dumas-berri-out',street:"Rue Dumas",points:[
+      [-75.732978,45.437395],[-75.733075,45.437393],[-75.733104,45.437393],
+      [-75.733445,45.43739],[-75.733924,45.437387],[-75.734152,45.437385],
+      [-75.735049,45.437379],[-75.735114,45.437378]
+    ],
+     en:["Parking entrances before Berri","Leaving the lights at Saint-Joseph, check the lot exit on your right, then the two openings across the road on your left."],
+     fr:["Accès aux stationnements avant Berri","Après les feux de Saint-Joseph, surveillez la sortie à droite, puis les deux accès de l’autre côté de la rue, à gauche."]},
+    {id:'dumas-berri-back',street:"Rue Dumas",points:[
+      [-75.735114,45.437378],[-75.735049,45.437379],[-75.734152,45.437385],
+      [-75.733924,45.437387],[-75.733445,45.43739],[-75.733104,45.437393],
+      [-75.733075,45.437393],[-75.732978,45.437395]
+    ],
+     en:["Approach to Saint-Joseph","Two parking entrances are on your right after Berri. Watch for turning vehicles there and at the lights ahead."],
+     fr:["À l’approche de Saint-Joseph","Deux accès au stationnement se trouvent à droite après Berri. Surveillez les véhicules qui tournent à ces accès et aux feux."]},
+    {id:'dumas-fortier-out',street:"Rue Dumas",points:[
+      [-75.735114,45.437378],[-75.735194,45.437379],[-75.737103,45.437375],
+      [-75.737181,45.437371]
+    ],
+     en:["Crosswalks at Fortier","Watch for doors opening on your right after Berri. Check both sides of Fortier for people crossing Dumas."],
+     fr:["Passages à la rue Fortier","Après Berri, surveillez les portières à droite. De part et d’autre de Fortier, regardez si des piétons traversent Dumas."]},
+    {id:'dumas-fortier-back',street:"Rue Dumas",points:[
+      [-75.737181,45.437371],[-75.737103,45.437375],[-75.735194,45.437379],
+      [-75.735114,45.437378]
+    ],
+     en:["Crosswalks at Berri","From Fortier, watch for vehicles backing out of driveways on the right and people crossing just before Berri."],
+     fr:["Passages à la rue Berri","Depuis Fortier, surveillez les véhicules qui reculent des entrées à droite et les piétons qui traversent juste avant Berri."]},
+    {id:'dumas-richelieu-out',street:"Rue Dumas",points:[
+      [-75.737181,45.437371],[-75.737261,45.437373],[-75.739066,45.43735],
+      [-75.739109,45.43735],[-75.739192,45.437351]
+    ],
+     en:["Approach to Richelieu","After Fortier, leave room for doors and check the sidewalk corners at Richelieu for people about to cross."],
+     fr:["À l’approche de Richelieu","Après Fortier, gardez vos distances des portières. À Richelieu, regardez si des piétons s’apprêtent à traverser aux coins de rue."]},
+    {id:'dumas-richelieu-back',street:"Rue Dumas",points:[
+      [-75.739192,45.437351],[-75.739109,45.43735],[-75.739066,45.43735],
+      [-75.737261,45.437373],[-75.737181,45.437371]
+    ],
+     en:["From Richelieu to Fortier","Watch the driveways between parked cars on your right. The first marked crossing at Fortier is before the intersection."],
+     fr:["De Richelieu à Fortier","Surveillez les entrées entre les voitures stationnées à droite. Le premier passage marqué à Fortier précède le carrefour."]},
+    {id:'dumas-labelle-out',street:"Rue Dumas",points:[
+      [-75.739192,45.437351],[-75.739271,45.437353],[-75.739312,45.437353],
+      [-75.741085,45.437336],[-75.741155,45.437336]
+    ],
+     en:["Corners at Labelle","Past Richelieu, look for people stepping out at the curb extensions and drivers turning across the crosswalk at Labelle."],
+     fr:["Coins de rue à Labelle","Après Richelieu, surveillez les piétons aux avancées de trottoir et les véhicules qui tournent sur le passage à Labelle."]},
+    {id:'dumas-labelle-back',street:"Rue Dumas",points:[
+      [-75.741155,45.437336],[-75.741085,45.437336],[-75.739312,45.437353],
+      [-75.739271,45.437353],[-75.739192,45.437351]
+    ],
+     en:["From Labelle to Richelieu","After the marked crossings at Labelle, check for people crossing at Richelieu even where there are no painted lines."],
+     fr:["De Labelle à Richelieu","Après les passages marqués à Labelle, surveillez les piétons qui traversent à Richelieu, même en l’absence de lignes au sol."]},
+    {id:'dumas-moussette-out',street:"Rue Dumas",points:[
+      [-75.741155,45.437336],[-75.741229,45.437336],[-75.743251,45.437314],
+      [-75.743282,45.437312],[-75.743389,45.437305],[-75.743509,45.437304]
+    ],
+     en:["Crossing Moussette toward Bisson","The bike lanes run along Moussette. Look left for northbound riders first, then right for southbound riders across the median opening."],
+     fr:["Traversée de Moussette vers Bisson","Les bandes cyclables longent Moussette. Regardez à gauche pour voir les cyclistes allant vers le nord, puis à droite pour ceux allant vers le sud, au-delà du terre-plein."]},
+    {id:'dumas-moussette-back',street:"Rue Dumas",points:[
+      [-75.743509,45.437304],[-75.743389,45.437305],[-75.743282,45.437312],
+      [-75.743251,45.437314],[-75.741229,45.437336],[-75.741155,45.437336]
+    ],
+     en:["Across Moussette toward Labelle","From the west side of Moussette, check for northbound cyclists coming from your right on the far side before continuing on Dumas."],
+     fr:["Traversée de Moussette vers Labelle","Depuis le côté ouest de Moussette, surveillez les cyclistes qui arrivent de droite sur la chaussée opposée avant de poursuivre sur Dumas."]},
+    {id:'dumas-bisson-out',street:"Rue Dumas",points:[
+      [-75.743509,45.437304],[-75.743594,45.437313],[-75.743654,45.437313],
+      [-75.744467,45.437315],[-75.74454,45.437315]
+    ],
+     en:["Short block to Bisson","After crossing the southbound bike lane on Moussette, look for vehicles entering Dumas from either side at Bisson."],
+     fr:["Court tronçon vers Bisson","Après la bande cyclable de Moussette en direction sud, surveillez les véhicules qui débouchent de chaque côté à Bisson."]},
+    {id:'dumas-bisson-back',street:"Rue Dumas",points:[
+      [-75.74454,45.437315],[-75.744467,45.437315],[-75.743654,45.437313],
+      [-75.743594,45.437313],[-75.743509,45.437304]
+    ],
+     en:["First bike lane at Moussette","Coming from Bisson, check to your left for southbound cyclists on Moussette before entering the first roadway."],
+     fr:["Première bande cyclable à Moussette","En venant de Bisson, regardez à gauche avant de traverser la première chaussée de Moussette. Les cyclistes y circulent vers le sud."]},
+    {id:'dumas-lionel-emond-out',street:"Rue Dumas",points:[
+      [-75.74454,45.437315],[-75.744628,45.437308],[-75.74473,45.437299],
+      [-75.746066,45.437193],[-75.746662,45.437146],[-75.74671,45.437142],
+      [-75.746808,45.437136]
+    ],
+     en:["Dumas ends at Lionel-Émond","Beyond Bisson, Dumas bends left. Watch for traffic from Prud’homme across Lionel-Émond as you approach the junction."],
+     fr:["Fin de Dumas à Lionel-Émond","Après Bisson, Dumas courbe vers la gauche. À l’approche de Lionel-Émond, surveillez les véhicules qui arrivent de la rue Prud’homme en face."]},
+    {id:'dumas-lionel-emond-back',street:"Rue Dumas",points:[
+      [-75.746808,45.437136],[-75.74671,45.437142],[-75.746662,45.437146],
+      [-75.746066,45.437193],[-75.74473,45.437299],[-75.744628,45.437308],
+      [-75.74454,45.437315]
+    ],
+     en:["From Lionel-Émond to Bisson","Follow the bend to the right and watch the driveways along the south curb. Check for people crossing just before Bisson."],
+     fr:["De Lionel-Émond à Bisson","Suivez la courbe à droite et surveillez les entrées du côté sud. Regardez si des piétons traversent juste avant Bisson."]},
+    // Thomas-Sayer from Eardley to Antoine-Boucher and back.
+    {id:'sayer-bend-out',street:"Chemin Thomas-Sayer",points:[
+      [-75.871789,45.411131],[-75.871591,45.411586],[-75.87149,45.411793],
+      [-75.871447,45.412044],[-75.871489,45.412397]
+    ],
+     en:["The bend off Eardley","Thomas-Sayer curves left just after Route 148. Watch for vehicles pulling out of driveways on both sides."],
+     fr:["La courbe après Eardley","Le chemin Thomas-Sayer tourne vers la gauche peu après la route 148. Surveillez les véhicules qui sortent des entrées de chaque côté."]},
+    {id:'sayer-bend-back',street:"Chemin Thomas-Sayer",points:[
+      [-75.871489,45.412397],[-75.871447,45.412044],[-75.87149,45.411793],
+      [-75.871591,45.411586],[-75.871789,45.411131]
+    ],
+     en:["The turn onto Route 148","After the right bend, Thomas-Sayer meets Eardley at an angle. Check both directions on Route 148 before turning."],
+     fr:["Le virage sur la route 148","Après la courbe à droite, le chemin Thomas-Sayer rejoint le chemin Eardley en biais. Vérifiez la circulation dans les deux sens sur la route 148 avant de tourner."]},
+    {id:'sayer-middle-out',street:"Chemin Thomas-Sayer",points:[
+      [-75.871489,45.412397],[-75.871746,45.414091],[-75.872154,45.416283],
+      [-75.872326,45.41736]
+    ],
+     en:["Past the bend","The road straightens toward Antoine-Boucher. Watch the driveways on your right and vehicles turning across your path from the left."],
+     fr:["Après la courbe","La route devient droite en direction du chemin Antoine-Boucher. Surveillez les entrées à droite et les véhicules qui tournent devant vous depuis la gauche."]},
+    {id:'sayer-middle-back',street:"Chemin Thomas-Sayer",points:[
+      [-75.872326,45.41736],[-75.872154,45.416283],[-75.871746,45.414091],
+      [-75.871489,45.412397]
+    ],
+     en:["Driveways before the bend","Heading toward Eardley, several driveways open onto your right. Watch for vehicles entering the road before it curves."],
+     fr:["Les entrées avant la courbe","Vers le chemin Eardley, plusieurs entrées débouchent à votre droite. Surveillez les véhicules qui en sortent avant la courbe."]},
+    {id:'sayer-north-out',street:"Chemin Thomas-Sayer",points:[
+      [-75.872326,45.41736],[-75.873365,45.42297]
+    ],
+     en:["The T at Antoine-Boucher","Thomas-Sayer ends at Antoine-Boucher. Check for traffic from both sides and for vehicles turning into Thomas-Sayer."],
+     fr:["Le carrefour en T au chemin Antoine-Boucher","Le chemin Thomas-Sayer se termine au chemin Antoine-Boucher. Surveillez la circulation des deux côtés et les véhicules qui tournent sur Thomas-Sayer."]},
+    {id:'sayer-north-back',street:"Chemin Thomas-Sayer",points:[
+      [-75.873365,45.42297],[-75.872326,45.41736]
+    ],
+     en:["Leaving Antoine-Boucher","Driveways face each other just south of the junction. Watch for vehicles turning across your path as you head toward Eardley."],
+     fr:["Au départ du chemin Antoine-Boucher","Des entrées se font face juste au sud du carrefour. En direction du chemin Eardley, surveillez les véhicules qui tournent devant vous."]},
+    // Foley in both directions. The short link along Arial stays separate.
+    {id:'foley-holmes-out',street:"Chemin Foley",points:[
+      [-75.822092,45.39648],[-75.82208,45.396394],[-75.822076,45.396365],
+      [-75.821869,45.394916],[-75.821865,45.394883],[-75.821733,45.393961]
+    ],
+     en:["From Aylmer to Holmes","Watch for people using the sidewalk across the entrance to Foley. Driveways line the right side before Holmes joins from the right."],
+     fr:["Du chemin d’Aylmer à la rue Holmes","Surveillez les piétons sur le trottoir qui traverse l’entrée du chemin Foley. Les entrées privées se succèdent à droite avant la rue Holmes, qui débouche du même côté."]},
+    {id:'foley-holmes-back',street:"Chemin Foley",points:[
+      [-75.821733,45.393961],[-75.821865,45.394883],[-75.821869,45.394916],
+      [-75.822076,45.396365],[-75.82208,45.396394],[-75.822092,45.39648]
+    ],
+     en:["Approaching Aylmer","The sidewalk along Aylmer crosses the end of Foley. Check for pedestrians before turning onto the four-lane road."],
+     fr:["À l’approche du chemin d’Aylmer","Le trottoir du chemin d’Aylmer traverse le bout du chemin Foley. Surveillez les piétons avant de tourner sur cette route à quatre voies."]},
+    {id:'foley-joe-out',street:"Chemin Foley",points:[
+      [-75.821733,45.393961],[-75.821356,45.391373],[-75.82109,45.389509]
+    ],
+     en:["From Holmes to Joe-Archambault","Driveways open onto both sides of Foley. Leave room for doors to open and watch for turns from Joe-Archambault on the right."],
+     fr:["De la rue Holmes à la rue Joe-Archambault","Des entrées privées bordent les deux côtés du chemin Foley. Gardez une marge pour les portières et surveillez les véhicules qui tournent depuis la rue Joe-Archambault, à droite."]},
+    {id:'foley-joe-back',street:"Chemin Foley",points:[
+      [-75.82109,45.389509],[-75.821356,45.391373],[-75.821733,45.393961]
+    ],
+     en:["From Joe-Archambault to Holmes","Both side streets meet Foley on your left. Between them, watch for vehicles backing out on your right."],
+     fr:["De la rue Joe-Archambault à la rue Holmes","Les deux rues débouchent à votre gauche sur le chemin Foley. Entre les deux, surveillez les véhicules qui sortent à reculons des entrées à droite."]},
+    {id:'foley-playground-out',street:"Chemin Foley",points:[
+      [-75.82109,45.389509],[-75.821007,45.388947],[-75.820968,45.388682],
+      [-75.820956,45.388609]
+    ],
+     en:["Approaching the playground","Past Joe-Archambault, the playground is on your left. Watch for people crossing from the houses on the right."],
+     fr:["À l’approche de l’aire de jeux","Après la rue Joe-Archambault, l’aire de jeux se trouve à gauche. Surveillez les piétons qui traversent depuis les maisons à droite."]},
+    {id:'foley-playground-back',street:"Chemin Foley",points:[
+      [-75.820956,45.388609],[-75.820968,45.388682],[-75.821007,45.388947],
+      [-75.82109,45.389509]
+    ],
+     en:["From the playground to Joe-Archambault","Watch for people leaving the playground on your right, then for traffic turning out of Joe-Archambault on the left."],
+     fr:["De l’aire de jeux à la rue Joe-Archambault","Surveillez les piétons qui quittent l’aire de jeux à droite, puis les véhicules qui débouchent de la rue Joe-Archambault à gauche."]},
+    {id:'foley-arial-out',street:"Chemin Foley",points:[
+      [-75.820956,45.388609],[-75.820899,45.38826],[-75.820826,45.387718],
+      [-75.820756,45.387246],[-75.820743,45.387154]
+    ],
+     en:["Foley shifts right at Arial","To continue south on Foley, turn right onto Arial and then almost immediately left. Check for traffic in both directions before the second turn."],
+     fr:["Décalage à droite à la rue Arial","Pour continuer vers le sud sur le chemin Foley, tournez à droite sur la rue Arial, puis presque aussitôt à gauche. Vérifiez la circulation dans les deux sens avant le deuxième virage."]},
+    {id:'foley-arial-back',street:"Chemin Foley",points:[
+      [-75.820743,45.387154],[-75.820756,45.387246],[-75.820826,45.387718],
+      [-75.820899,45.38826],[-75.820956,45.388609]
+    ],
+     en:["From Arial to the playground","After turning north onto Foley, watch the wooded edge on the right where it opens onto the playground."],
+     fr:["De la rue Arial à l’aire de jeux","En remontant le chemin Foley vers le nord, surveillez le bord du boisé à droite, là où il s’ouvre sur l’aire de jeux."]},
+    {id:'foley-dickens-out',street:"Chemin Foley",points:[
+      [-75.820913,45.387142],[-75.820903,45.38707],[-75.820578,45.384721]
+    ],
+     en:["From Arial to Dickens","Watch for cars pulling out of driveways on the right. At Dickens, traffic can enter from either side just before Lucerne."],
+     fr:["De la rue Arial à la rue Dickens","Surveillez les sorties des entrées privées à droite. À la rue Dickens, juste avant le boulevard de Lucerne, des véhicules peuvent arriver des deux côtés."]},
+    {id:'foley-dickens-back',street:"Chemin Foley",points:[
+      [-75.820578,45.384721],[-75.820903,45.38707],[-75.820913,45.387142]
+    ],
+     en:["Foley shifts right on the way north","At Arial, the next stretch of Foley starts a little to your right. To continue north, turn right onto Arial and then left onto Foley."],
+     fr:["Décalage à droite vers le nord","À la rue Arial, le chemin Foley reprend un peu à droite. Pour continuer vers le nord, tournez à droite sur la rue Arial, puis à gauche sur le chemin Foley."]},
+    {id:'foley-lucerne-out',street:"Chemin Foley",points:[
+      [-75.820578,45.384721],[-75.820567,45.384624],[-75.820557,45.38454]
+    ],
+     en:["Foley ends at Lucerne","Just past Dickens, check for cyclists along Lucerne before turning. The Voyageurs Pathway runs separately on the far side of the boulevard."],
+     fr:["Fin du chemin Foley au boulevard de Lucerne","Juste après la rue Dickens, vérifiez si des cyclistes circulent sur le boulevard avant de tourner. Le sentier des Voyageurs passe de l’autre côté du boulevard."]},
+    {id:'foley-lucerne-back',street:"Chemin Foley",points:[
+      [-75.820557,45.38454],[-75.820567,45.384624],[-75.820578,45.384721]
+    ],
+     en:["Two junctions close together","As you turn off Lucerne onto Foley, look for cyclists along the boulevard. Dickens crosses Foley almost immediately, with traffic possible from both sides."],
+     fr:["Deux intersections rapprochées","En quittant le boulevard de Lucerne pour le chemin Foley, surveillez les cyclistes le long du boulevard. La rue Dickens croise le chemin Foley presque aussitôt. Des véhicules peuvent arriver des deux côtés."]},
+    // Brook from Raoul-Roy to the dead end beyond Washington, in both directions.
+    {id:'brook-metcalfe-out',street:"Rue Brook",points:[
+      [-75.85851,45.397954],[-75.858435,45.397959],[-75.857559,45.398021],
+      [-75.85656,45.398081]
+    ],
+     en:["From Raoul-Roy to John","After Metcalfe, the bus stop is on the left. Watch for people crossing Brook to reach it."],
+     fr:["De Raoul-Roy à John","Après Metcalfe, l’arrêt d’autobus est à gauche. Surveillez les personnes qui traversent la rue Brook pour s’y rendre."]},
+    {id:'brook-metcalfe-back',street:"Rue Brook",points:[
+      [-75.85656,45.398081],[-75.857559,45.398021],[-75.858435,45.397959],
+      [-75.85851,45.397954]
+    ],
+     en:["Toward Raoul-Roy","The bus stop is on the right before Metcalfe. Brook ends at a T with Raoul-Roy."],
+     fr:["Vers Raoul-Roy","L’arrêt d’autobus est à droite avant Metcalfe. La rue Brook se termine en T à Raoul-Roy."]},
+    {id:'brook-john-out',street:"Rue Brook",points:[
+      [-75.85656,45.398081],[-75.856499,45.398084],[-75.855234,45.398167],
+      [-75.855061,45.398174],[-75.854952,45.398166]
+    ],
+     en:["Approaching Front","A driveway on the left opens just before the marked crossing. Watch for turning traffic at the all-way stop."],
+     fr:["À l’approche de Front","Une entrée à gauche donne sur la rue juste avant le passage marqué. Surveillez les virages à l’arrêt toutes directions."]},
+    {id:'brook-john-back',street:"Rue Brook",points:[
+      [-75.854952,45.398166],[-75.855061,45.398174],[-75.855234,45.398167],
+      [-75.856499,45.398084],[-75.85656,45.398081]
+    ],
+     en:["From Front toward John","The marked crossing is just beyond Front. Watch for vehicles pulling out on the right just past it."],
+     fr:["De Front vers John","Le passage marqué se trouve juste après Front. Surveillez les véhicules qui sortent de l’entrée à droite après le passage."]},
+    {id:'brook-front-out',street:"Rue Brook",points:[
+      [-75.854952,45.398166],[-75.854864,45.398167],[-75.853461,45.398263],
+      [-75.852976,45.398297],[-75.85294,45.3983],[-75.852873,45.398305]
+    ],
+     en:["East to Tiberius","A marked crossing comes just before Tiberius. Northbound traffic comes from your right. Check both ways for bikes."],
+     fr:["Vers Tiberius à l’est","Un passage marqué précède la rue Tiberius. La circulation vers le nord arrive de droite. Surveillez les vélos dans les deux sens."]},
+    {id:'brook-front-back',street:"Rue Brook",points:[
+      [-75.852873,45.398305],[-75.85294,45.3983],[-75.852976,45.398297],
+      [-75.853461,45.398263],[-75.854864,45.398167],[-75.854952,45.398166]
+    ],
+     en:["West to Front","The crossing just past Tiberius has markings. The one on this side of Front is mapped without them."],
+     fr:["Vers Front à l’ouest","Le passage juste après Tiberius est marqué. Celui de ce côté de Front est indiqué sans marquage sur la carte."]},
+    {id:'brook-dalhousie-out',street:"Rue Brook",points:[
+      [-75.852873,45.398305],[-75.8528,45.39831],[-75.852364,45.39834],
+      [-75.850405,45.398478],[-75.850135,45.398496],[-75.850068,45.398501]
+    ],
+     en:["From Tiberius to Dalhousie","Watch the driveways along Brook and the turn into Dalhousie on the right."],
+     fr:["De Tiberius à Dalhousie","Surveillez les entrées le long de la rue Brook et les virages à droite dans Dalhousie."]},
+    {id:'brook-dalhousie-back',street:"Rue Brook",points:[
+      [-75.850068,45.398501],[-75.850135,45.398496],[-75.850405,45.398478],
+      [-75.852364,45.39834],[-75.8528,45.39831],[-75.852873,45.398305]
+    ],
+     en:["Back toward Tiberius","At the stop, look left for northbound traffic on Tiberius and check both ways for bikes."],
+     fr:["Vers l’arrêt à Tiberius","À l’arrêt, la circulation vers le nord sur Tiberius arrive de gauche. Surveillez les vélos dans les deux sens."]},
+    {id:'brook-west-mouth-out',street:"Rue Brook",points:[
+      [-75.850068,45.398501],[-75.850007,45.398507],[-75.849823,45.398524],
+      [-75.849779,45.398543],[-75.849688,45.398583]
+    ],
+     en:["Brook meets Eardley at an angle","The zebra crossing is just beyond the stop. If continuing on Brook, look for the offset on the far side and watch for bikes along Eardley."],
+     fr:["Brook rejoint Eardley en biais","Le passage zébré suit l’arrêt. Pour continuer sur Brook, repérez le décalage de l’autre côté et surveillez les vélos sur Eardley."]},
+    {id:'brook-west-mouth-back',street:"Rue Brook",points:[
+      [-75.849688,45.398583],[-75.849779,45.398543],[-75.849823,45.398524],
+      [-75.850007,45.398507],[-75.850068,45.398501]
+    ],
+     en:["Leaving Eardley for Dalhousie","Watch for bikes along Eardley as you turn onto Brook. A zebra crossing comes first, then Dalhousie on the left."],
+     fr:["D’Eardley à Dalhousie","Surveillez les vélos sur Eardley en tournant sur Brook. Vous croisez d’abord un passage zébré, puis la rue Dalhousie à gauche."]},
+    {id:'brook-parker-out',street:"Rue Brook",points:[
+      [-75.84956,45.398506],[-75.849471,45.398532],[-75.849447,45.398538],
+      [-75.848011,45.398638]
+    ],
+     en:["Eardley to Parker","Watch for people on the zebra crossing as you enter Brook. The next stop is at Parker."],
+     fr:["D’Eardley à Parker","Surveillez le passage zébré à l’entrée de la rue Brook. Le prochain arrêt est à Parker."]},
+    {id:'brook-parker-back',street:"Rue Brook",points:[
+      [-75.848011,45.398638],[-75.849447,45.398538],[-75.849471,45.398532],
+      [-75.84956,45.398506]
+    ],
+     en:["Parker to Eardley","The stop comes before the zebra crossing. Brook continues across Eardley at an offset. Look both ways for bikes on Eardley."],
+     fr:["De Parker à Eardley","L’arrêt précède le passage zébré. La rue Brook est décalée de l’autre côté d’Eardley. Surveillez les vélos dans les deux sens sur Eardley."]},
+    {id:'brook-bancroft-out',street:"Rue Brook",points:[
+      [-75.848011,45.398638],[-75.847943,45.398643],[-75.847144,45.398699],
+      [-75.84603,45.398777],[-75.845968,45.398781]
+    ],
+     en:["Past Bancroft toward Court","Look for a crossing just after Parker and another just before Court. Bancroft crosses Brook between them."],
+     fr:["Par Bancroft vers Court","Repérez un passage juste après Parker et un autre juste avant Court. Bancroft traverse Brook entre les deux."]},
+    {id:'brook-bancroft-back',street:"Rue Brook",points:[
+      [-75.845968,45.398781],[-75.84603,45.398777],[-75.847144,45.398699],
+      [-75.847943,45.398643],[-75.848011,45.398638]
+    ],
+     en:["Past Bancroft toward Parker","Watch for people crossing just beyond Court. After Bancroft, a second crossing comes before the stop at Parker."],
+     fr:["Par Bancroft vers Parker","Surveillez les personnes qui traversent juste après Court. Après Bancroft, un deuxième passage précède l’arrêt à Parker."]},
+    {id:'brook-court-out',street:"Rue Brook",points:[
+      [-75.845968,45.398781],[-75.844338,45.398883],[-75.844269,45.398888]
+    ],
+     en:["Approaching Broad","Look for the marked crossing before the stop at Broad. The playground is across the junction on the right."],
+     fr:["À l’approche de Broad","Repérez le passage marqué avant l’arrêt à Broad. Le terrain de jeu est de l’autre côté du carrefour, à droite."]},
+    {id:'brook-court-back',street:"Rue Brook",points:[
+      [-75.844269,45.398888],[-75.844338,45.398883],[-75.845968,45.398781]
+    ],
+     en:["West from Broad","The marked crossing is just past Broad. Watch the driveways on both sides on the way to Court."],
+     fr:["À l’ouest de Broad","Le passage marqué est juste après Broad. Surveillez les entrées des deux côtés jusqu’à Court."]},
+    {id:'brook-playground-out',street:"Rue Brook",points:[
+      [-75.844269,45.398888],[-75.843981,45.398902],[-75.843733,45.39892],
+      [-75.843028,45.398971],[-75.842971,45.398975],[-75.842219,45.399027]
+    ],
+     en:["Along the playground","A footpath and a driveway meet Brook on the right near the playground. Neil-O’Donnell and Washington join from the same side."],
+     fr:["Le long du terrain de jeu","Un sentier piéton et une entrée débouchent à droite près du terrain de jeu. Neil-O’Donnell et Washington arrivent du même côté."]},
+    {id:'brook-playground-back',street:"Rue Brook",points:[
+      [-75.842219,45.399027],[-75.842971,45.398975],[-75.843028,45.398971],
+      [-75.843733,45.39892],[-75.843981,45.398902],[-75.844269,45.398888]
+    ],
+     en:["Toward the playground and Broad","Watch for turns on the left at Neil-O’Donnell. A driveway and a footpath on the left lead to the playground before Broad."],
+     fr:["Vers le terrain de jeu et Broad","Surveillez les virages à gauche à Neil-O’Donnell. Une entrée et un sentier à gauche mènent au terrain de jeu avant Broad."]},
+    {id:'brook-end-out',street:"Rue Brook",points:[
+      [-75.842219,45.399027],[-75.842179,45.399029],[-75.841415,45.399084]
+    ],
+     en:["East of Washington","Brook ends on this block. Look for people crossing just beyond Washington, where the crossing is mapped without markings."],
+     fr:["À l’est de Washington","La rue Brook se termine sur ce tronçon. Surveillez les piétons juste après Washington, où la carte indique un passage sans marquage."]},
+    {id:'brook-end-back',street:"Rue Brook",points:[
+      [-75.841415,45.399084],[-75.842179,45.399029],[-75.842219,45.399027]
+    ],
+     en:["From the end of Brook","At the end of this short block, watch for people crossing and for traffic from Washington on the left."],
+     fr:["Depuis le bout de la rue Brook","Au bout de ce court tronçon, surveillez les piétons et les véhicules qui arrivent de la rue Washington à gauche."]},
+    // Félix-Leclerc from the north Jean-Gascon bend to the trail, in both directions.
+    {id:'felix-west-out',street:"Rue Félix-Leclerc",points:[
+      [-75.798101,45.395185],[-75.79799,45.394377],[-75.797946,45.394029]
+    ],
+     en:["From the Jean-Gascon bend","South of the bend, a path crosses Félix-Leclerc between the houses. Watch for people coming from either side."],
+     fr:["Depuis le coude de la rue Jean-Gascon","Au sud du coude, un sentier traverse la rue Félix-Leclerc entre les maisons. Surveillez les deux côtés de la rue."]},
+    {id:'felix-west-back',street:"Rue Félix-Leclerc",points:[
+      [-75.797946,45.394029],[-75.79799,45.394377],[-75.798101,45.395185]
+    ],
+     en:["North to Jean-Gascon","Past the path crossing, Félix-Leclerc bends right into Jean-Gascon. Driveways open onto the bend."],
+     fr:["Vers la rue Jean-Gascon au nord","Après le passage du sentier, la rue Félix-Leclerc tourne à droite et devient la rue Jean-Gascon. Des entrées de cour donnent sur le coude."]},
+    {id:'felix-denise-out',street:"Rue Félix-Leclerc",points:[
+      [-75.797946,45.394029],[-75.797735,45.392357],[-75.797698,45.392034]
+    ],
+     en:["Approaching Denise-Pelletier","Heading south from the path, watch for vehicles turning at Denise-Pelletier on your right. Trees flank the junction."],
+     fr:["À l’approche de la rue Denise-Pelletier","Au sud du sentier, surveillez les véhicules qui tournent à l’intersection boisée de la rue Denise-Pelletier, sur votre droite."]},
+    {id:'felix-denise-back',street:"Rue Félix-Leclerc",points:[
+      [-75.797698,45.392034],[-75.797735,45.392357],[-75.797946,45.394029]
+    ],
+     en:["North from Denise-Pelletier","Driveways line both sides. Look for the path crossing between the houses ahead."],
+     fr:["Au nord de la rue Denise-Pelletier","Des entrées de cour bordent les deux côtés de la rue. Plus loin, un sentier la traverse entre les maisons."]},
+    {id:'felix-south-out',street:"Rue Félix-Leclerc",points:[
+      [-75.797698,45.392034],[-75.797678,45.391912],[-75.797669,45.391854],
+      [-75.797641,45.391784],[-75.797602,45.391705],[-75.797493,45.391547],
+      [-75.797407,45.391421],[-75.797356,45.391369],[-75.7973,45.391326],
+      [-75.797229,45.391291],[-75.797015,45.391209],[-75.796915,45.391182],
+      [-75.796822,45.391164],[-75.796717,45.391153],[-75.796607,45.391154]
+    ],
+     en:["Around the southern bend","Past Denise-Pelletier, the street curves left. Watch for turns at Jean-Gascon, which joins from the left."],
+     fr:["Dans la courbe au sud","Après la rue Denise-Pelletier, la rue tourne à gauche. Surveillez les véhicules à l’intersection de la rue Jean-Gascon, qui arrive de la gauche."]},
+    {id:'felix-south-back',street:"Rue Félix-Leclerc",points:[
+      [-75.796607,45.391154],[-75.796717,45.391153],[-75.796822,45.391164],
+      [-75.796915,45.391182],[-75.797015,45.391209],[-75.797229,45.391291],
+      [-75.7973,45.391326],[-75.797356,45.391369],[-75.797407,45.391421],
+      [-75.797493,45.391547],[-75.797602,45.391705],[-75.797641,45.391784],
+      [-75.797669,45.391854],[-75.797678,45.391912],[-75.797698,45.392034]
+    ],
+     en:["Back toward Denise-Pelletier","With Jean-Gascon on your right, the street curves right past driveways. Denise-Pelletier joins from the left."],
+     fr:["Retour vers la rue Denise-Pelletier","La rue Jean-Gascon est à droite. La chaussée tourne à droite devant des entrées de cour, puis la rue Denise-Pelletier arrive de la gauche."]},
+    {id:'felix-east-out',street:"Rue Félix-Leclerc",points:[
+      [-75.796607,45.391154],[-75.796517,45.391153],[-75.796425,45.391159],
+      [-75.796155,45.391197],[-75.796061,45.391215],[-75.795948,45.391248],
+      [-75.795889,45.391273],[-75.795809,45.391319],[-75.795761,45.391371],
+      [-75.795729,45.391426],[-75.795709,45.391487],[-75.7957,45.391558],
+      [-75.795703,45.391624],[-75.796052,45.394153]
+    ],
+     en:["Up the east side","A path meets the outside of the bend on your right. Farther north, a second path comes in from the left between houses."],
+     fr:["Vers le nord du côté est","Un sentier rejoint la rue à droite, à l’extérieur de la courbe. Plus au nord, un autre arrive de la gauche entre les maisons."]},
+    {id:'felix-east-back',street:"Rue Félix-Leclerc",points:[
+      [-75.796052,45.394153],[-75.795703,45.391624],[-75.7957,45.391558],
+      [-75.795709,45.391487],[-75.795729,45.391426],[-75.795761,45.391371],
+      [-75.795809,45.391319],[-75.795889,45.391273],[-75.795948,45.391248],
+      [-75.796061,45.391215],[-75.796155,45.391197],[-75.796425,45.391159],
+      [-75.796517,45.391153],[-75.796607,45.391154]
+    ],
+     en:["South toward Jean-Gascon","South of the path between the houses, driveways line the road. Look for another path on the left as the road bends right."],
+     fr:["Vers la rue Jean-Gascon au sud","Depuis le sentier entre les maisons, la rue longe les entrées de cour vers le sud. Un autre sentier débouche à gauche dans la courbe à droite."]},
+    {id:'felix-bend-out',street:"Rue Félix-Leclerc",points:[
+      [-75.796052,45.394153],[-75.796332,45.396189],[-75.796348,45.396236],
+      [-75.796375,45.396275],[-75.796413,45.39631],[-75.796467,45.396336],
+      [-75.796527,45.396351],[-75.796594,45.396353],[-75.79688,45.396332]
+    ],
+     en:["The turn toward the woods","North of the path, Félix-Leclerc bends sharply left. Watch for vehicles backing out of driveways on the bend."],
+     fr:["Le virage vers le boisé","Au nord du sentier, la rue Félix-Leclerc tourne brusquement à gauche. Surveillez les véhicules qui reculent dans la courbe."]},
+    {id:'felix-bend-back',street:"Rue Félix-Leclerc",points:[
+      [-75.79688,45.396332],[-75.796594,45.396353],[-75.796527,45.396351],
+      [-75.796467,45.396336],[-75.796413,45.39631],[-75.796375,45.396275],
+      [-75.796348,45.396236],[-75.796332,45.396189],[-75.796052,45.394153]
+    ],
+     en:["Leaving the wooded stretch","The street turns right between driveways. Farther south, look for the path on your right between the houses."],
+     fr:["À la sortie du boisé","La rue tourne à droite entre les entrées de cour. Plus au sud, un sentier débouche à droite entre les maisons."]},
+    {id:'felix-trail-out',street:"Rue Félix-Leclerc",points:[
+      [-75.79688,45.396332],[-75.797673,45.396538],[-75.798108,45.396518],
+      [-75.798225,45.396484],[-75.798502,45.396304],[-75.798612,45.396272],
+      [-75.798935,45.396211]
+    ],
+     en:["At the end of Félix-Leclerc","The road winds through the woods and ends at a north–south path. Check both directions for path users and watch the driveway on your left."],
+     fr:["Au bout de la rue Félix-Leclerc","La rue serpente dans le boisé et se termine au sentier nord-sud. Regardez des deux côtés du sentier et surveillez l’entrée de cour à gauche."]},
+    {id:'felix-trail-back',street:"Rue Félix-Leclerc",points:[
+      [-75.798935,45.396211],[-75.798612,45.396272],[-75.798502,45.396304],
+      [-75.798225,45.396484],[-75.798108,45.396518],[-75.797673,45.396538],
+      [-75.79688,45.396332]
+    ],
+     en:["East from the path","Félix-Leclerc starts beside a driveway on your right. The road curves through the woods and shares space with motor traffic."],
+     fr:["Vers l’est depuis le sentier","La rue Félix-Leclerc commence près d’une entrée de cour à droite. Dans les courbes du boisé, vous partagez la chaussée avec les véhicules."]},
+    // Elizabeth between Nelson and Lucerne, excluding Belmont and the west spur, in both directions.
+    {id:'elizabeth-nelson-out',street:"Rue Elizabeth",points:[
+      [-75.827358,45.391494],[-75.827421,45.391571],[-75.827484,45.391647],
+      [-75.827524,45.391704],[-75.827543,45.391747],[-75.827563,45.391798],
+      [-75.827575,45.391852],[-75.827685,45.39261],[-75.827696,45.392667],
+      [-75.827719,45.392725],[-75.82775,45.392775],[-75.827787,45.392821],
+      [-75.827828,45.392863],[-75.827892,45.392904],[-75.827949,45.392936],
+      [-75.828037,45.392964],[-75.82812,45.392979],[-75.828217,45.392988],
+      [-75.828317,45.39299],[-75.828658,45.392965]
+    ],
+     en:["The bend from Nelson","Elizabeth curves left before Jacques-Gervais joins from the left. Watch for cars backing out of driveways on the bend."],
+     fr:["Le virage depuis Nelson","La rue Elizabeth tourne à gauche avant la rue Jacques-Gervais, qui débouche à gauche. Surveillez les voitures qui reculent dans la courbe."]},
+    {id:'elizabeth-nelson-back',street:"Rue Elizabeth",points:[
+      [-75.828658,45.392965],[-75.828317,45.39299],[-75.828217,45.392988],
+      [-75.82812,45.392979],[-75.828037,45.392964],[-75.827949,45.392936],
+      [-75.827892,45.392904],[-75.827828,45.392863],[-75.827787,45.392821],
+      [-75.82775,45.392775],[-75.827719,45.392725],[-75.827696,45.392667],
+      [-75.827685,45.39261],[-75.827575,45.391852],[-75.827563,45.391798],
+      [-75.827543,45.391747],[-75.827524,45.391704],[-75.827484,45.391647],
+      [-75.827421,45.391571],[-75.827358,45.391494]
+    ],
+     en:["The bend toward Nelson","After Jacques-Gervais, Elizabeth curves right. Leave room for doors if cars are parked along the right curb on the way to Nelson."],
+     fr:["Le virage vers Nelson","Après la rue Jacques-Gervais, la rue Elizabeth tourne à droite. Prévoyez de l’espace pour les portières si des voitures sont garées à droite vers Nelson."]},
+    {id:'elizabeth-park-out',street:"Rue Elizabeth",points:[
+      [-75.828658,45.392965],[-75.830378,45.392836],[-75.830489,45.392828]
+    ],
+     en:["The offset at Belmont","With the playing fields on your left, look to the right across Belmont for the next stretch of Elizabeth. The bike markings follow Belmont."],
+     fr:["Le décalage à Belmont","Les terrains de sport à gauche, repérez la suite de la rue Elizabeth en face, un peu à droite. Le marquage cyclable suit la rue Belmont."]},
+    {id:'elizabeth-park-back',street:"Rue Elizabeth",points:[
+      [-75.830489,45.392828],[-75.830378,45.392836],[-75.828658,45.392965]
+    ],
+     en:["From Belmont to Jacques-Gervais","The playing fields are on your right. Watch for vehicles turning into Jacques-Gervais on that side at the far end of the park."],
+     fr:["De Belmont à Jacques-Gervais","Les terrains de sport sont à droite. Au bout du parc, surveillez les véhicules qui tournent de ce côté dans la rue Jacques-Gervais."]},
+    {id:'elizabeth-elgin-out',street:"Rue Elizabeth",points:[
+      [-75.830515,45.392989],[-75.830601,45.392982],[-75.830655,45.392978],
+      [-75.831265,45.39293],[-75.831771,45.392896],[-75.831896,45.392886],
+      [-75.83228,45.392857],[-75.832361,45.392851]
+    ],
+     en:["From Belmont to Elgin","A crosswalk runs across Elizabeth just off Belmont. Watch for cars entering and leaving the parking lot on your left before Elgin."],
+     fr:["De Belmont à Elgin","Un passage pour piétons traverse la rue Elizabeth juste après Belmont. Surveillez les allées et venues du stationnement à gauche avant Elgin."]},
+    {id:'elizabeth-elgin-back',street:"Rue Elizabeth",points:[
+      [-75.832361,45.392851],[-75.83228,45.392857],[-75.831896,45.392886],
+      [-75.831771,45.392896],[-75.831265,45.39293],[-75.830655,45.392978],
+      [-75.830601,45.392982],[-75.830515,45.392989]
+    ],
+     en:["The crossing at Belmont","Pass the parking lot on your right and look for pedestrians at the crosswalk. Across Belmont, Elizabeth resumes a little to the right."],
+     fr:["La traversée à Belmont","Après le stationnement à droite, surveillez le passage pour piétons. De l’autre côté de Belmont, la rue Elizabeth reprend un peu à droite."]},
+    {id:'elizabeth-malbec-out',street:"Rue Elizabeth",points:[
+      [-75.832361,45.392851],[-75.832467,45.392843],[-75.833282,45.392781],
+      [-75.833679,45.392752],[-75.834259,45.392708],[-75.834947,45.392656],
+      [-75.834988,45.392653],[-75.835108,45.392644]
+    ],
+     en:["Side streets before du Bordeaux","Yvette-Debain and then du Malbec join from the right. Look for people crossing Elizabeth before the bend at du Bordeaux."],
+     fr:["Avant la rue du Bordeaux","Les rues Yvette-Debain puis du Malbec débouchent à droite. Surveillez la traversée piétonne avant la courbe à la rue du Bordeaux."]},
+    {id:'elizabeth-malbec-back',street:"Rue Elizabeth",points:[
+      [-75.835108,45.392644],[-75.834988,45.392653],[-75.834947,45.392656],
+      [-75.834259,45.392708],[-75.833679,45.392752],[-75.833282,45.392781],
+      [-75.832467,45.392843],[-75.832361,45.392851]
+    ],
+     en:["Toward Elgin","Du Malbec and Yvette-Debain join from the left. Watch for turning traffic and the crosswalk just before Elgin."],
+     fr:["Vers la rue Elgin","Les rues du Malbec et Yvette-Debain débouchent à gauche. Surveillez les véhicules qui tournent et le passage pour piétons juste avant Elgin."]},
+    {id:'elizabeth-chablis-out',street:"Rue Elizabeth",points:[
+      [-75.835108,45.392644],[-75.835153,45.392617],[-75.835747,45.392255],
+      [-75.836163,45.392001],[-75.836305,45.391914]
+    ],
+     en:["From du Bordeaux to du Barsac","Elizabeth bends left at du Bordeaux. Watch for turns at du Chablis on your left and then at du Barsac on your right."],
+     fr:["De la rue du Bordeaux à la rue du Barsac","La rue Elizabeth tourne à gauche à la rue du Bordeaux. Surveillez les virages à la rue du Chablis à gauche, puis à la rue du Barsac à droite."]},
+    {id:'elizabeth-chablis-back',street:"Rue Elizabeth",points:[
+      [-75.836305,45.391914],[-75.836163,45.392001],[-75.835747,45.392255],
+      [-75.835153,45.392617],[-75.835108,45.392644]
+    ],
+     en:["The bend at du Bordeaux","After du Chablis on your right, look for a crosswalk where Elizabeth bends right and du Bordeaux branches left."],
+     fr:["La courbe à la rue du Bordeaux","Après la rue du Chablis à droite, repérez le passage pour piétons là où la rue Elizabeth tourne à droite et la rue du Bordeaux part à gauche."]},
+    {id:'elizabeth-faisca-out',street:"Rue Elizabeth",points:[
+      [-75.836305,45.391914],[-75.836412,45.391848],[-75.837028,45.391464],
+      [-75.837567,45.39112],[-75.837911,45.39092],[-75.838096,45.390798],
+      [-75.838124,45.390749]
+    ],
+     en:["Two junctions with du Faisca","Du Faisca meets Elizabeth twice on your right. Between the two junctions, watch for vehicles turning across your path at de Madiran on the left."],
+     fr:["Deux intersections avec la rue du Faisca","La rue du Faisca rejoint deux fois la rue Elizabeth à droite. Entre les deux, surveillez les véhicules qui tournent à la rue de Madiran, à gauche."]},
+    {id:'elizabeth-faisca-back',street:"Rue Elizabeth",points:[
+      [-75.838124,45.390749],[-75.838096,45.390798],[-75.837911,45.39092],
+      [-75.837567,45.39112],[-75.837028,45.391464],[-75.836412,45.391848],
+      [-75.836305,45.391914]
+    ],
+     en:["From the fork toward du Barsac","Watch for two turns on the left into du Faisca, with de Madiran on the right between them. A crosswalk follows before du Barsac."],
+     fr:["De la fourche à la rue du Barsac","Surveillez les deux embranchements de la rue du Faisca à gauche et, entre les deux, la rue de Madiran à droite. Un passage pour piétons précède la rue du Barsac."]},
+    {id:'elizabeth-riesling-out',street:"Rue Elizabeth",points:[
+      [-75.838124,45.390749],[-75.838119,45.390701],[-75.838115,45.390672],
+      [-75.837954,45.389483],[-75.837946,45.389427]
+    ],
+     en:["The crossing after the fork","The branch toward Lucerne crosses a striped crosswalk just past the fork. Farther along, du Riesling joins from the left."],
+     fr:["Le passage après la fourche","Sur la branche vers Lucerne, un passage pour piétons se trouve juste après la fourche. Plus loin, la rue du Riesling débouche à gauche."]},
+    {id:'elizabeth-riesling-back',street:"Rue Elizabeth",points:[
+      [-75.837946,45.389427],[-75.837954,45.389483],[-75.838115,45.390672],
+      [-75.838119,45.390701],[-75.838124,45.390749]
+    ],
+     en:["The fork after du Riesling","Look for pedestrians at the striped crosswalk just before the fork. Elizabeth bends right toward du Faisca, with a separate entrance on the left."],
+     fr:["La fourche après la rue du Riesling","Surveillez le passage pour piétons juste avant la fourche. La rue Elizabeth tourne à droite vers la rue du Faisca. Une entrée distincte se trouve à gauche."]},
+    {id:'elizabeth-lucerne-out',street:"Rue Elizabeth",points:[
+      [-75.837946,45.389427],[-75.837937,45.389352],[-75.837888,45.388967],
+      [-75.837885,45.388886],[-75.837894,45.388817],[-75.837918,45.388746],
+      [-75.838104,45.388456],[-75.838205,45.3883],[-75.838226,45.388266],
+      [-75.838264,45.388207]
+    ],
+     en:["The junction with Lucerne","Elizabeth curves right to a T-junction. The Voyageurs Pathway runs separately on the far side of Lucerne. Check both directions for traffic."],
+     fr:["À la hauteur du boulevard de Lucerne","La rue Elizabeth tourne à droite et se termine en T. Le sentier des Voyageurs passe de l’autre côté du boulevard de Lucerne. Vérifiez la circulation dans les deux sens."]},
+    {id:'elizabeth-lucerne-back',street:"Rue Elizabeth",points:[
+      [-75.838264,45.388207],[-75.838226,45.388266],[-75.838205,45.3883],
+      [-75.838104,45.388456],[-75.837918,45.388746],[-75.837894,45.388817],
+      [-75.837885,45.388886],[-75.837888,45.388967],[-75.837937,45.389352],
+      [-75.837946,45.389427]
+    ],
+     en:["From Lucerne to du Riesling","Elizabeth curves left past residential driveways. Watch for vehicles turning at du Riesling on your right."],
+     fr:["De Lucerne à la rue du Riesling","La rue Elizabeth tourne à gauche devant des entrées résidentielles. Surveillez les véhicules qui tournent à la rue du Riesling, à droite."]},
+    // Arthur-Quesnel from Victor-Beaudry and around the loop, in both directions.
+    {id:'arthur-victor-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.818247,45.396159],[-75.818176,45.396163],[-75.818117,45.396167],
+      [-75.817775,45.396186],[-75.817288,45.396219]
+    ],
+     en:["Entering from Victor-Beaudry","The sidewalk along Victor-Beaudry crosses the mouth of Arthur-Quesnel. Watch for people crossing as you turn in, then for traffic from rue Lionel-Renaud on the right."],
+     fr:["Depuis la rue Victor-Beaudry","Le trottoir de la rue Victor-Beaudry traverse l’entrée de la rue Arthur-Quesnel. Surveillez les piétons en tournant, puis les véhicules qui viennent de la rue Lionel-Renaud à droite."]},
+    {id:'arthur-victor-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.817288,45.396219],[-75.817775,45.396186],[-75.818117,45.396167],
+      [-75.818176,45.396163],[-75.818247,45.396159]
+    ],
+     en:["Approaching Victor-Beaudry","Past Lionel-Renaud on the left, look both ways for pedestrians on the sidewalk that crosses the end of Arthur-Quesnel."],
+     fr:["À l’approche de la rue Victor-Beaudry","Après la rue Lionel-Renaud à gauche, regardez des deux côtés avant de franchir le trottoir qui traverse le bout de la rue Arthur-Quesnel."]},
+    {id:'arthur-woods-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.817288,45.396219],[-75.816543,45.39628],[-75.816476,45.396279],
+      [-75.816428,45.396271],[-75.816377,45.396256],[-75.816326,45.39623],
+      [-75.816291,45.396196],[-75.81627,45.39616],[-75.816262,45.396124],
+      [-75.816122,45.395197],[-75.816108,45.39515],[-75.816082,45.39512],
+      [-75.816036,45.395083],[-75.815812,45.394947],[-75.815751,45.394917],
+      [-75.815683,45.3949],[-75.81563,45.394891],[-75.815563,45.394887],
+      [-75.815124,45.394928]
+    ],
+     en:["Around the wooded bend","Follow the road to the right at the woods. Driveways line the inside of the bend. At the next junction, both branches are rue Arthur-Quesnel."],
+     fr:["Dans la courbe du boisé","Suivez la courbe à droite le long du boisé. Des entrées bordent l’intérieur de la courbe. À la prochaine intersection, les deux branches portent le nom de rue Arthur-Quesnel."]},
+    {id:'arthur-woods-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.815124,45.394928],[-75.815563,45.394887],[-75.81563,45.394891],
+      [-75.815683,45.3949],[-75.815751,45.394917],[-75.815812,45.394947],
+      [-75.816036,45.395083],[-75.816082,45.39512],[-75.816108,45.39515],
+      [-75.816122,45.395197],[-75.816262,45.396124],[-75.81627,45.39616],
+      [-75.816291,45.396196],[-75.816326,45.39623],[-75.816377,45.396256],
+      [-75.816428,45.396271],[-75.816476,45.396279],[-75.816543,45.39628],
+      [-75.817288,45.396219]
+    ],
+     en:["Toward the north end of Lionel-Renaud","The road bends left at the woods. Watch for vehicles backing out on the left before rue Lionel-Renaud joins on that side."],
+     fr:["Vers le nord de la rue Lionel-Renaud","La rue tourne à gauche au bord du boisé. Surveillez les véhicules qui reculent des entrées à gauche avant la rue Lionel-Renaud, du même côté."]},
+    {id:'arthur-fork-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.815124,45.394928],[-75.815111,45.394825],[-75.815101,45.394749],
+      [-75.815063,45.394481],[-75.815031,45.394181]
+    ],
+     en:["Down the west side of the loop","After turning south, look for vehicles coming from rue Lionel-Renaud on your right, across from the driveways."],
+     fr:["Côté ouest de la boucle vers le sud","Après le virage vers le sud, surveillez les véhicules qui débouchent de la rue Lionel-Renaud à droite, en face des entrées."]},
+    {id:'arthur-fork-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.815031,45.394181],[-75.815063,45.394481],[-75.815101,45.394749],
+      [-75.815111,45.394825],[-75.815124,45.394928]
+    ],
+     en:["At the top of the loop","At the T, the left branch leads toward Victor-Beaudry. The right branch follows the east side of the loop. Both are rue Arthur-Quesnel."],
+     fr:["En haut de la boucle","À l’intersection en T, la branche de gauche mène vers la rue Victor-Beaudry. Celle de droite rejoint le côté est de la boucle. Les deux portent le nom de rue Arthur-Quesnel."]},
+    {id:'arthur-charles-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.815031,45.394181],[-75.814852,45.393029],[-75.814762,45.392371]
+    ],
+     en:["Toward Charles-Hornidge","Between the driveways on the left, a path meets the road from the other side of the loop. Watch for people coming out, then for turns at Charles-Hornidge on the right."],
+     fr:["Vers la rue Charles-Hornidge","À gauche, un sentier rejoint la rue entre les entrées depuis l’autre côté de la boucle. Surveillez les gens qui en sortent, puis les véhicules qui tournent à droite à la rue Charles-Hornidge."]},
+    {id:'arthur-charles-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.814762,45.392371],[-75.814852,45.393029],[-75.815031,45.394181]
+    ],
+     en:["From Charles-Hornidge to Lionel-Renaud","Look for people coming out of the path on the right between the houses. Rue Lionel-Renaud joins from the left farther north."],
+     fr:["De la rue Charles-Hornidge à la rue Lionel-Renaud","Surveillez la sortie du sentier entre les maisons à droite. Plus au nord, la rue Lionel-Renaud débouche à gauche."]},
+    {id:'arthur-tip-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.814762,45.392371],[-75.81462,45.391491],[-75.814606,45.391451],
+      [-75.814585,45.391413],[-75.814539,45.391378],[-75.813964,45.391043],
+      [-75.8139,45.39102]
+    ],
+     en:["South of Charles-Hornidge","The road turns left past a row of driveways. Look for vehicles backing out on the inside of the bend as you reach the south end of the loop."],
+     fr:["Au sud de la rue Charles-Hornidge","La rue tourne à gauche après une série d’entrées. Surveillez les véhicules qui reculent à l’intérieur de la courbe au bout sud de la boucle."]},
+    {id:'arthur-tip-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.8139,45.39102],[-75.813964,45.391043],[-75.814539,45.391378],
+      [-75.814585,45.391413],[-75.814606,45.391451],[-75.81462,45.391491],
+      [-75.814762,45.392371]
+    ],
+     en:["Leaving the south bend","The road curves right toward Charles-Hornidge. Watch the driveways on the right and vehicles turning across your line from Charles-Hornidge on the left."],
+     fr:["À la sortie de la courbe sud","La rue tourne à droite vers la rue Charles-Hornidge. Surveillez les entrées à droite et les véhicules qui coupent votre trajectoire depuis la rue Charles-Hornidge à gauche."]},
+    {id:'arthur-east-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.8139,45.39102],[-75.813836,45.391015],[-75.813767,45.391023],
+      [-75.813706,45.391044],[-75.81366,45.391079],[-75.813629,45.391118],
+      [-75.813615,45.391162],[-75.813617,45.391211],[-75.813847,45.392737],
+      [-75.813903,45.393104]
+    ],
+     en:["North on the east side","After the left bend, the road runs straight past driveways on both sides. Watch for people emerging on the left where the path between the two sides of the loop ends."],
+     fr:["Vers le nord du côté est","Après la courbe à gauche, la rue longe des entrées des deux côtés. À gauche, surveillez les gens qui sortent du sentier reliant les deux côtés de la boucle."]},
+    {id:'arthur-east-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.813903,45.393104],[-75.813847,45.392737],[-75.813617,45.391211],
+      [-75.813615,45.391162],[-75.813629,45.391118],[-75.81366,45.391079],
+      [-75.813706,45.391044],[-75.813767,45.391023],[-75.813836,45.391015],
+      [-75.8139,45.39102]
+    ],
+     en:["South on the east side","Past the path on your right, driveways open onto the straight section. The road turns sharply right around the houses at the south end."],
+     fr:["Vers le sud du côté est","Après le sentier à droite, des entrées donnent sur la section droite. Au bout sud, la rue tourne brusquement à droite autour des maisons."]},
+    {id:'arthur-corner-out',street:"Rue Arthur-Quesnel",points:[
+      [-75.813903,45.393104],[-75.813912,45.393167],[-75.814129,45.39478],
+      [-75.814141,45.394846],[-75.814163,45.394892],[-75.814198,45.394923],
+      [-75.814244,45.394953],[-75.814302,45.394968],[-75.814363,45.394973],
+      [-75.815124,45.394928]
+    ],
+     en:["Around the northeast corner","As the road bends left, watch for vehicles backing out on the outside of the curve. The west side of the loop joins on your left just beyond the bend."],
+     fr:["Au coin nord-est","Dans la courbe à gauche, surveillez les véhicules qui reculent des entrées à l’extérieur de la courbe. Le côté ouest de la boucle rejoint la rue à gauche peu après."]},
+    {id:'arthur-corner-back',street:"Rue Arthur-Quesnel",points:[
+      [-75.815124,45.394928],[-75.814363,45.394973],[-75.814302,45.394968],
+      [-75.814244,45.394953],[-75.814198,45.394923],[-75.814163,45.394892],
+      [-75.814141,45.394846],[-75.814129,45.39478],[-75.813912,45.393167],
+      [-75.813903,45.393104]
+    ],
+     en:["Onto the east side of the loop","Follow the right bend past the driveways on the left. Farther south, watch for people coming from the path between the houses on the right."],
+     fr:["Vers le côté est de la boucle","Suivez la courbe à droite en surveillant les entrées à gauche. Plus au sud, un sentier débouche entre les maisons à droite. Surveillez les gens qui en sortent."]},
+    // Du Barry from boulevard Gréber to rue de Beauce, in both directions.
+    {id:'dubarry-greber-out',street:"Rue Du Barry",points:[
+      [-75.701549,45.481669],[-75.701676,45.48166],[-75.70207,45.481632],
+      [-75.702182,45.481624],[-75.702424,45.481607],[-75.702492,45.481603],
+      [-75.702552,45.481598],[-75.70281,45.48158],[-75.70308,45.481561],
+      [-75.703368,45.481541],[-75.703657,45.481521],[-75.704048,45.481493],
+      [-75.704125,45.481488]
+    ],
+     en:["Leaving the Gréber lights","Driveways open on both sides before rue de Matapédia. Watch for vehicles pulling out on the right or turning across your line from the left."],
+     fr:["Après les feux du boulevard Gréber","Les entrées se succèdent des deux côtés avant la rue de Matapédia. Surveillez les véhicules qui sortent à droite et ceux qui tournent en travers de votre trajet."]},
+    {id:'dubarry-greber-back',street:"Rue Du Barry",points:[
+      [-75.704125,45.481488],[-75.704048,45.481493],[-75.703657,45.481521],
+      [-75.703368,45.481541],[-75.70308,45.481561],[-75.70281,45.48158],
+      [-75.702552,45.481598],[-75.702492,45.481603],[-75.702424,45.481607],
+      [-75.702182,45.481624],[-75.70207,45.481632],[-75.701676,45.48166],
+      [-75.701549,45.481669]
+    ],
+     en:["Approaching boulevard Gréber","Past the parking entrances on your right, the approach widens at the lights. Watch for drivers turning right across the pedestrian crossing."],
+     fr:["À l’approche du boulevard Gréber","Après les entrées de stationnement à droite, la chaussée s’élargit aux feux. Surveillez les véhicules qui tournent à droite en travers du passage pour piétons."]},
+    {id:'dubarry-matapedia-out',street:"Rue Du Barry",points:[
+      [-75.704125,45.481488],[-75.704341,45.481473],[-75.704577,45.481457],
+      [-75.704673,45.481451],[-75.704893,45.481436]
+    ],
+     en:["From de Matapédia to Pierre-Lafontaine","After rue de Matapédia on the right, look left for vehicles coming out of the driveways and rue Pierre-Lafontaine."],
+     fr:["De la rue de Matapédia à la rue Pierre-Lafontaine","Après la rue de Matapédia à droite, regardez à gauche du côté des entrées et de la rue Pierre-Lafontaine."]},
+    {id:'dubarry-matapedia-back',street:"Rue Du Barry",points:[
+      [-75.704893,45.481436],[-75.704673,45.481451],[-75.704577,45.481457],
+      [-75.704341,45.481473],[-75.704125,45.481488]
+    ],
+     en:["Toward rue de Matapédia","Driveways cross the sidewalk on your right just after rue Pierre-Lafontaine. Rue de Matapédia joins from the left a little farther on."],
+     fr:["Vers la rue de Matapédia","Des entrées traversent le trottoir à droite juste après la rue Pierre-Lafontaine. La rue de Matapédia débouche à gauche un peu plus loin."]},
+    {id:'dubarry-lemaire-out',street:"Rue Du Barry",points:[
+      [-75.704893,45.481436],[-75.704943,45.481428],[-75.705126,45.481395],
+      [-75.705217,45.481384],[-75.705277,45.481379],[-75.705997,45.481315],
+      [-75.706686,45.481254],[-75.706764,45.481248]
+    ],
+     en:["Three streets on the right","Rue de Chazel, rue Lemaire and rue Rousseau join from the right in quick succession. Watch for turning traffic at each one."],
+     fr:["Trois rues à droite","Les rues de Chazel, Lemaire et Rousseau se succèdent à droite. Surveillez les véhicules qui tournent à chaque intersection."]},
+    {id:'dubarry-lemaire-back',street:"Rue Du Barry",points:[
+      [-75.706764,45.481248],[-75.706686,45.481254],[-75.705997,45.481315],
+      [-75.705277,45.481379],[-75.705217,45.481384],[-75.705126,45.481395],
+      [-75.704943,45.481428],[-75.704893,45.481436]
+    ],
+     en:["Toward rue Pierre-Lafontaine","Look left at rue Lemaire and rue de Chazel. A parking entrance on your right faces the junction at de Chazel, just before rue Pierre-Lafontaine."],
+     fr:["Vers la rue Pierre-Lafontaine","Regardez à gauche aux rues Lemaire et de Chazel. Une entrée de stationnement à droite fait face à la rue de Chazel, juste avant la rue Pierre-Lafontaine."]},
+    {id:'dubarry-baron-out',street:"Rue Du Barry",points:[
+      [-75.706764,45.481248],[-75.706914,45.481235],[-75.707104,45.481219],
+      [-75.707213,45.481218],[-75.707334,45.481225],[-75.707453,45.481239],
+      [-75.707556,45.481264],[-75.707658,45.481296],[-75.707757,45.48134],
+      [-75.707956,45.481449]
+    ],
+     en:["Bend before rue Le Baron","Du Barry curves right past the driveways opposite rue Rousseau. Look for turning traffic from rue Le Baron on the left as you come around the bend."],
+     fr:["Courbe avant la rue Le Baron","Après les entrées en face de la rue Rousseau, la rue Du Barry tourne à droite. À la sortie de la courbe, surveillez les véhicules qui arrivent de la rue Le Baron à gauche."]},
+    {id:'dubarry-baron-back',street:"Rue Du Barry",points:[
+      [-75.707956,45.481449],[-75.707757,45.48134],[-75.707658,45.481296],
+      [-75.707556,45.481264],[-75.707453,45.481239],[-75.707334,45.481225],
+      [-75.707213,45.481218],[-75.707104,45.481219],[-75.706914,45.481235],
+      [-75.706764,45.481248]
+    ],
+     en:["From Le Baron toward Rousseau","Du Barry bends left after rue Le Baron. Watch for driveways on the right as rue Rousseau comes into view on the left."],
+     fr:["De la rue Le Baron à la rue Rousseau","La rue Du Barry tourne à gauche après la rue Le Baron. Surveillez les entrées à droite à la hauteur de la rue Rousseau, qui débouche à gauche."]},
+    {id:'dubarry-beaudet-out',street:"Rue Du Barry",points:[
+      [-75.707956,45.481449],[-75.708579,45.481829],[-75.708617,45.481851],
+      [-75.70926,45.482231],[-75.709346,45.482281]
+    ],
+     en:["Crossing before rue de Bourassa","After rue de Beaudet on the right, a marked crossing leads to the parking lot on the left. Watch for people crossing and vehicles turning into the lot."],
+     fr:["Passage avant la rue de Bourassa","Après la rue de Beaudet à droite, un passage marqué mène au stationnement à gauche. Surveillez les piétons et les véhicules qui tournent vers le stationnement."]},
+    {id:'dubarry-beaudet-back',street:"Rue Du Barry",points:[
+      [-75.709346,45.482281],[-75.70926,45.482231],[-75.708617,45.481851],
+      [-75.708579,45.481829],[-75.707956,45.481449]
+    ],
+     en:["Crossing just past rue de Bourassa","A marked crossing sits beside the parking entrance on your right. Watch for pedestrians there, then for turns at rue de Beaudet on the left."],
+     fr:["Passage juste après la rue de Bourassa","Un passage marqué longe l’entrée du stationnement à droite. Surveillez les piétons à cet endroit, puis les véhicules qui tournent à la rue de Beaudet à gauche."]},
+    {id:'dubarry-olier-out',street:"Rue Du Barry",points:[
+      [-75.709346,45.482281],[-75.709736,45.482529],[-75.709794,45.482563],
+      [-75.710312,45.482871],[-75.711268,45.483438]
+    ],
+     en:["Two left junctions toward de Matane","Past the parking lot on your left, rue d’Olier and then rue de Matane join from that side. Watch for vehicles crossing your line from the driveways on the right."],
+     fr:["Deux intersections à gauche vers la rue de Matane","Après le stationnement à gauche, la rue d’Olier puis la rue de Matane débouchent du même côté. Surveillez les véhicules qui sortent des entrées à droite."]},
+    {id:'dubarry-olier-back',street:"Rue Du Barry",points:[
+      [-75.711268,45.483438],[-75.710312,45.482871],[-75.709794,45.482563],
+      [-75.709736,45.482529],[-75.709346,45.482281]
+    ],
+     en:["From de Matane toward de Bourassa","Rue d’Olier joins on your right. Farther on, two parking entrances cross the sidewalk on that side, the second opposite rue de Bourassa."],
+     fr:["De la rue de Matane à la rue de Bourassa","La rue d’Olier débouche à droite. Plus loin, deux entrées de stationnement traversent le trottoir de ce côté, la seconde en face de la rue de Bourassa."]},
+    {id:'dubarry-brome-out',street:"Rue Du Barry",points:[
+      [-75.711268,45.483438],[-75.711306,45.483465],[-75.711375,45.483518],
+      [-75.711438,45.483567],[-75.711495,45.483624],[-75.711565,45.483699],
+      [-75.711609,45.483769],[-75.711637,45.483844],[-75.711664,45.483921],
+      [-75.711676,45.484013],[-75.711738,45.484462]
+    ],
+     en:["Crossing on the bend at de Matane","The marked crossing is just before the parking entrance on the right. As Du Barry turns north, look left for rue de Brome and then rue de Beauce."],
+     fr:["Passage dans la courbe à la rue de Matane","Le passage marqué précède l’entrée du stationnement à droite. Dans la courbe vers le nord, repérez la rue de Brome puis la rue de Beauce à gauche."]},
+    {id:'dubarry-brome-back',street:"Rue Du Barry",points:[
+      [-75.711738,45.484462],[-75.711676,45.484013],[-75.711664,45.483921],
+      [-75.711637,45.483844],[-75.711609,45.483769],[-75.711565,45.483699],
+      [-75.711495,45.483624],[-75.711438,45.483567],[-75.711375,45.483518],
+      [-75.711306,45.483465],[-75.711268,45.483438]
+    ],
+     en:["From de Beauce toward de Matane","After rue de Brome on the right, watch the parking exit on the left. The marked crossing comes just before rue de Matane on the right."],
+     fr:["De la rue de Beauce à la rue de Matane","Après la rue de Brome à droite, surveillez la sortie du stationnement à gauche. Le passage marqué se trouve juste avant la rue de Matane à droite."]},
+    // Atholl-Doune from the northern dead end to both branches at Prince-de-Condé.
+    {id:'atholl-hochelaga',street:"Rue Atholl-Doune",points:[
+      [-75.788399,45.428832],[-75.788278,45.428016]
+    ],
+     en:["Leaving the dead end","Watch for turns on the right at rue d’Hochelaga. Atholl-Doune continues straight."],
+     fr:["En quittant l’impasse","Surveillez les virages à droite à la rue d’Hochelaga. La rue Atholl-Doune continue tout droit."]},
+    {id:'atholl-end',street:"Rue Atholl-Doune",points:[
+      [-75.788278,45.428016],[-75.788399,45.428832]
+    ],
+     en:["Dead end beyond Hochelaga","Atholl-Doune ends at the trees just north of rue d’Hochelaga."],
+     fr:["Impasse après Hochelaga","La rue Atholl-Doune se termine à la lisière du bois, juste au nord de la rue d’Hochelaga."]},
+    {id:'atholl-helene',street:"Rue Atholl-Doune",points:[
+      [-75.788278,45.428016],[-75.788003,45.426177],[-75.787988,45.426076],
+      [-75.787983,45.425973],[-75.787991,45.425886],[-75.788028,45.425804],
+      [-75.788518,45.42506]
+    ],
+     en:["Bend before Hélène-Boullé","Past the driveways, the road bends right. Rue Hélène-Boullé joins from the left just beyond the bend."],
+     fr:["Courbe avant Hélène-Boullé","Après les entrées, la rue tourne à droite. La rue Hélène-Boullé débouche à gauche juste après la courbe."]},
+    {id:'atholl-north',street:"Rue Atholl-Doune",points:[
+      [-75.788518,45.42506],[-75.788028,45.425804],[-75.787991,45.425886],
+      [-75.787983,45.425973],[-75.787988,45.426076],[-75.788003,45.426177],
+      [-75.788278,45.428016]
+    ],
+     en:["Toward Hochelaga","After the left bend, watch for driveways on both sides. Rue d’Hochelaga is on the left before the dead end."],
+     fr:["Vers Hochelaga","Après la courbe à gauche, surveillez les entrées des deux côtés. La rue d’Hochelaga est à gauche avant l’impasse."]},
+    {id:'atholl-brouage',street:"Rue Atholl-Doune",points:[
+      [-75.788518,45.42506],[-75.788614,45.424935],[-75.789721,45.423274]
+    ],
+     en:["Approaching Brouage","Look for vehicles coming out of the driveways and turning at rue de Brouage on the right."],
+     fr:["À l’approche de Brouage","Surveillez les véhicules qui sortent des entrées et ceux qui tournent à la rue de Brouage, à droite."]},
+    {id:'atholl-opposite',street:"Rue Atholl-Doune",points:[
+      [-75.789721,45.423274],[-75.788614,45.424935],[-75.788518,45.42506]
+    ],
+     en:["At Hélène-Boullé","Rue Hélène-Boullé joins on the right. A driveway faces it across Atholl-Doune."],
+     fr:["À la hauteur d’Hélène-Boullé","La rue Hélène-Boullé débouche à droite. Une entrée lui fait face de l’autre côté de la rue Atholl-Doune."]},
+    {id:'atholl-malo',street:"Rue Atholl-Doune",points:[
+      [-75.789721,45.423274],[-75.79014,45.422656],[-75.790543,45.422088]
+    ],
+     en:["Two staggered turns","From Brouage, watch for rue des Algonquins on the left, then rue de Saint-Malo on the right."],
+     fr:["Deux virages décalés","Depuis la rue de Brouage, surveillez la rue des Algonquins à gauche, puis la rue de Saint-Malo à droite."]},
+    {id:'atholl-algonquins',street:"Rue Atholl-Doune",points:[
+      [-75.790543,45.422088],[-75.79014,45.422656],[-75.789721,45.423274]
+    ],
+     en:["Two staggered turns","From Saint-Malo, watch for rue des Algonquins on the right, then rue de Brouage on the left."],
+     fr:["Deux virages décalés","Depuis la rue de Saint-Malo, surveillez la rue des Algonquins à droite, puis la rue de Brouage à gauche."]},
+    {id:'atholl-biscaye',street:"Rue Atholl-Doune",points:[
+      [-75.790543,45.422088],[-75.790805,45.421707],[-75.790865,45.42162],
+      [-75.790918,45.42151],[-75.790952,45.421399],[-75.79096,45.421287],
+      [-75.790771,45.419794],[-75.790721,45.419637],[-75.790636,45.419497],
+      [-75.790536,45.419368],[-75.790422,45.419267],[-75.79025,45.419134]
+    ],
+     en:["Bend at Biscaye","After a straight stretch with driveways on both sides, Atholl-Doune bends left. Rue de Biscaye joins from the right."],
+     fr:["Courbe à la rue de Biscaye","Après un tronçon droit bordé d’entrées des deux côtés, la rue Atholl-Doune tourne à gauche. La rue de Biscaye débouche à droite."]},
+    {id:'atholl-malo-north',street:"Rue Atholl-Doune",points:[
+      [-75.79025,45.419134],[-75.790422,45.419267],[-75.790536,45.419368],
+      [-75.790636,45.419497],[-75.790721,45.419637],[-75.790771,45.419794],
+      [-75.79096,45.421287],[-75.790952,45.421399],[-75.790918,45.42151],
+      [-75.790865,45.42162],[-75.790805,45.421707],[-75.790543,45.422088]
+    ],
+     en:["Toward Saint-Malo","Watch for driveways along the straight stretch. Rue de Saint-Malo joins from the left just after the road bends right."],
+     fr:["Vers Saint-Malo","Surveillez les entrées le long du tronçon droit. La rue de Saint-Malo débouche à gauche juste après la courbe à droite."]},
+    {id:'atholl-triangle',street:"Rue Atholl-Doune",points:[
+      [-75.79025,45.419134],[-75.789473,45.418462],[-75.789002,45.418071],
+      [-75.788921,45.417996]
+    ],
+     en:["Two junctions by the island","Rue du Prince-de-Condé joins on the left. A second branch of Atholl-Doune joins from the same side at the tip of the island."],
+     fr:["Deux intersections à l’îlot","La rue du Prince-de-Condé débouche à gauche. Une autre branche de la rue Atholl-Doune arrive du même côté à la pointe de l’îlot."]},
+    {id:'atholl-diagonal',street:"Rue Atholl-Doune",points:[
+      [-75.788921,45.417996],[-75.789002,45.418071],[-75.789473,45.418462],
+      [-75.79025,45.419134]
+    ],
+     en:["Left branch toward Biscaye","The left branch follows the edge of the triangular island. Watch for turns on the right at rue du Prince-de-Condé."],
+     fr:["Branche gauche vers Biscaye","La branche gauche longe l’îlot triangulaire. Surveillez les virages à droite à la rue du Prince-de-Condé."]},
+    {id:'atholl-conde',street:"Rue Atholl-Doune",points:[
+      [-75.788921,45.417996],[-75.788915,45.418152],[-75.788947,45.418382],
+      [-75.788962,45.418492]
+    ],
+     en:["Right branch to Prince-de-Condé","This short branch meets rue du Prince-de-Condé. Watch for traffic from both sides at the end of the island."],
+     fr:["Branche droite vers Prince-de-Condé","Cette courte branche rejoint la rue du Prince-de-Condé. Surveillez la circulation des deux côtés au bout de l’îlot."]},
+    {id:'atholl-merge',street:"Rue Atholl-Doune",points:[
+      [-75.788962,45.418492],[-75.788947,45.418382],[-75.788915,45.418152],
+      [-75.788921,45.417996]
+    ],
+     en:["Where the branches meet","Watch for traffic coming from the right as the two branches of Atholl-Doune meet at the tip of the island."],
+     fr:["Jonction des deux branches","Surveillez la circulation venant de droite là où les deux branches de la rue Atholl-Doune se rejoignent à la pointe de l’îlot."]},
+    // Maple Grove roadway from the Aylmer lights to the bend at Moore.
+    {id:'maple-aylmer-shortley',street:"Chemin Maple Grove",points:[
+      [-75.813372,45.397739],[-75.813325,45.397663],[-75.813307,45.397633],
+      [-75.812963,45.39523],[-75.812914,45.394885]
+    ],
+     en:["Leaving the lights at Aylmer Road","Look for people crossing Maple Grove just beyond the lights. Farther south, Shortley joins from the left."],
+     fr:["En quittant le chemin d’Aylmer","Surveillez les piétons qui traversent le chemin Maple Grove juste après les feux. Plus au sud, la rue Shortley débouche à gauche."]},
+    {id:'maple-shortley-aylmer',street:"Chemin Maple Grove",points:[
+      [-75.812914,45.394885],[-75.812963,45.39523],[-75.813307,45.397633],
+      [-75.813325,45.397663],[-75.813372,45.397739]
+    ],
+     en:["Approaching Aylmer Road","The crosswalk spans Maple Grove just before the lights. Watch for people crossing and drivers turning in from Aylmer Road."],
+     fr:["À l’approche du chemin d’Aylmer","Un passage pour piétons traverse le chemin Maple Grove juste avant les feux. Surveillez les piétons et les véhicules qui tournent depuis le chemin d’Aylmer."]},
+    {id:'maple-shortley-evelyn',street:"Chemin Maple Grove",points:[
+      [-75.812914,45.394885],[-75.812398,45.391244],[-75.811842,45.387434]
+    ],
+     en:["South to Evelyn","Driveways open onto both sides of this straight stretch. Watch for vehicles turning onto Maple Grove from Evelyn on your left."],
+     fr:["Vers le sud jusqu’à la rue Evelyn","Des entrées privées bordent les deux côtés de ce tronçon rectiligne. À gauche, surveillez les véhicules qui arrivent de la rue Evelyn."]},
+    {id:'maple-evelyn-shortley',street:"Chemin Maple Grove",points:[
+      [-75.811842,45.387434],[-75.812398,45.391244],[-75.812914,45.394885]
+    ],
+     en:["North to Shortley","Watch for vehicles backing out of driveways on both sides. Shortley joins from the right among the trees."],
+     fr:["Vers le nord jusqu’à la rue Shortley","Surveillez les véhicules qui sortent à reculons des entrées privées des deux côtés. La rue Shortley débouche à droite, entre les arbres."]},
+    {id:'maple-evelyn-moore',street:"Chemin Maple Grove",points:[
+      [-75.811842,45.387434],[-75.811733,45.386633],[-75.811654,45.386068],
+      [-75.811585,45.385657],[-75.811564,45.385613],[-75.81152,45.385574],
+      [-75.811483,45.385548]
+    ],
+     en:["Bend near Moore","Past Evelyn, Maple Grove curves left toward Moore. Watch for vehicles coming out of the driveways before the bend."],
+     fr:["Courbe près de la rue Moore","Après la rue Evelyn, le chemin Maple Grove vire à gauche vers la rue Moore. Surveillez les véhicules qui sortent des entrées privées avant la courbe."]},
+    {id:'maple-moore-evelyn',street:"Chemin Maple Grove",points:[
+      [-75.811483,45.385548],[-75.81152,45.385574],[-75.811564,45.385613],
+      [-75.811585,45.385657],[-75.811654,45.386068],[-75.811733,45.386633],
+      [-75.811842,45.387434]
+    ],
+     en:["From the bend to Evelyn","Watch for vehicles at the driveways as you leave the bend. Evelyn joins Maple Grove on your right."],
+     fr:["De la courbe à la rue Evelyn","À la sortie de la courbe, surveillez les véhicules aux entrées privées. La rue Evelyn débouche à droite sur le chemin Maple Grove."]},
+    // Bel-Air from the park bend to Couture. Roadway only.
+    {id:'belair-park-chiasson',street:"Rue Bel-Air",points:[
+      [-75.599101,45.491419],[-75.598758,45.491447],[-75.598645,45.491476],
+      [-75.597841,45.491722],[-75.597554,45.491818],[-75.597291,45.491905],
+      [-75.596583,45.491929]
+    ],
+     en:["By the playground","The playground is on your right. Watch for turning vehicles on the left, first at Chiasson and then at the parking lot."],
+     fr:["Près de l’aire de jeux","L’aire de jeux est à droite. À gauche, surveillez les véhicules qui tournent à la rue Chiasson, puis à l’entrée du stationnement."]},
+    {id:'belair-chiasson-park',street:"Rue Bel-Air",points:[
+      [-75.596583,45.491929],[-75.597291,45.491905],[-75.597554,45.491818],
+      [-75.597841,45.491722],[-75.598645,45.491476],[-75.598758,45.491447],
+      [-75.599101,45.491419]
+    ],
+     en:["The bend by the playground","The parking lot is on your right just before Chiasson. Watch for people crossing toward the playground on the left."],
+     fr:["Deux accès dans la courbe","Le stationnement se trouve à droite juste avant la rue Chiasson. Surveillez les personnes qui traversent vers l’aire de jeux à gauche."]},
+    {id:'belair-servant-berube',street:"Rue Bel-Air",points:[
+      [-75.596583,45.491929],[-75.596038,45.49195],[-75.595959,45.49195],
+      [-75.594224,45.491999]
+    ],
+     en:["Crosswalk just past Bérubé","Bérubé joins from the left. Look for people entering the crosswalk just beyond it, including from the sidewalk on your right."],
+     fr:["Passage piéton juste après Bérubé","La rue Bérubé débouche à gauche. Surveillez les personnes qui s’engagent dans le passage juste après, notamment depuis le trottoir à droite."]},
+    {id:'belair-berube-servant',street:"Rue Bel-Air",points:[
+      [-75.594224,45.491999],[-75.595959,45.49195],[-75.596038,45.49195],
+      [-75.596583,45.491929]
+    ],
+     en:["Crosswalk before Bérubé","The sidewalk along Bérubé meets the crosswalk on your right. Watch for people crossing and drivers turning at the corner."],
+     fr:["Passage piéton avant Bérubé","À droite, le trottoir de la rue Bérubé mène à un passage qui traverse la rue Bel-Air. Surveillez les piétons et les véhicules qui tournent au coin de la rue."]},
+    {id:'belair-roy-sables',street:"Rue Bel-Air",points:[
+      [-75.594224,45.491999],[-75.593147,45.492031],[-75.593087,45.492034],
+      [-75.593011,45.492035]
+    ],
+     en:["Approaching des Sables","Look for people crossing Bel-Air before the intersection. Check both ways for cyclists on des Sables, especially before turning."],
+     fr:["À l’approche de la rue des Sables","Surveillez les personnes qui traversent la rue Bel-Air avant le carrefour. Avant de tourner, regardez des deux côtés pour repérer les cyclistes sur la rue des Sables."]},
+    {id:'belair-sables-roy',street:"Rue Bel-Air",points:[
+      [-75.593011,45.492035],[-75.593087,45.492034],[-75.593147,45.492031],
+      [-75.594224,45.491999]
+    ],
+     en:["Path opposite Joseph-Roy","Past des Sables, a path meets Bel-Air opposite Joseph-Roy. Look for people coming out between the houses on your right."],
+     fr:["Sentier en face de la rue Joseph-Roy","Après la rue des Sables, un sentier débouche à droite entre les maisons, en face de la rue Joseph-Roy. Surveillez les personnes qui en sortent."]},
+    {id:'belair-sables-yamaska',street:"Rue Bel-Air",points:[
+      [-75.593011,45.492035],[-75.592941,45.492035],[-75.592311,45.492043],
+      [-75.591958,45.492131],[-75.591841,45.492162]
+    ],
+     en:["The bend at Yamaska","Bel-Air curves left at Rue de la Yamaska. Watch for vehicles coming from the left and people crossing just past the corner."],
+     fr:["La courbe à la rue de la Yamaska","La rue Bel-Air tourne à gauche à la hauteur de la rue de la Yamaska. Surveillez les véhicules qui arrivent de la gauche et les piétons qui traversent juste après le carrefour."]},
+    {id:'belair-yamaska-sables',street:"Rue Bel-Air",points:[
+      [-75.591841,45.492162],[-75.591958,45.492131],[-75.592311,45.492043],
+      [-75.592941,45.492035],[-75.593011,45.492035]
+    ],
+     en:["Crosswalk and side street","The crosswalk comes just before Rue de la Yamaska on your right. As Bel-Air bends right, check for cyclists coming from either side on des Sables."],
+     fr:["Passage piéton et rue latérale","Le passage piéton précède la rue de la Yamaska à droite. Dans la courbe à droite, regardez des deux côtés pour repérer les cyclistes sur la rue des Sables."]},
+    {id:'belair-yamaska-pasteur',street:"Rue Bel-Air",points:[
+      [-75.591841,45.492162],[-75.589939,45.492674],[-75.587668,45.493284],
+      [-75.585423,45.493873],[-75.585303,45.493909]
+    ],
+     en:["Driveways before Pasteur","Driveways cross the sidewalk on your right throughout this block. Watch for vehicles backing out between parked cars as you approach Pasteur."],
+     fr:["Les entrées avant la rue Pasteur","À droite, les entrées se succèdent le long du trottoir. À l’approche de la rue Pasteur, surveillez les véhicules qui reculent entre les voitures stationnées."]},
+    {id:'belair-pasteur-yamaska',street:"Rue Bel-Air",points:[
+      [-75.585303,45.493909],[-75.585423,45.493873],[-75.587668,45.493284],
+      [-75.589939,45.492674],[-75.591841,45.492162]
+    ],
+     en:["From Pasteur to Yamaska","Driveways line both sides of this long block. Leave room for doors to open on your right and look for people crossing as the road starts to bend."],
+     fr:["De la rue Pasteur à la rue de la Yamaska","Les entrées se succèdent des deux côtés de ce long tronçon. Laissez de l’espace pour les portières à droite et surveillez les piétons au début de la courbe."]},
+    {id:'belair-pasteur-couture',street:"Rue Bel-Air",points:[
+      [-75.585303,45.493909],[-75.585232,45.493923],[-75.585151,45.493944],
+      [-75.583287,45.494429],[-75.583171,45.494452]
+    ],
+     en:["Where Bel-Air ends","After the crossing at Pasteur, watch for vehicles backing out of driveways. Bel-Air ends at Couture, where traffic can come from either side."],
+     fr:["Au bout de la rue Bel-Air","Après le passage à la rue Pasteur, surveillez les véhicules qui sortent des entrées à reculons. La rue Bel-Air se termine à la rue Couture, où les véhicules peuvent arriver des deux côtés."]},
+    {id:'belair-couture-pasteur',street:"Rue Bel-Air",points:[
+      [-75.583171,45.494452],[-75.583287,45.494429],[-75.585151,45.493944],
+      [-75.585232,45.493923],[-75.585303,45.493909]
+    ],
+     en:["Crossing at Pasteur","Coming from Couture, you reach the crosswalk across Bel-Air just before Pasteur. Check both ends of the crosswalk before turning."],
+     fr:["Passage à la rue Pasteur","Depuis la rue Couture, le passage piéton se trouve juste avant la rue Pasteur. Vérifiez les deux côtés du passage avant de tourner."]},
+    // Sève between its two junctions with Tire. Roadway only.
+    {id:'seve-tire-sucrier',street:"Rue de la Sève",points:[
+      [-75.747651,45.501944],[-75.74765,45.501826],[-75.747639,45.500599],
+      [-75.747651,45.500533],[-75.74768,45.500478],[-75.747714,45.500436],
+      [-75.747766,45.500395],[-75.747834,45.500371],[-75.747923,45.50035],
+      [-75.748021,45.500344],[-75.748576,45.500363],[-75.748623,45.500364]
+    ],
+     en:["From Tire to Sucrier","Driveways line both sides as you leave Tire. Follow the bend to the right and watch for vehicles coming out of Sucrier on your right."],
+     fr:["De la rue de la Tire au Sucrier","Des entrées bordent les deux côtés de la rue après la rue de la Tire. Suivez la courbe à droite et surveillez les véhicules qui débouchent de la rue du Sucrier à droite."]},
+    {id:'seve-sucrier-tire',street:"Rue de la Sève",points:[
+      [-75.748623,45.500364],[-75.748576,45.500363],[-75.748021,45.500344],
+      [-75.747923,45.50035],[-75.747834,45.500371],[-75.747766,45.500395],
+      [-75.747714,45.500436],[-75.74768,45.500478],[-75.747651,45.500533],
+      [-75.747639,45.500599],[-75.74765,45.501826],[-75.747651,45.501944]
+    ],
+     en:["From Sucrier to Tire","Past Sucrier, the street curves left along the woods. Watch for vehicles backing out on either side as you approach Tire."],
+     fr:["Du Sucrier à la rue de la Tire","Après la rue du Sucrier, la rue tourne à gauche en bordure du bois. Surveillez les véhicules qui reculent des deux côtés à l’approche de la rue de la Tire."]},
+    {id:'seve-entaille-chalumeau',street:"Rue de la Sève",points:[
+      [-75.749651,45.500536],[-75.749773,45.500574],[-75.75015,45.500694],
+      [-75.750735,45.500713],[-75.750759,45.500714]
+    ],
+     en:["Two side streets on the right","After Entaille, watch for vehicles turning into Chalumeau on the right and others backing out of driveways on the left."],
+     fr:["Deux rues à droite","Après la rue de l’Entaille, surveillez les véhicules qui tournent à droite dans la rue du Chalumeau et ceux qui sortent à reculons des entrées à gauche."]},
+    {id:'seve-chalumeau-entaille',street:"Rue de la Sève",points:[
+      [-75.750759,45.500714],[-75.750735,45.500713],[-75.75015,45.500694],
+      [-75.749773,45.500574],[-75.749651,45.500536]
+    ],
+     en:["Approaching Entaille","Past Chalumeau, the sidewalk runs along your right. Watch for people crossing driveways and vehicles turning at Entaille on your left."],
+     fr:["À l’approche de la rue de l’Entaille","Après la rue du Chalumeau, le trottoir longe la rue à droite. Surveillez les piétons qui traversent les entrées et les véhicules qui tournent vers la rue de l’Entaille à gauche."]},
+    {id:'seve-chalumeau-sucres',street:"Rue de la Sève",points:[
+      [-75.750759,45.500714],[-75.751647,45.500737],[-75.752312,45.500653],
+      [-75.752902,45.50044],[-75.753285,45.500206],[-75.753521,45.500061]
+    ],
+     en:["The curve toward Sucres","Driveways open onto the outside of the curve on your right. At Sucres, check both branches of the cross street before continuing."],
+     fr:["La courbe vers la rue des Sucres","Des entrées donnent sur l’extérieur de la courbe à droite. Au carrefour avec la rue des Sucres, regardez des deux côtés avant de continuer."]},
+    {id:'seve-sucres-chalumeau',street:"Rue de la Sève",points:[
+      [-75.753521,45.500061],[-75.753285,45.500206],[-75.752902,45.50044],
+      [-75.752312,45.500653],[-75.751647,45.500737],[-75.750759,45.500714]
+    ],
+     en:["Leaving Sucres","The sidewalk follows the inside of the curve on the right. Watch for vehicles entering from Chalumeau on the left as the road straightens."],
+     fr:["Après la rue des Sucres","Le trottoir suit l’intérieur de la courbe à droite. Quand la rue se redresse, surveillez les véhicules qui arrivent de la rue du Chalumeau à gauche."]},
+    {id:'seve-sucres-access',street:"Rue de la Sève",points:[
+      [-75.754084,45.499892],[-75.754837,45.499661],[-75.75494,45.499609],
+      [-75.755036,45.499543],[-75.755065,45.499522],[-75.755111,45.49949],
+      [-75.755199,45.499433],[-75.755303,45.499397],[-75.755429,45.499386]
+    ],
+     en:["Two paths at the bend","The path on the right reaches the road first. A second path reaches the road farther along on the left. Watch for people crossing between the two."],
+     fr:["Deux sentiers dans la courbe","Le premier sentier débouche à droite. Le second rejoint la rue un peu plus loin à gauche. Surveillez les personnes qui traversent la rue entre les deux."]},
+    {id:'seve-access-sucres',street:"Rue de la Sève",points:[
+      [-75.755429,45.499386],[-75.755303,45.499397],[-75.755199,45.499433],
+      [-75.755111,45.49949],[-75.755065,45.499522],[-75.755036,45.499543],
+      [-75.75494,45.499609],[-75.754837,45.499661],[-75.754084,45.499892]
+    ],
+     en:["Two paths before Sucres","Look right for the path beside the last house, then left for the path through the trees. The entrances are offset along the curve."],
+     fr:["Deux sentiers avant la rue des Sucres","Repérez le sentier à droite près de la dernière maison, puis celui à gauche qui traverse le boisé. Les entrées sont décalées dans la courbe."]},
+    {id:'seve-chalumeau-goutterelle',street:"Rue de la Sève",points:[
+      [-75.75736,45.499435],[-75.758229,45.499457],[-75.758285,45.499477],
+      [-75.75834,45.499613],[-75.758558,45.501589]
+    ],
+     en:["Turning toward Goutterelle","Sève bends right after Chalumeau. Watch for vehicles backing out on both sides, then for traffic from Goutterelle on the right."],
+     fr:["Vers la rue de la Goutterelle","La rue de la Sève tourne à droite après la rue du Chalumeau. Surveillez les véhicules qui reculent des deux côtés, puis ceux qui arrivent de la rue de la Goutterelle à droite."]},
+    {id:'seve-goutterelle-chalumeau',street:"Rue de la Sève",points:[
+      [-75.758558,45.501589],[-75.75834,45.499613],[-75.758285,45.499477],
+      [-75.758229,45.499457],[-75.75736,45.499435]
+    ],
+     en:["The bend before Chalumeau","Driveways continue right up to the left bend. Watch for oncoming traffic around the corner and vehicles entering from Chalumeau on the left."],
+     fr:["La courbe avant la rue du Chalumeau","Les entrées se succèdent jusqu’à la courbe à gauche. Surveillez les véhicules qui viennent en sens inverse dans la courbe et ceux qui arrivent de la rue du Chalumeau à gauche."]},
+    {id:'seve-goutterelle-tire',street:"Rue de la Sève",points:[
+      [-75.758558,45.501589],[-75.758606,45.502192],[-75.758607,45.502244],
+      [-75.758586,45.502288],[-75.75856,45.50232],[-75.758534,45.502338],
+      [-75.758502,45.502351]
+    ],
+     en:["Where Sève meets Tire","The road bends right into Tire. A separate path heads north from the bend. Check for people coming off the path before turning."],
+     fr:["À la rencontre des rues de la Sève et de la Tire","La chaussée tourne à droite vers la rue de la Tire. Un sentier distinct part vers le nord dans la courbe. Avant de tourner, surveillez les personnes qui en sortent."]},
+    {id:'seve-tire-goutterelle',street:"Rue de la Sève",points:[
+      [-75.758502,45.502351],[-75.758534,45.502338],[-75.75856,45.50232],
+      [-75.758586,45.502288],[-75.758607,45.502244],[-75.758606,45.502192],
+      [-75.758558,45.501589]
+    ],
+     en:["From the path junction to Goutterelle","Leave the path junction heading south on Sève. Watch for vehicles turning across your line at Goutterelle, the first street on the left."],
+     fr:["Du sentier à la rue de la Goutterelle","Depuis la jonction avec le sentier, la rue de la Sève se dirige vers le sud. Surveillez les véhicules qui coupent votre trajectoire à la rue de la Goutterelle, première rue à gauche."]},
     // Papineau between Montcalm and Hélène-Duval. Roadway only.
     {id:'papineau-montcalm-morin',street:"Rue Papineau",points:[
       [-75.726634,45.429463],[-75.726592,45.429535],[-75.726577,45.42956],
@@ -3595,7 +5343,7 @@ const VTProfile=(()=>{
     for(const section of route.infra.sections){
       if(!section.code)continue;
       const part=route.utility.parts[section.code];
-      const here=part.levels?.find(l=>l.level===(section.level||0)&&(l.sub||0)===(section.sub||0))||part;
+      const here=part.levels?.find(l=>l.level===(section.assumed||section.level||0)&&(l.sub||0)===(section.sub||0))||part;
       const {quality}=here,rate=here.rate+(here.riskRate||0);
       if(quality==null||!rate)continue;
       const penalty=rate*section.meters/1000;

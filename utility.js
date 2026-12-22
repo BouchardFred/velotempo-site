@@ -38,6 +38,18 @@ const VTUtility = (()=>{
     if(code===4||code===0)return levelComfort[level||(sub===2?2:3)];
     return base[code];
   }
+  // Extra stress of riding on a street with cars, in minutes per km by street
+  // level, without and with a painted lane. Calibrated on Fred's own choices
+  // (tools/known-trips.cjs, 22 December 2026): the comfort ratings alone priced
+  // traffic too low, and gave a painted lane no value on a busy street.
+  const traffic=Object.freeze({open:Object.freeze([3,0,1,3,7]),lane:Object.freeze([0,0,0,2,4])});
+  function stressFor(code,level=0,s=defaults,sub=0){
+    const d=density(comfortFor(code,level,sub),s);
+    const painted=code===3||code===4&&sub===2;
+    if(!painted&&code!==4&&code!==0)return d;
+    const extra=painted?traffic.lane[level||2]:traffic.open[level||3];
+    return {quality:d.quality,rate:d.rate+extra*(1+conditionsOf(s)),weather:d.weather+extra*conditionsOf(s)};
+  }
   // Expected cost of injury, priced the same for every rider and converted
   // to minutes. Sources and choices: docs/safety-price.md.
   const safety=Object.freeze({
@@ -87,7 +99,7 @@ const VTUtility = (()=>{
   }
   // Safety cost per km (stress + expected injury) for one code and level.
   function perKm(code,level=0,s=defaults,sub=0){
-    return density(comfortFor(code,level,sub),s).rate+injury(code,level,s,sub);
+    return stressFor(code,level,s,sub).rate+injury(code,level,s,sub);
   }
   // The safety score rates each km, not the trip length: 100 is separated
   // path in dry daylight, 20 a level-4 arterial with no lane. Time is ranked
@@ -95,6 +107,10 @@ const VTUtility = (()=>{
   const bestKm=perKm(1),worstKm=perKm(4,4);
   const safetyHalf=(worstKm-bestKm)/Math.log2(5);
   const safetyScore=(cost,meters)=>meters>0?Math.min(100,Math.round(100*2**(-(cost/(meters/1000)-bestKm)/safetyHalf))):null;
+  // Letter grade of a safety score (proposal, docs/direction.md). A route that
+  // breaks one of the rider's dealbreakers gets a D at best.
+  const grades=Object.freeze({A:80,B:70,C:55,D:40,F:0});
+  const grade=(score,limited=false)=>score==null?null:Object.keys(grades).find(g=>score>=grades[g]&&!(limited&&grades[g]>grades.D));
   function exposure(r,s){
     // Older callers may supply only the five aggregate facility distances.
     const totals=r.infra?.totals||[0,0,0,0,r.meters];
@@ -115,12 +131,12 @@ const VTUtility = (()=>{
       let penalty=0,harm=0,weather=0;
       const levels=pieces[code].map(([raw,sub,m])=>{
         const level=!code&&!raw&&offBike?4:raw;
-        const d=density(comfortFor(code,level,sub),s),hurt=injury(code,level,s,sub)*m/1000;
+        const d=stressFor(code,level,s,sub),hurt=injury(code,level,s,sub)*m/1000;
         penalty+=d.rate*m/1000;weather+=d.weather*m/1000;harm+=hurt;
         return {level,sub,meters:m,quality:d.quality,rate:d.rate,riskRate:hurt*1000/m};
       });
       // A code's rate is its metre-weighted average over street levels.
-      const km=meters/1000,d=density(comfortFor(code),s);
+      const km=meters/1000,d=stressFor(code,0,s);
       const rate=km?penalty/km:d.rate,riskRate=km?harm/km:injury(code,0,s);
       stress+=penalty;risk+=harm;conditions+=weather;
       return {code,meters,quality:km&&levels.length>1?levels.reduce((a,l)=>a+l.quality*l.meters,0)/meters|0:levels[0]?.quality??d.quality,rate,penalty,riskRate,risk:harm,levels};
@@ -168,17 +184,62 @@ const VTUtility = (()=>{
     }
     return result;
   }
+  // Each bike's dry moving pace in km/h, effort in equivalent minutes per km,
+  // and share of its pace kept in winter and on snow. All are estimates: no
+  // study found gives speeds by bike and winter surface (docs/utility.md).
+  // Narrow tires lose the most on snow, wide tires and a motor the least.
+  const bikes=Object.freeze(Object.fromEntries(Object.entries({
+    town:{pace:16,effort:.22,winter:.75,snow:.68},
+    road:{pace:21,effort:.22,winter:.65,snow:.5},
+    electric:{pace:20,effort:.05,winter:.8,snow:.72},
+    fat:{pace:14,effort:.3,winter:.9,snow:.85}
+  }).map(([k,v])=>[k,Object.freeze(v)])));
   // Riding speed in km/h and effort in equivalent minutes per km.
   function speed(settings={}){
     const s={...defaults,...settings};
-    return (s.pace||{town:16,road:21,electric:20}[s.bike])*
-      ({winter:.75,summer:1,spring:.95,fall:.95}[s.season])*
-      ({dry:1,rain:.9,snow:.68}[s.weather])*
+    const b=bikes[s.bike];
+    return (s.pace||b.pace)*
+      ({winter:b.winter,summer:1,spring:.95,fall:.95}[s.season])*
+      ({dry:1,rain:.9,snow:b.snow}[s.weather])*
       ({none:1,light:.96,heavy:s.bike==='electric'?.93:.84}[s.load]);
   }
   function effortRate(settings={}){
     const s={...defaults,...settings};
-    return (s.bike==='electric'?.05:.22)*(s.load==='heavy'?1.7:1);
+    return bikes[s.bike].effort*(s.load==='heavy'?1.7:1);
+  }
+  // Two of Fred's own rules, in minutes. A nicer ride is worth up to 5: the
+  // share ridden on paths stands in for water, trees and quiet until map data
+  // for those is added. A long busy stretch with no lane costs up to 10, from
+  // 400 m to 600 m, on top of its price per km.
+  const rules=Object.freeze({nicer:5,stretch:10,from:400,to:600});
+  function nicer(r){
+    let path=0;
+    for(const [k,m] of Object.entries(r.infra?.byPiece||{})){
+      const [code,,sub]=k.split('.').map(Number);
+      if((code===1||code===2)&&sub!==6)path+=m;
+    }
+    return r.meters>0?rules.nicer*Math.min(1,path/r.meters):0;
+  }
+  const longStretch=r=>rules.stretch*Math.min(1,Math.max(0,((r.infra?.busy||0)-rules.from)/(rules.to-rules.from)));
+  // Three things Fred would not ride, in metres. A route over one of them is
+  // graded D at best and comes after every route that avoids them: a long
+  // stretch on a level-4 street with no lane, riding with traffic on level 3
+  // or 4 streets after dark, and paths not cleared in winter. He chose the
+  // three; the lengths are proposals.
+  const dealbreakers=Object.freeze({long:600,dark:1000,snow:1000});
+  function limits(r,settings={}){
+    const s={...defaults,...settings},out=[];
+    if((r.infra?.busy||0)>dealbreakers.long)out.push('long');
+    if(s.light==='dark'){
+      let m=0;
+      for(const [k,v] of Object.entries(r.infra?.byPiece||{})){
+        const [code,level,sub]=k.split('.').map(Number);
+        if(code===4&&sub!==2&&level>=3)m+=v;
+      }
+      if(m>dealbreakers.dark)out.push('dark');
+    }
+    if(s.season==='winter'&&(r.infra?.byCode?.[6]||0)>dealbreakers.snow)out.push('snow');
+    return out;
   }
   function evaluate(routes,settings={},baseline=null){
     const s={...defaults,...settings};
@@ -197,10 +258,11 @@ const VTUtility = (()=>{
       const overLimit=s.gapLimit!=='any' && longestGap>Number(s.gapLimit)+1e-6;
       const {unmapped,conditions,stress,risk,parts}=exposure(r,s);
       const effort=r.meters/1000*effortRate(s);
-      const cost=minutes+stress+risk+effort+reliability;
-      return {minutes,unmapped,excluded:overLimit,reason:overLimit?'gap':null,
-        mix,stress,risk,safety:stress+risk,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,
-        score:overLimit?null:safetyScore(stress+risk,r.meters)};
+      const nice=nicer(r),stretch=longStretch(r);
+      const cost=minutes+stress+risk+effort+reliability+stretch-nice;
+      const rated=safetyScore(stress+risk,r.meters),score=overLimit?null:rated,over=limits(r,s);
+      return {minutes,nice,stretch,unmapped,excluded:overLimit,reason:overLimit?'gap':null,limits:over,grade:unmapped?null:grade(rated,over.length>0),
+        mix,stress,risk,safety:stress+risk,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,score};
     });
   }
   // Sensitivity examples, holding time and eligibility fixed. These are
@@ -225,10 +287,11 @@ const VTUtility = (()=>{
   function rank(a,b){
     const x=a.utility,y=b.utility;
     return Number(x.excluded)-Number(y.excluded)||Number(x.unmapped)-Number(y.unmapped)||
+      Number(!!x.limits?.length)-Number(!!y.limits?.length)||
       (x.unmapped?x.minutes-y.minutes:x.cost-y.cost)||x.minutes-y.minutes;
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}
-  return Object.freeze({defaults,base,halfLife,score,safetyScore,levelComfort,kindComfort,comfortFor,perKm,thickness,density,safety,injury,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
+  return Object.freeze({defaults,base,halfLife,score,safetyScore,bestKm,safetyHalf,grades,grade,levelComfort,kindComfort,traffic,stressFor,comfortFor,perKm,thickness,density,safety,rules,dealbreakers,limits,injury,bikes,speed,effortRate,variation,driving,breakEven,evaluate,missingData,separation,rank,threshold});
 })();
 if(typeof module!=='undefined')module.exports=VTUtility;

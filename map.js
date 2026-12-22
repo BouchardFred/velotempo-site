@@ -10,9 +10,9 @@ const VTMap = (() => {
   const backdrop=by('tileBackdrop'),workspace=by('workspace'),expand=by('expand');
   let drawn,previewFrame=0,backdropTimer,revision=0,restoreScroll=0;
   const local=geo, scale=()=>256*2**zoom;
-  let infrastructure=true,branches=[],inspection=null;
+  let branches=[],inspection=null;
   // The official network guides where alternative routes are probed, and
-  // draws the Bike paths and Scores views.
+  // draws the Bike paths view.
   let cycling=null,view='paths';
   VTNetwork.cycling().then(data=>{
     cycling=VTNetwork.build(data).paths;VTNetView.set(cycling);
@@ -44,25 +44,28 @@ const VTMap = (() => {
     });
   }
   function bounds(){
-    const w=root.clientWidth,h=root.clientHeight,f=by('plan').getBoundingClientRect();
+    const w=root.clientWidth,h=root.clientHeight,f=by(by('results').hidden?'plan':'results').getBoundingClientRect();
     const rect=root.getBoundingClientRect();
-    const left=f.width&&f.right>rect.left+1&&f.bottom>rect.top+1?f.right-rect.left+10:0;
+    const left=f.width&&f.right>rect.left+1&&f.left<rect.left+rect.width/2&&f.bottom>rect.top+1&&f.top<rect.bottom-1?f.right-rect.left+10:0;
     const cx=(left+w-(left?22:0))/2;
     root.style.setProperty('--mid',cx+'px');
     root.style.setProperty('--available',Math.max(220,w-left-28)+'px');
     const top=!inspection&&!state?.pick?(h<400?73:78):34;
     const bottom=inspection?by('inspector').querySelector('.inspectDock').offsetHeight+48:
       view!=='routes'?(w-left<550?117:100):
-      state?.routes.length&&infrastructure?(w-left<670?120:97):state?.routes.length?75:49;
+      state?.routes.length?(w-left<670?88:80):49;
     return {w,h,left,cx,cy:(h+top-bottom)/2,top,bottom};
   }
   // Both the empty planner and the example can start on the local overview.
   const localOverview=()=>state.demo||!state.points.length;
+  // The three best routes and the one shown: a far detour in the list must
+  // not shrink the map.
+  const shown=()=>state.routes.filter((r,i)=>i===active||i<3);
   function fit(){
     if(!state) return;
     gestures.cancel();manual=false;
     const {w,h,left,top,bottom}=bounds();
-    const a = inspection ? state.routes[active].coordinates : state.routes.length ? state.routes.flatMap(r=>r.coordinates) : state.points.length ? state.points : [origin];
+    const a = inspection ? state.routes[active].coordinates : state.routes.length ? shown().flatMap(r=>r.coordinates) : state.points.length ? state.points : [origin];
     let x=Infinity,y=Infinity,X=-Infinity,Y=-Infinity;
     for (const point of a) {
       const [u,v]=local(point);
@@ -83,12 +86,10 @@ const VTMap = (() => {
     const tag=document.createElement(index===undefined?'span':'button');
     tag.className=css;tag.style.left=x+'px';tag.style.top=y+'px';tag.textContent=txt;
     if(index!==undefined){
-      const num=document.createElement('b');
-      num.textContent=index+1;tag.prepend(num);
-      tag.style.setProperty('--route',infrastructure?'#142f34':state.routes[index].color);
-      const route=state.routes[index];
-      const score=route.utility.score==null?'':(state.fr?', note du trajet ':', route score ')+route.utility.score+'/100';
-      tag.title=(state.fr?'Trajet ':'Route ')+(index+1)+', '+(route.corridor||route.via||'')+', '+txt+score;
+      const route=state.routes[index],grade=route.utility.grade||'?';
+      const badge=document.createElement('b');
+      badge.textContent=grade;badge.className='grade g'+(route.utility.grade||'0');tag.prepend(badge);
+      tag.title=(state.fr?'Voir ':'Show ')+(VTResult.label(route)||(state.fr?'le trajet ':'route ')+(index+1))+', '+(state.fr?'cote ':'grade ')+grade+', '+txt;
       tag.setAttribute('aria-label',tag.title);
       tag.dataset.route=index;
       // Pointer taps go through gesture detection, including pinches on labels.
@@ -209,32 +210,27 @@ const VTMap = (() => {
     by('netTip').hidden=true;
     by('viewMode').hidden=!!inspection||!!state.pick;
     by('routeView').hidden=!hasRoutes;
-    for(const [mode,id] of [['routes','routeView'],['paths','pathsView'],['scores','scoresView']])by(id).setAttribute('aria-pressed',String(mode===view));
+    for(const [mode,id] of [['routes','routeView'],['paths','pathsView']])by(id).setAttribute('aria-pressed',String(mode===view));
     by('viewMode').setAttribute('aria-label',state.fr?'Mode de carte':'Map view');
     const key=by('netKey');
     key.hidden=!network||!VTNetView.ready();
-    if(!key.hidden){key.classList.toggle('scores',view==='scores');key.innerHTML=VTNetView.legend(view,prefs(),state.fr)}
+    if(!key.hidden)key.innerHTML=VTNetView.legend(prefs(),state.fr);
+    root.classList.toggle('network',network);
     by('routeLayer').hidden=network||!!inspection||!hasRoutes;
     by('fit').title=inspection?(state.fr?'Revenir au tronçon sélectionné':'Recenter on selected segment'):(state.fr?'Recentrer':'Recenter routes');
     by('fit').setAttribute('aria-label',by('fit').title);
     root.setAttribute('aria-label',state.fr?'Carte des trajets':'Route map');
-    by('infraView').setAttribute('aria-pressed',String(infrastructure));
-    by('colorView').setAttribute('aria-pressed',String(!infrastructure));
     const legend=by('legend');
-    legend.hidden=network||!!inspection||!infrastructure||!hasRoutes;
+    legend.hidden=network||!!inspection||!hasRoutes;
     distanceBar(k);
-    // The key lists the riding types on the routes shown, best first.
-    const used=new Set(state.routes.flatMap(r=>(r.infra?.sections||[]).map(x=>x.ride)));
-    const keyFor=(state.fr?'fr':'en')+[...used].sort().join();
-    if(!legend.hidden && legend.lang!==keyFor){
+    const winter=prefs().season==='winter',lang=state.fr?'fr':'en',keyFor=lang+winter;
+    if(!legend.hidden&&legend.lang!==keyFor){
       legend.lang=keyFor;
-      const lang=state.fr?'fr':'en';
-      legend.innerHTML=VTInfra.rides.map((d,j)=>[d,j]).filter(([,j])=>used.has(j)).sort((a,b)=>(a[1]||99)-(b[1]||99))
-        .map(([d,j])=>'<span data-ride="'+j+'" title="'+d[lang]+'"><i class="key '+d.key+'" style="--c:'+d.color+'"></i>'+d.emoji+' '+d.short[lang]+'</span>').join('');
+      legend.innerHTML=Object.entries(VTResult.kinds).filter(([k])=>k!=='snow'||winter)
+        .map(([,d])=>'<span><i class="key" style="--c:'+d.color+'"></i>'+d[lang]+'</span>').join('');
     }
-    legend.querySelector('.over')?.classList.remove('over');
     if(network){
-      if(VTNetView.ready())VTNetView.draw(svg,pix,{w,h,degrees:([u,v])=>degrees([focus[0]+(u-cx)/k,focus[1]+(v-cy)/k])},view,prefs(),zoom);
+      if(VTNetView.ready())VTNetView.draw(svg,pix,{w,h,degrees:([u,v])=>degrees([focus[0]+(u-cx)/k,focus[1]+(v-cy)/k])},prefs(),zoom);
       state.points.forEach((pt,i)=>{
         const l=state.letters?.[i]||'AB'[i];
         marker(l,'pin'+(l==='B'?' end':''),...pix(pt));
@@ -247,30 +243,19 @@ const VTMap = (() => {
       if(inspection&&i!==active)continue;
       const points=pts.map(p=>p.map(v=>v.toFixed(1)).join(','));
       const path={points:points.join(' '),fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-      const baseWidth=(i===active?6.8:4.7)*(w<540?.82:1);
-      svg('polyline',{...path,stroke:'white','stroke-width':baseWidth+3.6});
-      const pieces=infrastructure||inspection?r.infra.sections:[{from:0,to:pts.length-1}];
-      for(const {from,to,kind,code,ride} of pieces){
-        const quality=r.utility.parts[code]?.quality;
-        const width=code==null?baseWidth:baseWidth*VTUtility.thickness(quality);
-        const item=VTInfra.rides[ride]??VTInfra.kinds[kind];
-        const shape={...path,points:points.slice(from,to+1).join(' ')};
-        const here=inspection&&from>=inspection.span.from&&to<=inspection.span.to;
-        if(here)svg('polyline',{...shape,stroke:'#143337','stroke-width':width+6});
-        if(here)svg('polyline',{...shape,stroke:'white','stroke-width':width+3});
-        if(kind===4)svg('polyline',{...shape,stroke:'#dbe2e8','stroke-width':width});
-        svg('polyline',{...shape,stroke:item?.color||r.color,'stroke-width':width,
-          opacity:inspection ? (here?1:.47) : r.utility?.excluded ? .50 : i===active ? 1 : .86,
-          ...(kind===4?{'stroke-dasharray':'2 8'}:kind===3?{'stroke-dasharray':'5 4'}:{})});
-        const hit=svg('polyline',{...shape,stroke:'transparent','stroke-width':16,style:'pointer-events:stroke;cursor:pointer','data-idx':i,'data-from':from,'data-kind':kind??''});
-        if(item){
-          const title=document.createElementNS(ns,'title');
-          const label=ride==null?VTInfra.types[code][state.fr?'fr':'en']:VTInfra.rides[ride].emoji+' '+VTInfra.rides[ride][state.fr?'fr':'en'];
-          title.textContent=label+(quality==null?'':' · '+quality+'/100'+(state.fr?' sur 1 km':' for 1 km'));hit.append(title);
-          const keyItem=()=>legend.querySelector('[data-ride="'+ride+'"]');
-          hit.onpointerenter=()=>keyItem()?.classList.add('over');
-          hit.onpointerleave=()=>keyItem()?.classList.remove('over');
-        }
+      const on=i===active,width=(on?7:3.6)*(w<540?.85:1);
+      const hit=(shape,from,kind)=>svg('polyline',{...shape,stroke:'transparent','stroke-width':16,style:'pointer-events:stroke;cursor:pointer','data-idx':i,'data-from':from,'data-kind':kind});
+      svg('polyline',{...path,stroke:'white','stroke-width':width+(on?5:2.6)});
+      // The other routes stay grey: the colours are about the route shown.
+      if(!on){svg('polyline',{...path,stroke:'#87969b','stroke-width':width});hit(path,0,'');continue}
+      for(const s of r.infra.sections){
+        const shape={...path,points:points.slice(s.from,s.to+1).join(' ')};
+        const here=inspection&&s.from>=inspection.span.from&&s.to<=inspection.span.to;
+        if(here){svg('polyline',{...shape,stroke:'#143337','stroke-width':width+6});svg('polyline',{...shape,stroke:'white','stroke-width':width+3})}
+        svg('polyline',{...shape,stroke:VTResult.kinds[VTResult.kindOf(s,winter)].color,'stroke-width':width,opacity:inspection&&!here?.47:1});
+        const title=document.createElementNS(ns,'title');
+        title.textContent=VTInfra.rides[s.ride][lang];
+        hit(shape,s.from,s.kind).append(title);
       }
     }
     if(inspection){
@@ -285,8 +270,22 @@ const VTMap = (() => {
       const pt=pix(r.waypoint);reserved.push(pt);
       svg('circle',{cx:pt[0],cy:pt[1],r:6,fill:'white',stroke:r.color,'stroke-width':3});
     }
+    // Name the spots the reasons talk about, on the route shown.
+    const spot=(run,least,color)=>{
+      if(!run||run.meters<least)return;
+      const chosen=state.routes[active],at=VTProfile.locate(chosen,VTProfile.middle(chosen,run));
+      const text=VTResult.distance(run.meters,state.fr),[x,y]=pix(at.point),room=text.length*4+14;
+      const place=[[0,-24],[0,25],[room+10,0],[-room-10,0],[0,-46],[0,47]].map(([a,b])=>[x+a,y+b])
+        .find(([a,b])=>a>left+room&&a<w-room-50&&b>76&&b<h-88&&reserved.every(([u,v])=>Math.abs(a-u)>room+28||Math.abs(b-v)>30));
+      if(!place)return;
+      reserved.push(place);marker(text,'spot',...place);
+      tags.lastChild.style.setProperty('--c',color);
+    };
+    const facts=state.routes[active]&&VTResult.facts(state.routes[active]);
+    spot(facts?.hard,150,'#b83a0d');if(winter)spot(facts?.snow,300,'#6a3fb5');
     // Prefer a label on each route's own branch, even if most of it overlaps.
     for(const {r,i,pts} of lines.slice().sort((a,b)=>a.i-b.i)){
+      if(i===active)continue;
       const mobile=w-left<670, gap=mobile?84:94;
       const visible=([x,y])=>x>left+gap/2&&x<w-gap/2&&y>76&&y<h-(mobile?108:88)&&!(x>w-108&&y<230);
       const within=pt=>visible(pt)&&reserved.every(([px,py])=>Math.abs(pt[0]-px)>gap||Math.abs(pt[1]-py)>39);
@@ -310,7 +309,7 @@ const VTMap = (() => {
       }
       if(!pos)continue;
       reserved.push(pos);
-      marker((r.special?VTExtremes.kinds[r.special].emoji+' ':'')+(r.utility?.excluded?(state.fr?'Exclu':'Excluded'):Math.max(1,Math.round(r.utility?.minutes??r.seconds/60))+' min'),'tag'+(active===i?' sel':''),...pos,i);
+      marker(VTResult.minutes(r)+' min','tag',...pos,i);
     }
     pins.forEach(([x,y],i)=>marker(state.letters?.[i]||'AB'[i],'pin'+((state.letters?.[i]||'AB'[i])==='B'?' end':''),x,y));
   }
@@ -382,11 +381,8 @@ const VTMap = (() => {
       e.preventDefault();toggleMap(false);
     }
   });
-  by('infraView').onclick=()=>{infrastructure=true;manual?paint():fit()};
-  by('colorView').onclick=()=>{infrastructure=false;manual?paint():fit()};
   by('routeView').onclick=()=>{manual=false;setView('routes')};
   by('pathsView').onclick=()=>setView('paths');
-  by('scoresView').onclick=()=>setView('scores');
   function recenter(){
     if(inspection){
       gestures.cancel();
