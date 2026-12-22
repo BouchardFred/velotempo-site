@@ -152,6 +152,7 @@ function drawResult(){
   $('workspace').classList.toggle('found',showing);
   $('backToRoutes').hidden=!found;
   $('compare').hidden=!found||state.demo;
+  globalThis.VTFix?.sync();
   if(!found)return;
   const r=state.routes[selection],isBest=r===best,{hour,light}=preferences;
   const [from,to]=ends().map(place);
@@ -559,8 +560,21 @@ $('drawer').onclick=e=>{if(e.target===$('drawer')){
   const b=e.target.getBoundingClientRect();
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();
 }};
+// "Fix this" is for people with the password. Its files load only when someone
+// asks for it, or on a device where it was unlocked before.
+let fixing;
+function loadFix(){
+  const {fix,fixStyle}=$('fixDoor').dataset;
+  return fixing??=new Promise((resolve,reject)=>{
+    const style=Object.assign(document.createElement('link'),{rel:'stylesheet',href:fixStyle});
+    const script=Object.assign(document.createElement('script'),{src:fix,onload:()=>{VTFix.setup();resolve()},onerror:()=>{fixing=null;script.remove();reject(Error('Fix this unavailable'))}});
+    document.head.append(style,script);
+  });
+}
+$('fixDoor').onclick=()=>loadFix().then(()=>VTFix.door(),()=>{});
 updateLanguage();
 VTToday.start();
+try{if(localStorage['vt-fix'])loadFix().catch(()=>{})}catch{}
 
 // A shared link can open the saved example, never a user's search.
 {

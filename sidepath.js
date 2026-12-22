@@ -89,8 +89,10 @@ const VTSidepath=(()=>{
   }
   // The new request must keep the paths and painted lanes the route already follows, or the
   // router may fix one street and drop a good path elsewhere for a shortcut.
+  // A corridor's own points come first: they can hold a short path the
+  // router would leave.
   function keep(r){
-    const out=[];
+    const out=(r.through||[]).map(p=>({at:place(r,p),p,fixed:true}));
     for(const s of VTInfra.analyze(r,undefined,'summer').sections){
       if(s.code<1||s.code>3||s.meters<300)continue;
       const mid=Math.round((s.from+s.to)/2);
@@ -98,6 +100,7 @@ const VTSidepath=(()=>{
     }
     return out;
   }
+  const place=(r,q)=>{let n=0,best=Infinity;r.coordinates.forEach((p,k)=>{const d=metres(p,q);if(d<best){best=d;n=k}});return n};
   // Tips of out-and-back stretches longer than a snapping blip.
   const spurs=r=>r.coordinates.filter((p,k,c)=>k&&c[k+1]&&metres(c[k-1],c[k+1])<.5&&metres(p,c[k-1])>25);
   // Metres of path the cities or the NCC do not clear in winter.
@@ -120,8 +123,8 @@ const VTSidepath=(()=>{
       if(!before.runs.length)continue;
       const wanted=points(r,before.runs);
       if(!wanted.length)continue;
-      const place=q=>{let n=0,best=Infinity;r.coordinates.forEach((p,k)=>{const d=metres(p,q);if(d<best){best=d;n=k}});return n};
-      let via=wanted.map(p=>({at:place(p),p})).concat(keep(r)).sort((a,b)=>a.at-b.at)
+      let via=wanted.map(p=>({at:place(r,p),p})).concat(keep(r)).sort((a,b)=>a.at-b.at)
+        .filter((x,k,all)=>x.fixed||!all.some(o=>o.fixed&&metres(x.p,o.p)<60))
         .filter((x,k,all)=>!k||metres(x.p,all[k-1].p)>=60).map(({p:[lon,lat]})=>({lon,lat,radius:15}));
       let found,failed=false;
       // A point the router can only reach by turning back is dropped, once.
@@ -143,7 +146,7 @@ const VTSidepath=(()=>{
       if(found.seconds>r.seconds*1.15+60||found.meters>r.meters*1.15+150||after>before.total*.5||
          before.total-after<MIN_GAIN||inTraffic(found)>inTraffic(r)-MIN_GAIN/2||
          season==='winter'&&uncleared(found)>uncleared(r)+100||routes.some((o,j)=>j!==i&&same(o,found)))continue;
-      routes[i]={...found,via:r.via,corridor:r.corridor,color:r.color,sidepath:{streets:Math.round(before.total-after)}};
+      routes[i]={...found,via:r.via,corridor:r.corridor,through:r.through,color:r.color,sidepath:{streets:Math.round(before.total-after)}};
       changed++;
     }
     return changed;

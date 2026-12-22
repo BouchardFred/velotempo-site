@@ -10,7 +10,11 @@ const VTAlternatives = (() => {
     // alone takes boulevard de la Cité, in traffic, to save two minutes.
     // Points are listed north to south.
     {lat:45.462239, lon:-75.683728, name:'Jacques-Cartier',
-      through:[{lat:45.480237,lon:-75.673762,radius:15},{lat:45.4670725,lon:-75.6785323,radius:15}]},
+      through:[{lat:45.480237,lon:-75.673762,radius:15},{lat:45.4670725,lon:-75.6785323,radius:15}],
+      // Toward la Gappe and boulevard de l'Hôpital, paths run beside Maloney,
+      // la Cité and la Gappe (OSM 808895327, 1017495154, 260000001). Going
+      // north, the router alone rides Maloney in traffic to save two minutes.
+      gappe:[{lat:45.4836805,lon:-75.6831647,radius:15},{lat:45.4818451,lon:-75.6806123,radius:15},{lat:45.4832464,lon:-75.674509,radius:15}]},
     {lat:45.46294, lon:-75.72570, name:'Lac-Leamy'}
   ];
   // Through vertices in the published cycling data. Try the Rapibus path
@@ -212,6 +216,8 @@ const VTAlternatives = (() => {
         // The path past the golf course takes the name from a street version.
         if(Array.isArray(c))for(const r of kept)if(r.corridor===c.name)delete r.corridor;
         copy.corridor=c.name;
+        // Later requests for this route must still pass through these.
+        if(Array.isArray(c))copy.through=c.map(({lat,lon})=>[lon,lat]);
         break;
       }
       paths.push(line);
@@ -226,7 +232,9 @@ const VTAlternatives = (() => {
       function* probes(){
         for(const c of specials){
           if(c.through){
-            const way=start.lat>end.lat?c.through:c.through.slice().reverse();
+            const north=start.lat>end.lat?start:end;
+            const all=north.lon<-75.6845&&north.lat>45.4815?[...c.gappe,...c.through]:c.through;
+            const way=start.lat>end.lat?all:all.slice().reverse();
             const direct=dist(a,project([c.lon,c.lat]))+dist(project([c.lon,c.lat]),b);
             const long=[a,...way.map(p=>project([p.lon,p.lat])),b].reduce((m,p,i,all)=>i?m+dist(all[i-1],p):0,0);
             // Only for trips that start or end near it; others go straight there.

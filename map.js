@@ -10,6 +10,8 @@ const VTMap = (() => {
   const backdrop=by('tileBackdrop'),workspace=by('workspace'),expand=by('expand');
   let drawn,previewFrame=0,backdropTimer,revision=0,restoreScroll=0;
   const local=geo, scale=()=>256*2**zoom;
+  // Drawing on the map (fix.js): called after the route, which is then alone.
+  let sketch=null;
   let branches=[],inspection=null;
   // The official network guides where alternative routes are probed, and
   // draws the Bike paths view.
@@ -238,7 +240,7 @@ const VTMap = (() => {
       return;
     }
     const lines=state.routes.map((r,i)=>({r,i,pts:r.coordinates.map(pix)}))
-      .sort((a,b)=>Number(a.i===active)-Number(b.i===active));
+      .sort((a,b)=>Number(a.i===active)-Number(b.i===active)).filter(l=>!sketch||l.i===active);
     for(const {r,i,pts} of lines){
       if(inspection&&i!==active)continue;
       const points=pts.map(p=>p.map(v=>v.toFixed(1)).join(','));
@@ -264,6 +266,7 @@ const VTMap = (() => {
       svg('circle',{cx:x,cy:y,r:5.5,fill:VTInfra.kinds[inspection.span.kind].color});
       return;
     }
+    if(sketch){sketch(svg,pix);return}
     const pins=state.points.map(pix);
     const reserved=pins.slice();
     for(const {r} of lines)if(r.waypoint){
@@ -510,6 +513,17 @@ const VTMap = (() => {
     if(inspection||manual)paint();else fit();
   }).observe(root);
   return {
+    move,settle:paint,perMetre:()=>scale()/(40075017*Math.cos(degrees(focus)[1]*D)),
+    at:([x,y])=>{const {cx,cy}=bounds();return degrees([focus[0]+(x-cx)/scale(),focus[1]+(y-cy)/scale()])},
+    // Start drawing around a point, or stop and show the whole trip again.
+    sketch(draw,point,level){
+      if(inspection)overview();
+      gestures.cancel();sketch=draw;
+      if(!draw){fit();return}
+      if(view!=='routes')setView('routes');
+      if(point){manual=true;focus=geo(point);zoom=level}
+      paint();
+    },
     inspect,
     inspectedStreet:()=>inspection?.note?{index:active,at:inspection.distance}:null,
     inline(){if(workspace.classList.contains('mapLarge'))toggleMap(false)},

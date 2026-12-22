@@ -50,7 +50,7 @@ const VTRouter = (() => {
       });
       if (provider === osrm && response.status === 400) {
         const data = await response.json();
-        if (['NoRoute', 'NoSegment'].includes(data.code)) return data;
+        if (['NoRoute', 'NoSegment', 'NoMatch'].includes(data.code)) return data;
       }
       if (!response.ok) throw new Error('Service HTTP ' + response.status);
       return await response.json();
@@ -203,8 +203,29 @@ const VTRouter = (() => {
     return distinct(data.routes);
   }
 
+  // For "Fix this" (fix.js). The service takes at most ten points at a time.
+  // Returns the streets and paths under a line of [lon,lat,metres] points
+  // (how far each may be from the street, 15 m if not given) as
+  // {coordinates, steps:[{name,coordinates}]}, or null when it finds none, or
+  // only pieces of the line.
+  async function follow(points, signal) {
+    const url = osrm.replace('/route/', '/match/') + points.map(p => p.slice(0,2).map(v => v.toFixed(6)).join()).join(';') +
+      '?overview=full&geometries=geojson&steps=true&waypoints=0;' + (points.length-1) +
+      '&radiuses=' + points.map(p => p[2] || 15).join(';');
+    const data = await request(osrm, url, signal);
+    if (data?.code !== 'Ok' || data.matchings?.length !== 1 || data.tracepoints?.some(t => !t)) return null;
+    const [m] = data.matchings;
+    return {coordinates: m.geometry.coordinates, steps: m.legs.flatMap(l => l.steps).map(s =>
+      ({name: String(s.name || '').trim(), coordinates: s.geometry.coordinates}))};
+  }
+  // The streets and paths nearest to a point, closest first.
+  async function nearest([lon,lat], signal) {
+    const data = await request(osrm, osrm.replace('/route/', '/nearest/') + lon.toFixed(6) + ',' + lat.toFixed(6) + '?number=20', signal);
+    return (data?.waypoints || []).map(w => ({name: String(w.name || '').trim(), at: w.location, meters: w.distance}));
+  }
+
   const suggest = (query, lang, signal) => search(query, lang, signal, true);
-  return Object.freeze({search, suggest, hasCity, routes, labelRoutes});
+  return Object.freeze({search, suggest, hasCity, routes, labelRoutes, follow, nearest});
 })();
 globalThis.VTRouter = VTRouter;
 if (typeof module !== 'undefined' && module.exports) module.exports = VTRouter;
