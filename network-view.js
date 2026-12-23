@@ -42,13 +42,16 @@ const VTNetView=(()=>{
   }
   // The planner's kind of riding (VTInfra.rides) for this line, or null for
   // a connector. tools/bike_network.py sets the kind and the street level.
+  // A groomed trail is packed snow for skis, walking and fat bikes: in winter
+  // it is named as such, with no kind and no score.
+  const groomed=(path,season)=>season==='winter'&&path.winter==='groomed';
   function ride(path,season){
-    if(isConnector(path))return null;
+    if(isConnector(path)||groomed(path,season))return null;
     return VTInfra.rideOf(code(path,season),path.sub||0);
   }
   // The route model's safety score for 1 km of this line.
   function comfort(path,settings){
-    if(isConnector(path))return null;
+    if(isConnector(path)||groomed(path,settings.season))return null;
     return VTUtility.safetyScore(VTUtility.perKm(code(path,settings.season),path.level||0,settings,path.sub||0),1000);
   }
   function set(list){
