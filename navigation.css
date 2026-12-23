@@ -14,7 +14,7 @@ body #vtHeader .vtLinks a[aria-current]:after{content:"";height:3px;background:#
 body #vtHeader #vtMenu{display:none}
 @media(max-width:966px){#vtHeader nav{gap:18px;width:94%}.vtBrand img{width:140px}}
 /* One row at every size: the links move into a menu. */
-@media(max-width:1120px){
+@media(max-width:1230px){
  body #vtHeader #vtMenu{display:grid}body #vtHeader[data-page] .vtBrand{margin-right:auto}body #vtHeader[data-page] #language{margin:0}
  body #vtHeader[data-page] .vtLinks{display:none;position:absolute;right:3%;top:64px;height:auto;flex-direction:column;gap:0;min-width:230px;padding:6px 0;background:#fff;border:1px solid #dce5e3;border-radius:12px;box-shadow:0 8px 26px #163d3c33;z-index:20}
  body #vtHeader.open .vtLinks{display:flex}

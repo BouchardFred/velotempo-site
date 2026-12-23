@@ -21,7 +21,7 @@ function updateSummary(){
   renderScoring();
   $('notice').hidden=true;
   const notices=[];
-  if(p.season==='winter')notices.push(tr('Winter follows the cities’ winter networks: an uncleared lane counts as no lane, an uncleared path as walking. Conditions change daily.','L’hiver suit les réseaux hivernaux des villes : une bande non déneigée compte comme sans bande, un sentier non déneigé comme à pied. Les conditions varient chaque jour.'));
+  if(p.season==='winter')notices.push(tr('Winter follows the cities’ winter networks: an uncleared lane counts as no lane, an uncleared path as walking. Groomed snow trails are for fat bikes only. Conditions change daily.','L’hiver suit les réseaux hivernaux des villes : une bande non déneigée compte comme sans bande, un sentier non déneigé comme à pied. Les sentiers damés sont pour les vélos à pneus larges seulement. Les conditions varient chaque jour.'));
   else if(p.weather==='snow')notices.push(tr('Snow on paths is unverified. Check path conditions.','État des sentiers non vérifié. Vérifiez avant de partir.'));
   if(notices.length){$('notice').textContent=notices.join(' ');$('notice').hidden=false}
 }

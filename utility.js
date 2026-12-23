@@ -246,6 +246,11 @@ const VTUtility = (()=>{
     if(s.ice)out.push('ice');
     return out;
   }
+  // Metres not cleared count as walking (code 6), but the router timed them on
+  // the bike. When every route is past a limit, the difference decides which
+  // one is the least bad. It changes no displayed time, cost or grade.
+  const WALK=5; // km/h, an assumption
+  const trudge=(r,s,pace)=>s.season==='winter'?(r.infra?.byCode?.[6]||0)/1000*Math.max(0,60/WALK-60/pace):0;
   function evaluate(routes,settings={},baseline=null){
     const s={...defaults,...settings};
     const reliability=baseline?.bikePremium??0;
@@ -266,7 +271,7 @@ const VTUtility = (()=>{
       const nice=nicer(r),stretch=longStretch(r);
       const cost=minutes+stress+risk+effort+reliability+stretch-nice;
       const rated=safetyScore(stress+risk,r.meters),score=overLimit?null:rated,over=limits(r,s);
-      return {minutes,nice,stretch,unmapped,excluded:overLimit,reason:overLimit?'gap':null,limits:over,grade:unmapped?null:grade(rated,over.length>0),
+      return {minutes,nice,stretch,unmapped,excluded:overLimit,reason:overLimit?'gap':null,limits:over,trudge:trudge(r,s,pace),grade:unmapped?null:grade(rated,over.length>0),
         mix,stress,risk,safety:stress+risk,conditions,effort,reliability,cost,pace,pathPace,crowd,parts,score};
     });
   }
@@ -295,7 +300,7 @@ const VTUtility = (()=>{
     const x=a.utility,y=b.utility;
     return Number(x.excluded)-Number(y.excluded)||Number(x.unmapped)-Number(y.unmapped)||
       Number(limited(x))-Number(limited(y))||
-      (x.unmapped?x.minutes-y.minutes:x.cost-y.cost)||x.minutes-y.minutes;
+      (x.unmapped?x.minutes-y.minutes:x.cost+(x.trudge||0)-y.cost-(y.trudge||0))||x.minutes-y.minutes;
   }
   // Additional adverse events per million trips that would erase a given benefit.
   function threshold(benefitMinutes,lossMinutes){return Math.abs(benefitMinutes)*1e6/lossMinutes}

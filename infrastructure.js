@@ -136,10 +136,15 @@ const VTInfra=(()=>{
     lookup=(a,b)=>base(a,b)||fill(a,b);
   }
   // Winter codes replace a lane the street's clearing does not cover with
-  // mixed traffic, and an uncleared path with walking.
+  // mixed traffic, and an uncleared path with walking. Code 7 is a groomed
+  // snow trail: a fat bike rides it like a path, any other bike walks.
+  // Fred, 23 December 2026: groomed trails are for fat bikes only.
+  const seasonFor=s=>s.season!=='winter'?'summer':s.bike==='fat'?'winter-fat':'winter';
   function codeFor(season){
     tables();
-    return season==='winter'?(a,b)=>winter(a,b)||lookup(a,b):lookup;
+    if(season==='winter')return (a,b)=>{const w=winter(a,b);return w===7?6:w||lookup(a,b)};
+    if(season==='winter-fat')return (a,b)=>{const w=winter(a,b);return w===7?lookup(a,b):w||lookup(a,b)};
+    return lookup;
   }
   // The street's level for the way a code rides it: a painted lane and a
   // paved shoulder use the lane level; no lane and unknown use the level in
@@ -239,6 +244,6 @@ const VTInfra=(()=>{
     for(const s of spans)s.meters*=scale;
     return {spans,sections,byRide:byRide.map(n=>n*scale),byPiece,byCode:byCode.map(n=>n*scale),byLevel:byLevel.map(row=>row.map(n=>n*scale)),offsets:offsets.map(n=>n*scale),totals:totals.map(n=>n*scale),shared:shared*scale,busy:busy*scale};
   }
-  return {kinds,types,rides,rideOf,levelPairs,analyze,busyRun,decode,load,loaded,codeFor,levelFor,kindFor};
+  return {kinds,types,rides,rideOf,levelPairs,analyze,busyRun,decode,load,loaded,seasonFor,codeFor,levelFor,kindFor};
 })();
 if(typeof module!=='undefined')module.exports=VTInfra;

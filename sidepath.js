@@ -104,7 +104,7 @@ const VTSidepath=(()=>{
   // Tips of out-and-back stretches longer than a snapping blip.
   const spurs=r=>r.coordinates.filter((p,k,c)=>k&&c[k+1]&&metres(c[k-1],c[k+1])<.5&&metres(p,c[k-1])>25);
   // Metres of path the cities or the NCC do not clear in winter.
-  const uncleared=r=>VTInfra.analyze(r,undefined,'winter').byCode[6];
+  const uncleared=(r,season)=>VTInfra.analyze(r,undefined,season).byCode[6];
   // Metres in traffic: streets with no lane.
   const inTraffic=r=>VTInfra.analyze(r,undefined,'summer').byCode[4];
   // Two lines sharing 90% of their rounded points are the same route.
@@ -145,7 +145,7 @@ const VTSidepath=(()=>{
       // more), and still a different route from the others.
       if(found.seconds>r.seconds*1.15+60||found.meters>r.meters*1.15+150||after>before.total*.5||
          before.total-after<MIN_GAIN||inTraffic(found)>inTraffic(r)-MIN_GAIN/2||
-         season==='winter'&&uncleared(found)>uncleared(r)+100||routes.some((o,j)=>j!==i&&same(o,found)))continue;
+         season!=='summer'&&uncleared(found,season)>uncleared(r,season)+100||routes.some((o,j)=>j!==i&&same(o,found)))continue;
       routes[i]={...found,via:r.via,corridor:r.corridor,through:r.through,color:r.color,sidepath:{streets:Math.round(before.total-after)}};
       changed++;
     }

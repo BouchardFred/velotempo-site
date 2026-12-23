@@ -5,6 +5,7 @@ const VTNav=(()=>{
     ['planner','index','Route planner','Itinéraires'],
     ['choices','choices','Which would you ride?','Lequel prendriez-vous?'],
     ['fun','fun','Ride for fun','Rouler pour le plaisir'],
+    ['winter','winter','Winter riding','Rouler l’hiver'],
     ['rules','rules','Rules and fines','Règles et amendes'],
     ['score','score','The score','La cote'],
   ];

@@ -92,7 +92,7 @@ function drawBuilt(){
 }
 
 /* The example rides, priced by the planner's own code */
-const price=(set={},change)=>U.evaluate(X.rides.map(r=>X.route(r,set.season,change)),{...base,period:'morning',...set}).map((u,i)=>({...u,name:X.rides[i].name,km:X.rides[i].meters/1000}));
+const price=(set={},change)=>U.evaluate(X.rides.map(r=>X.route(r,VTInfra.seasonFor({...base,...set}),change)),{...base,period:'morning',...set}).map((u,i)=>({...u,name:X.rides[i].name,km:X.rides[i].meters/1000}));
 const lowest=rows=>rows.reduce((a,b)=>b.cost<a.cost?b:a);
 const today=price(),at=name=>X.rides.findIndex(r=>r.name===name),direct=at('Boul. Gréber'),calm=at('Lac-Leamy'),pair=[direct,calm];
 // Three versions of Boulevard Gréber. With paint, two or more lanes each way

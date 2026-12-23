@@ -28,31 +28,31 @@ const VTNetView=(()=>{
   const winterStyles=[
     ['❄️','#0a7a55','','Cleared','Déneigé'],
     ['🚗','#2f7fc1','','Cleared with the street','Déneigé avec la rue'],
-    ['🎿','#7b4fc4','','Groomed: ski, fat bike, walking','Damé : ski, vélo d’hiver, marche'],
+    ['🎿','#7b4fc4','','Groomed: ski, fat bike, walking','Damé : ski, vélo à pneus larges, marche'],
     ['⛔','#8a979f','3 4','Not cleared','Non déneigé'],
     ['❓','#b9c2c8','1 4','Unknown','Inconnu']
   ].map(([emoji,color,dash,en,fr])=>({emoji,color,dash,en,fr}));
   const winterOf=path=>Math.max(0,winterKeys.indexOf(path.winter||'unknown'));
   // A line the city does not clear in winter loses its facility: an
   // on-street lane becomes mixed traffic, an off-street path a walk.
-  function code(path,season){
+  function code(path,settings){
     const c=codes[VTNetwork.kinds[path.kind].fr];
-    if(season!=='winter'||path.winter!=='not cleared')return c;
+    if(settings.season!=='winter'||path.winter!=='not cleared'&&!(path.winter==='groomed'&&settings.bike!=='fat'))return c;
     return path.group>=1&&path.group<=4?4:6;
   }
   // The planner's kind of riding (VTInfra.rides) for this line, or null for
   // a connector. tools/bike_network.py sets the kind and the street level.
   // A groomed trail is packed snow for skis, walking and fat bikes: in winter
-  // it is named as such, with no kind and no score.
-  const groomed=(path,season)=>season==='winter'&&path.winter==='groomed';
-  function ride(path,season){
-    if(isConnector(path)||groomed(path,season))return null;
-    return VTInfra.rideOf(code(path,season),path.sub||0);
+  // it has a kind and a score on a fat bike only.
+  const groomed=(path,settings)=>settings.season==='winter'&&path.winter==='groomed'&&settings.bike!=='fat';
+  function ride(path,settings){
+    if(isConnector(path)||groomed(path,settings))return null;
+    return VTInfra.rideOf(code(path,settings),path.sub||0);
   }
   // The route model's safety score for 1 km of this line.
   function comfort(path,settings){
-    if(isConnector(path)||groomed(path,settings.season))return null;
-    return VTUtility.safetyScore(VTUtility.perKm(code(path,settings.season),path.level||0,settings,path.sub||0),1000);
+    if(isConnector(path)||groomed(path,settings))return null;
+    return VTUtility.safetyScore(VTUtility.perKm(code(path,settings),path.level||0,settings,path.sub||0),1000);
   }
   function set(list){
     paths=list.map(p=>{
@@ -62,7 +62,7 @@ const VTNetView=(()=>{
     });
   }
   function style(path,settings){
-    const c=code(path,settings.season);
+    const c=code(path,settings);
     if(settings.season==='winter'){
       const w=winterOf(path),st=winterStyles[w];
       return {key:'w'+w,color:st.color,dash:st.dash,c};
@@ -111,7 +111,7 @@ const VTNetView=(()=>{
   const winterText={cleared:['Cleared in winter','Déneigé l’hiver'],'cleared with the street':['Cleared with the street','Déneigé avec la rue'],
     groomed:['Groomed in winter','Damé l’hiver'],'not cleared':['Not cleared in winter','Non déneigé l’hiver'],unknown:['Winter clearing unknown','Déneigement inconnu']};
   function describe(v,settings,fr){
-    const t=(en,f)=>fr?f:en,g=categories[category(v.p)],r=ride(v.p,settings.season),q=comfort(v.p,settings);
+    const t=(en,f)=>fr?f:en,g=categories[category(v.p)],r=ride(v.p,settings),q=comfort(v.p,settings);
     const detail=r==null?'':' · '+VTInfra.rides[r].emoji+' '+VTInfra.rides[r][fr?'fr':'en'];
     return g.emoji+' '+(fr?g.fr:g.en)+detail+(v.p.level?' · '+t('level ','niveau ')+v.p.level:'')+' · '+(winterText[v.p.winter]||winterText.unknown)[fr?1:0]+
       (q==null?'':' · '+t('Score ','Note ')+q+'/100');

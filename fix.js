@@ -123,9 +123,9 @@ const VTFix=(()=>{
     {id:'closed',en:'Closed to bikes',fr:'Fermé aux vélos'}];
   const besides=n=>fr?'Piste le long '+(/^Boulevard /.test(n)?'du boul. '+n.slice(10):/^(Rue|Montée|Place|Promenade) /.test(n)?'de la '+n[0].toLowerCase()+n.slice(1):/^Avenue /.test(n)?'de l’avenue '+n.slice(7):/^Chemin /.test(n)?'du chemin '+n.slice(7):'de '+n):'Path beside '+n.replace('Boulevard','Boul.');
   const winter=()=>preferences.season==='winter';
-  const codeOf=()=>{const get=VTInfra.codeFor(winter()?'winter':'summer');return (a,b)=>over.get(key(a,b))?.code??get(a,b)};
+  const codeOf=()=>{const get=VTInfra.codeFor(VTInfra.seasonFor(preferences));return (a,b)=>over.get(key(a,b))?.code??get(a,b)};
   function measure(r){
-    r.infra=VTInfra.analyze(r,codeOf(),winter()?'winter':'summer');
+    r.infra=VTInfra.analyze(r,codeOf(),VTInfra.seasonFor(preferences));
     r.profile=VTProfile.build(r);r.utility=VTUtility.evaluate([r],preferences)[0];
     return r;
   }

@@ -78,7 +78,7 @@ const VTExtremes=(()=>{
   function pick(ranked,pool,settings){
     for(const r of ranked)delete r.also;
     if(!pool?.length||!ranked.length)return [];
-    const season=settings.season==='winter'?'winter':'summer';
+    const season=VTInfra.seasonFor(settings);
     const all=[...ranked,...pool];
     all.forEach(r=>prepare(r,season));
     const u=VTUtility.evaluate(all,settings);

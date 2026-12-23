@@ -119,12 +119,13 @@ function breakdown(r,highlight){
   const gap=data.totals[4]?tr('Unknown means the map lacks clear information.','Les portions inconnues manquent de données précises.'):'';
   return '<h3>'+tr('Bike infrastructure','Aménagements cyclables')+'</h3>'+mix(r)+'<div class="breakdown">'+rows+'</div><p class="small">'+tr('Choose a row to see its longest stretch on the map. ','Choisissez une ligne pour voir sa plus longue portion sur la carte. ')+shared+gap+'</p>';
 }
-// Winter clearing changes which facilities a route keeps. Cache both seasons.
+// Winter clearing changes which facilities a route keeps, and a fat bike keeps
+// groomed trails. Cache each case.
 const seasonal=(r,season)=>(r.seasons??={})[season]??=(()=>{const infra=VTInfra.analyze(r,undefined,season);return {infra,profile:VTProfile.build({...r,infra})}})();
 function render(keep=false){
   // The forecast for the departure hour, unless the rider chose conditions.
   preferences=VTToday.apply(preferences);
-  const season=preferences.season==='winter'?'winter':'summer';
+  const season=VTInfra.seasonFor(preferences);
   // The best route comes first and is the one shown, unless the rider is
   // looking at another one. A 💀 or 🫧 pick is matched by its kind.
   const chosen=state.followRank===false?state.routes[selection]:null;
@@ -197,8 +198,8 @@ function drawResult(){
   const G=VTUtility.grades,D=VTUtility.dealbreakers;
   $('gradeText').innerHTML='<p>'+tr('The grade rates the average kilometre. A path away from cars is an A and a busy road with no lane is an F. Rain, snow and darkness lower it. Time does not change the grade, only which route comes first.',
       'La cote évalue le kilomètre moyen. Un sentier loin des autos obtient un A et une rue achalandée sans bande un F. La pluie, la neige et la noirceur la font baisser. La durée ne change pas la cote, seulement l’ordre des trajets.')+'</p><p>'+
-    tr('Three things limit a route to a D and put it after the routes that avoid them: more than '+D.long+' m in a row on a busy road with no lane, more than '+D.dark/1000+' km in traffic after dark, or more than '+D.snow/1000+' km not cleared in winter. After 5 cm of new snow, paths and lanes count as not cleared until the city’s deadline. When freezing rain may have left ice, every route gets a D at best.',
-      'Trois choses limitent un trajet à un D et le placent après ceux qui les évitent : plus de '+D.long+' m de suite sur une rue achalandée sans bande, plus de '+D.dark/1000+' km dans la circulation à la noirceur, ou plus de '+D.snow/1000+' km non déneigés l’hiver. Après 5 cm de neige, les sentiers et les bandes comptent comme non déneigés jusqu’au délai de la Ville. Quand de la pluie verglaçante a pu laisser de la glace, tous les trajets obtiennent au mieux un D.')+'</p><p>'+
+    tr('Three things limit a route to a D and put it after the routes that avoid them: more than '+D.long+' m in a row on a busy road with no lane, more than '+D.dark/1000+' km in traffic after dark, or more than '+D.snow/1000+' km not cleared in winter. Groomed snow trails count as not cleared, except on a fat bike. After 5 cm of new snow, paths and lanes count as not cleared until the city’s deadline. When freezing rain may have left ice, every route gets a D at best.',
+      'Trois choses limitent un trajet à un D et le placent après ceux qui les évitent : plus de '+D.long+' m de suite sur une rue achalandée sans bande, plus de '+D.dark/1000+' km dans la circulation à la noirceur, ou plus de '+D.snow/1000+' km non déneigés l’hiver. Les sentiers damés comptent comme non déneigés, sauf avec des pneus larges. Après 5 cm de neige, les sentiers et les bandes comptent comme non déneigés jusqu’au délai de la Ville. Quand de la pluie verglaçante a pu laisser de la glace, tous les trajets obtiennent au mieux un D.')+'</p><p>'+
     Object.entries(G).map(([g,min])=>g+' '+(min?min+'+':tr('below ','sous ')+G.D)).join(' · ')+' / 100. <a href="./score.html?lang='+(fr?'fr':'en')+'">'+tr('See the full explanation','Voir l’explication complète')+'</a></p>';
 }
 const small=()=>matchMedia('(max-width:760px)').matches;
@@ -407,7 +408,7 @@ async function search(a,b,signal,infra){
   await infra;
   if(signal.aborted)return null;
   status(tr('Following paths beside streets…','Recherche des pistes le long des rues…'));
-  try{await VTSidepath.follow(routes,a,b,tr('en','fr'),signal,VTMap.cyclingPaths(),preferences.season==='winter'?'winter':'summer')}catch{}
+  try{await VTSidepath.follow(routes,a,b,tr('en','fr'),signal,VTMap.cyclingPaths(),VTInfra.seasonFor(preferences))}catch{}
   return signal.aborted?null:{routes,pool};
 }
 // The 💀 and 🫧 picks need a few more router calls. The ranked routes are
