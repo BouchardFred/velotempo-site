@@ -1,0 +1,44 @@
+/* The Ottawa River runs down the page: Québec on the left bank, Ontario on the
+   right, and each subject is a bridge. */
+*{box-sizing:border-box}
+html{scroll-padding-top:52px}
+:root{--ink:#102f2c;--brand:#003f35;--green:#00775c;--soft:#546b67;--rule:#d9e2df;--water:#bfe0ee;--deep:#2f7ea3;--stop:#b23c0b;--stopBg:#fdeee6;--ok:#00604a;--okBg:#e4f3ed;--river:64px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--green);text-underline-offset:3px}
+:focus-visible{outline:3px solid #2781cf;outline-offset:2px}
+main{width:min(92%,1040px);margin:0 auto;padding:44px 0 80px}
+h1{font-size:clamp(2rem,4.6vw,3rem);letter-spacing:-.045em;line-height:1.05;max-width:16ch}
+.lead{color:var(--soft);font-size:1.12rem;margin-top:12px;max-width:52ch}
+h2{font-size:1.5rem;letter-spacing:-.03em;line-height:1.2}
+.cross{margin-top:30px;background:#f1f6f4;border-radius:20px;padding:24px clamp(18px,3vw,30px)}
+.cross header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.toggle{display:flex;background:#fff;border-radius:12px;padding:4px;border:1px solid var(--rule)}.toggle button{min-height:44px;padding:0 16px;border-radius:9px;font-weight:600;color:var(--soft)}.toggle button[aria-pressed=true]{background:var(--brand);color:#fff}
+.cross ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.cross li{border-top:3px solid var(--deep);padding-top:12px}.cross li b{display:block;font-size:1.08rem;line-height:1.3;letter-spacing:-.01em}.cross li p{color:#3b5551;margin-top:4px}
+.group{margin-top:56px}.group>p{color:var(--soft);margin-top:6px;max-width:60ch}
+.banks{display:grid;grid-template-columns:1fr var(--river) 1fr;position:sticky;top:0;z-index:3;background:#fff;margin-top:18px}
+.banks b{padding:12px 0;font-size:1.12rem;letter-spacing:-.02em}.banks b:first-child{text-align:right;padding-right:22px}.banks b:last-child{padding-left:22px}.banks i{background:linear-gradient(90deg,#a9d3e6,var(--water) 18%,#d2eaf4 50%,var(--water) 82%,#a9d3e6)}
+.topics{position:relative}.topics:before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - var(--river)/2);width:var(--river);background:linear-gradient(90deg,#a9d3e6,var(--water) 18%,#d2eaf4 50%,var(--water) 82%,#a9d3e6)}
+.topic{position:relative;padding:26px 0 10px}
+.deck{position:relative;z-index:1;display:block;width:fit-content;max-width:92%;margin:0 auto;background:var(--ink);color:#fff;border-radius:9px;padding:8px 20px;font-size:1.06rem;font-weight:650;text-align:center;line-height:1.3}
+.sides{display:grid;grid-template-columns:1fr var(--river) 1fr;margin-top:14px}
+.side{padding:0 22px 4px}.side:first-child{text-align:right}.side:last-child{grid-column:3}
+.say{display:inline-block;border-radius:8px;padding:3px 11px;font-weight:700;background:var(--okBg);color:var(--ok)}.say.no{background:var(--stopBg);color:var(--stop)}.say.must{background:#e3eff7;color:#1d5a7c}.say.free{background:#eef1f0;color:#3d5450}
+.fine{display:block;font-size:1.5rem;font-weight:750;letter-spacing:-.035em;margin-top:7px;line-height:1.15;font-variant-numeric:tabular-nums}.fine small{font-size:.92rem;font-weight:500;letter-spacing:0;color:var(--soft);display:block;margin-top:2px}
+.side p{margin-top:6px;color:#2c4844}
+.src{display:inline-block;margin-top:7px;font-size:.92rem}
+.side .kind{color:var(--soft);font-size:.92rem}
+.same{margin-top:18px;border-top:1px solid var(--rule)}.same li{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) auto;gap:6px 26px;padding:16px 0;border-bottom:1px solid var(--rule)}.same b{line-height:1.35}.same .costs{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.same .costs span{color:var(--soft)}
+.same .src{margin-right:18px}
+.about{margin-top:56px;background:#f6f8f7;border-radius:18px;padding:22px clamp(18px,3vw,28px)}.about p{margin-top:8px;max-width:72ch}
+@media(max-width:720px){
+ :root{--river:26px}main{padding-top:28px}
+ .cross ol{grid-template-columns:1fr;gap:16px}.toggle{width:100%}.toggle button{flex:1;padding:4px 6px;line-height:1.2}
+ .side,.side:first-child{text-align:left;padding:0 0 4px}.side:first-child{padding-right:12px}.side:last-child{padding-left:12px}
+ .banks b:first-child{text-align:left;padding-right:0}.banks b:last-child{padding-left:12px}
+ .fine{font-size:1.28rem}.deck{font-size:1rem;padding:7px 14px}
+ .same li{grid-template-columns:1fr}.same .costs{text-align:left;white-space:normal}
+}
+.about .src{margin-right:18px}
